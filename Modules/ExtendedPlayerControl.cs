@@ -512,12 +512,21 @@ public static class ExtendedPlayerControl
             Observer.ActivateGuardAnimation(killer.PlayerId, target);
         }
 
+        // Vanilla clients can black-screen when they receive the modded
+        // DataFlag/game-options payload that accompanies the synthetic
+        // FailedProtected murder. Use the game's native shield animation for
+        // vanilla clients instead; modded clients keep the existing path.
+        if (!killer.IsModded())
+        {
+            int colorId = killer.Data?.DefaultOutfit?.ColorId ?? 0;
+            killer.RpcSpecificProtectPlayer(target, colorId);
+        }
         // Host
-        if (killer.IsHost())
+        else if (killer.IsHost())
         {
             killer.MurderPlayer(target, MurderResultFlags.FailedProtected);
         }
-        // Other Clients
+        // Other modded clients
         else
         {
             LegacyRpcSenders.SendGuardAndKill(killer, target, killer.OwnerId);
@@ -1250,7 +1259,7 @@ public static class ExtendedPlayerControl
             }
             return false;
         }
-        
+
         if (MeetingStates.FirstMeeting && !Options.ShieldedCanUseKillButton.GetBool() && pc.CheckFirstDied()) return false;
         if (pc.Is(CustomRoles.Killer) || Mastermind.PlayerIsManipulated(pc)) return true;
         if (pc.Is(CustomRoles.Narc) && !NarcManager.NarcCanUseKillButton(pc)) return false;

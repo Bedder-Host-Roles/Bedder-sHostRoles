@@ -147,8 +147,10 @@ public abstract class RoleBase
     /// </summary>
     public virtual void ApplyGameOptions(IGameOptions opt, byte playerId)
     {
-        // Set vision
-        opt.SetVision(false);
+        // Default vision follows the role's vanilla base role. Explicit role
+        // overrides still run after this method, so custom vision settings are
+        // preserved instead of every role being forced into Crewmate vision.
+        opt.SetVision(ThisRoleBase.HasImpBasis());
     }
 
     /// <summary>

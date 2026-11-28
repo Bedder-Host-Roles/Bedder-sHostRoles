@@ -8,14 +8,15 @@ using UnityEngine;
 namespace BHR.Roles.Impostor;
 
 /// <summary>
-/// RC-XD remains an Impostor-base custom role. Its deploy and detonate inputs
-/// are handled by BHR; no Shapeshifter transformation is used.
+/// RC-XD uses the vanilla Shapeshifter input path for deploy/detonate. The
+/// shapeshift itself is never allowed to complete; the target picker is only
+/// used as the reliable vanilla-client input transport.
 /// </summary>
 internal sealed class RCXD : RoleBase
 {
     public override CustomRoles Role => CustomRoles.RCXD;
     private const int Id = 91000;
-    public override CustomRoles ThisRoleBase => CustomRoles.Impostor;
+    public override CustomRoles ThisRoleBase => CustomRoles.Shapeshifter;
     public override Custom_RoleType ThisRoleType => Custom_RoleType.ImpostorKilling;
 
     private static OptionItem DetonationTime;
@@ -29,12 +30,6 @@ internal sealed class RCXD : RoleBase
     private Vector2 deploymentOrigin;
 
     public bool IsDeployed => deployed;
-
-    public override Sprite GetAbilityButtonSprite(PlayerControl player, bool shapeshifting)
-        => CustomButton.Get("Timer");
-
-    public override Sprite GetKillButtonSprite(PlayerControl player, bool shapeshifting)
-        => deployed ? CustomButton.Get("MeetingKillButton") : null;
 
     public override void SetupCustomOption()
     {
@@ -97,42 +92,37 @@ internal sealed class RCXD : RoleBase
     }
 
     public override void SetKillCooldown(byte id) => Main.AllPlayerKillCooldown[id] = 300f;
-    public override bool CanUseKillButton(PlayerControl pc) => deployed;
-
-    // Impostor-base roles do not receive a role ability button by default. BHR
-    // keeps the existing AbilityButton visible and routes its click here.
-    public override void SetAbilityButtonText(HudManager hud, byte playerId)
-    {
-        if (hud == null || PlayerControl.LocalPlayer == null || PlayerControl.LocalPlayer.PlayerId != playerId) return;
-        hud.AbilityButton.OverrideText(Translator.GetString("RCXDDeploy"));
-        hud.AbilityButton.ToggleVisible(!deployed && GameStates.IsInTask);
-        if (deployed)
-        {
-            hud.KillButton.OverrideText(Translator.GetString("KillButtonText"));
-            hud.KillButton.ToggleVisible(GameStates.IsInTask);
-        }
-    }
-
-    public override bool OnAbilityButtonClick(PlayerControl player)
-    {
-        if (player == null || player != PlayerControl.LocalPlayer || !player.IsAlive() || !GameStates.IsInTask || deployed)
-            return true;
-
-        // Set local state immediately so the owner can switch to the car camera
-        // and use Kill while the host processes the deploy request.
-        deployed = true;
-        player.Visible = false;
-        player.moveable = true;
-        if (AmongUsClient.Instance != null && AmongUsClient.Instance.AmHost)
-            HostDeploy(player);
-        else
-            player.CheckMurder(player); // vanilla CheckMurder RPC; host intercepts the self-target safely
-        return true;
-    }
+    public override bool CanUseKillButton(PlayerControl pc) => false;
 
     public override void ApplyGameOptions(IGameOptions opt, byte playerId)
     {
-        // Deliberately do not configure or invoke the Shapeshifter ability.
+        // Use the vanilla Shapeshifter button/target picker. The role consumes
+        // that input in OnCheckShapeshift, so the actual transformation never
+        // occurs.
+        AURoleOptions.ShapeshifterCooldown = 1f;
+        AURoleOptions.ShapeshifterDuration = 1f;
+        AURoleOptions.ShapeshifterLeaveSkin = false;
+    }
+
+    public override bool OnCheckShapeshift(
+        PlayerControl shapeshifter,
+        PlayerControl target,
+        ref bool resetCooldown,
+        ref bool shouldAnimate)
+    {
+        resetCooldown = false;
+        shouldAnimate = false;
+
+        if (shapeshifter == null || target == null || !shapeshifter.IsAlive()
+            || !GameStates.IsInTask)
+            return false;
+
+        if (deployed)
+            HostDetonate(shapeshifter);
+        else
+            HostDeploy(shapeshifter);
+
+        return false;
     }
 
     public void HostDeploy(PlayerControl player)
@@ -298,16 +288,6 @@ internal sealed class RCXD : RoleBase
             RestoreLocalCamera();
     }
 
-    public static bool HandleKillButtonClick(PlayerControl player)
-    {
-        if (player == null || player.GetRoleClass() is not RCXD role || !role.IsDeployed) return false;
-        if (AmongUsClient.Instance != null && AmongUsClient.Instance.AmHost)
-            role.HostDetonate(player);
-        else
-            player.CheckMurder(player); // host turns the self-target into detonation, never a real kill
-        return true;
-    }
-
     public override bool OnCheckMurderAsKiller(PlayerControl killer, PlayerControl target)
     {
         if (!deployed) return true;
@@ -335,23 +315,5 @@ internal sealed class RCXD : RoleBase
             // while the supplied outfit makes the parked proxy look like its owner.
             CreateNetObject(string.Empty, position, visible: true, pOutfit: outfit);
         }
-    }
-}
-
-[HarmonyPatch(typeof(KillButton), nameof(KillButton.DoClick))]
-internal static class RCXDKillButtonPatch
-{
-    public static bool Prefix()
-    {
-        var player = PlayerControl.LocalPlayer;
-        var button = HudManager.Instance != null ? HudManager.Instance.KillButton : null;
-        Logger.Info(
-            $"[KillButton] DoClick received: player={(player != null ? player.GetRealName() : "<null>")}; " +
-            $"role={(player != null ? player.GetCustomRole().ToString() : "<none>")}; " +
-            $"target={(button != null && button.currentTarget != null ? button.currentTarget.GetRealName() : "<none>")}; " +
-            $"visible={(button != null && button.gameObject.activeInHierarchy)}; " +
-            $"canKill={(player != null && player.CanUseKillButton())}",
-            "KillButton");
-        return !RCXD.HandleKillButtonClick(player);
     }
 }

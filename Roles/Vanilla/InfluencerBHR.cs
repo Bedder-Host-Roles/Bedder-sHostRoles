@@ -24,7 +24,7 @@ internal sealed class Influencer : RoleBase
     private const int Id = 28300;
     public static bool HasEnabled => CustomRoleManager.HasEnabled(CustomRoles.Influencer);
     public override CustomRoles ThisRoleBase => CustomRoles.SpiritGuide;
-    public override Custom_RoleType ThisRoleType => Custom_RoleType.CrewmateGhosts;
+    public override Custom_RoleType ThisRoleType => Custom_RoleType.CrewmateVanillaGhosts;
 
     private static OptionItem AbilityCooldown;
     private static OptionItem MaxMessages;

@@ -121,6 +121,7 @@ public enum CustomRPC : byte // 182/255 USED
     //Speed run
     SyncSpeedRunStates,
     RCXDState,
+    StonerJointFlash,
 }
 [Obfuscation(Exclude = true)]
 public enum Sounds
@@ -611,6 +612,14 @@ internal class RPCHandlerPatch
                 var rcxdPlayer = Utils.GetPlayerById(rcxdPlayerId);
                 if (rcxdPlayer?.GetRoleClass() is RCXD rcxdState)
                     rcxdState.SetNetworkState(rcxdPlayer, rcxdDeployed);
+                break;
+            case CustomRPC.StonerJointFlash:
+                {
+                    byte targetId = reader.ReadByte();
+                    byte category = reader.ReadByte();
+                    if (PlayerControl.LocalPlayer?.PlayerId == targetId)
+                        Stoner.ReceiveJointFlash(category);
+                }
                 break;
             case CustomRPC.SyncAllPlayerNames:
                 Main.AllPlayerNames.Clear();

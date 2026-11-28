@@ -50,6 +50,8 @@ internal static class CarVisualManager
         // Follow the real character locally. Do not alter PlayerControl or its collider.
         visual.Visual.transform.position = player.transform.position + new Vector3(0f, 0.02f, -0.01f);
         visual.Visual.transform.rotation = Quaternion.identity;
+        // The Car sprite should fully cover the underlying player.
+        visual.Visual.transform.localScale = Vector3.one * 3f;
         visual.Renderer.enabled = true;
     }
 

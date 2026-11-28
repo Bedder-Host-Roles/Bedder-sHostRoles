@@ -17,30 +17,14 @@ internal class Stoner : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.CrewmateInvestigative;
     //==================================================================\\
 
-    private static OptionItem PlantGrowthTime;
     private static OptionItem JointUses;
-    private static OptionItem JointCooldown;
-
-    // 0 uses = plant is still growing; configured uses = plant is ready.
-    private static readonly Dictionary<byte, long> PlantStartTime = [];
-    private static readonly HashSet<byte> PlantReady = [];
 
     public override void SetupCustomOption()
     {
         SetupRoleOptions(Id, TabGroup.CrewmateRoles, CustomRoles.Stoner);
 
-        PlantGrowthTime = FloatOptionItem.Create(
-            Id + 10,
-            "StonerPlantGrowthTime",
-            new(5f, 300f, 5f),
-            60f,
-            TabGroup.CrewmateRoles,
-            false)
-            .SetParent(CustomRoleSpawnChances[CustomRoles.Stoner])
-            .SetValueFormat(OptionFormat.Seconds);
-
         JointUses = IntegerOptionItem.Create(
-            Id + 11,
+            Id + 10,
             "StonerJointUses",
             new(1, 10, 1),
             3,
@@ -48,115 +32,42 @@ internal class Stoner : RoleBase
             false)
             .SetParent(CustomRoleSpawnChances[CustomRoles.Stoner])
             .SetValueFormat(OptionFormat.Times);
-
-        JointCooldown = FloatOptionItem.Create(
-            Id + 12,
-            "StonerJointCooldown",
-            new(0f, 10f, 0.5f),
-            1f,
-            TabGroup.CrewmateRoles,
-            false)
-            .SetParent(CustomRoleSpawnChances[CustomRoles.Stoner])
-            .SetValueFormat(OptionFormat.Seconds);
     }
 
     public override void Init()
     {
-        PlantStartTime.Clear();
-        PlantReady.Clear();
+        // Ability charges are reset by the normal role lifecycle.
     }
 
     public override void Add(byte playerId)
     {
-        PlantStartTime[playerId] = Utils.TimeStamp;
-        PlantReady.Remove(playerId);
+        // The host-configured limit is the number of joints this Stoner can
+        // share during the round. There is no initial grow-up timer.
+        playerId.SetAbilityUseLimit(JointUses.GetInt(), rpc: false, log: false);
 
-        // No joint is available until the plant finishes growing. This is
-        // local state on each client; the host separately owns the authoritative
-        // value and synchronizes it to modded clients.
-        playerId.SetAbilityUseLimit(0, rpc: false, log: false);
-
-        // Vanilla clients cannot run BHR's HUD patches. Keep their vanilla
-        // ability button hidden by desyncing them to Crewmate until the plant
-        // is ready; the host switches only that client's role to Shapeshifter
-        // when the Seer action becomes available.
+        // Vanilla clients use the real Shapeshifter target picker. The custom
+        // role still intercepts the transformation and never performs one.
         var stoner = Utils.GetPlayerById(playerId);
         if (AmongUsClient.Instance != null && AmongUsClient.Instance.AmHost
             && stoner != null && !stoner.IsModded())
         {
-            stoner.RpcSetRoleDesync(RoleTypes.Crewmate, stoner.OwnerId);
+            stoner.RpcSetRoleDesync(RoleTypes.Shapeshifter, stoner.OwnerId);
+            stoner.RpcResetAbilityCooldown();
         }
     }
 
     public override void Remove(byte playerId)
     {
-        PlantStartTime.Remove(playerId);
-        PlantReady.Remove(playerId);
-    }
-
-    public override void OnFixedUpdate(PlayerControl player, bool lowLoad, long nowTime, int timerLowLoad)
-    {
-        if (player == null || !player.IsAlive()) return;
-
-        // The host tracks every Stoner. A non-host client also tracks its own
-        // local Stoner so its HUD can enable the button at the growth deadline;
-        // it must not attempt to authoritatively update another player's state.
-        bool isHost = AmongUsClient.Instance != null && AmongUsClient.Instance.AmHost;
-        if (!isHost && player.PlayerId != PlayerControl.LocalPlayer?.PlayerId) return;
-        if (!GameStates.IsInTask) return;
-        if (!PlantStartTime.TryGetValue(player.PlayerId, out var startTime)) return;
-        if (PlantReady.Contains(player.PlayerId)) return;
-
-        if (nowTime - startTime < PlantGrowthTime.GetInt()) return;
-
-        PlantReady.Add(player.PlayerId);
-        player.SetAbilityUseLimit(
-            JointUses.GetInt(),
-            rpc: isHost,
-            log: isHost);
-
-        if (isHost)
-        {
-            // The vanilla Stoner receives the actual target-selecting button
-            // only after the plant has finished growing.
-            if (!player.IsModded())
-                player.RpcSetRoleDesync(RoleTypes.Shapeshifter, player.OwnerId);
-            player.RpcResetAbilityCooldown();
-        }
-
-        if (player.PlayerId == PlayerControl.LocalPlayer?.PlayerId)
-        {
-            Utils.FlashColor(new Color(0.20f, 1f, 0.25f, 0.45f), 0.75f);
-            HudManager.Instance.ShowPopUp(GetString("StonerPlantReady"));
-        }
-    }
-
-    private static bool IsPlantReady(PlayerControl player)
-    {
-        if (player == null) return false;
-
-        // Host tracks the authoritative state in PlantReady. Clients learn
-        // that the plant is ready through the existing ability-use sync.
-        return PlantReady.Contains(player.PlayerId) || player.GetAbilityUseLimit() > 0f;
-    }
-
-    private static string GetPlantGrowingMessage(PlayerControl player)
-    {
-        if (player == null || !PlantStartTime.TryGetValue(player.PlayerId, out var startTime))
-            return string.Format(GetString("StonerPlantGrowing"), 0);
-
-        float growthTime = MathF.Max(PlantGrowthTime.GetFloat(), 1f);
-        float elapsed = Math.Clamp(Utils.TimeStamp - startTime, 0f, growthTime);
-        int percent = (int)MathF.Round((elapsed / growthTime) * 100f);
-        return string.Format(GetString("StonerPlantGrowing"), percent);
     }
 
     public override void ApplyGameOptions(IGameOptions opt, byte playerId)
     {
-        // The vanilla shapeshifter target picker is used as the Seer target
-        // selector. The actual transformation is rejected in OnCheckShapeshift.
-        AURoleOptions.ShapeshifterCooldown = Math.Max(1f, JointCooldown.GetFloat());
+        // Stoner uses the vanilla Shapeshifter target picker only as the
+        // interaction mechanism. There is no separate timer/cooldown option
+        // or Timer button for this role.
+        AURoleOptions.ShapeshifterCooldown = 1f;
         AURoleOptions.ShapeshifterDuration = 1f;
+        AURoleOptions.ShapeshifterLeaveSkin = false;
     }
 
     // Stoner never receives a lethal kill button. Its only active ability is
@@ -176,55 +87,68 @@ internal class Stoner : RoleBase
             || !shapeshifter.IsAlive() || !target.IsAlive() || !GameStates.IsInTask)
             return false;
 
-        if (!IsPlantReady(shapeshifter))
-        {
-            string growingMessage = GetPlantGrowingMessage(shapeshifter);
-            if (shapeshifter.PlayerId == PlayerControl.LocalPlayer?.PlayerId)
-                HudManager.Instance?.ShowPopUp(growingMessage);
-            else if (AmongUsClient.Instance != null && AmongUsClient.Instance.AmHost && !shapeshifter.IsModded())
-                Utils.SendMessage(growingMessage, shapeshifter.PlayerId);
-            return false;
-        }
-
         if (shapeshifter.GetAbilityUseLimit() < 1f)
         {
             if (shapeshifter.PlayerId == PlayerControl.LocalPlayer?.PlayerId)
-                HudManager.Instance?.ShowPopUp("You have no Seer uses remaining.");
-            else if (AmongUsClient.Instance != null && AmongUsClient.Instance.AmHost && !shapeshifter.IsModded())
-                Utils.SendMessage("You have no Seer uses remaining.", shapeshifter.PlayerId);
+                HudManager.Instance?.ShowPopUp("You have no joints remaining.");
             return false;
         }
 
-        // Consume the charge on the authoritative host. Ability-use sync is
-        // sent only to BHR clients by the existing AbilityUseManager.
-        if (AmongUsClient.Instance != null && AmongUsClient.Instance.AmHost)
-        {
-            shapeshifter.RpcRemoveAbilityUse();
-            if (shapeshifter.GetAbilityUseLimit() <= 0f && !shapeshifter.IsModded())
-                shapeshifter.RpcSetRoleDesync(RoleTypes.Crewmate, shapeshifter.OwnerId);
-        }
+        // The host owns the joint count so a client cannot create extra uses.
+        if (AmongUsClient.Instance == null || !AmongUsClient.Instance.AmHost)
+            return false;
+
+        shapeshifter.RpcRemoveAbilityUse();
+
+        // The flash is shown to the Stoner who shared the joint. Its colour
+        // is determined by the role/team of the player who received it.
+        FlashStoner(shapeshifter, target);
 
         resetCooldown = true;
-        bool isImpostorAffiliation = target.GetCustomRole().IsImpostorTeamV3();
-        string result = isImpostorAffiliation
-            ? GetString("StonerResultImpostor")
-            : GetString("StonerResultSafe");
 
-        if (shapeshifter.PlayerId == PlayerControl.LocalPlayer?.PlayerId)
+        if (shapeshifter.GetAbilityUseLimit() <= 0f && !shapeshifter.IsModded())
         {
-            var resultColor = isImpostorAffiliation
-                ? new Color(1f, 0.10f, 0.10f, 0.50f)
-                : new Color(0.20f, 1f, 0.25f, 0.50f);
-            Utils.FlashColor(resultColor, 0.65f);
-            HudManager.Instance?.ShowPopUp(result);
-        }
-        else if (AmongUsClient.Instance != null && AmongUsClient.Instance.AmHost && !shapeshifter.IsModded())
-        {
-            Utils.SendMessage(result, shapeshifter.PlayerId);
+            shapeshifter.RpcSetRoleDesync(RoleTypes.Crewmate, shapeshifter.OwnerId);
         }
 
         // Never allow the vanilla transformation to complete.
         return false;
+    }
+
+    private static void FlashStoner(PlayerControl stoner, PlayerControl recipient)
+    {
+        if (stoner == null || recipient == null) return;
+
+        // The recipient determines the flash colour, but the flash itself is
+        // delivered only to the Stoner who shared the joint.
+        byte category = GetJointFlashCategory(recipient);
+        if (stoner.PlayerId == PlayerControl.LocalPlayer?.PlayerId)
+            ReceiveJointFlash(category);
+
+        // Send the Stoner's player id, not the recipient's id, so only the
+        // Stoner sees the feedback flash.
+        Utils.SendRPC(CustomRPC.StonerJointFlash, stoner.PlayerId, category);
+    }
+
+    private static byte GetJointFlashCategory(PlayerControl target)
+    {
+        var role = target.GetCustomRole();
+        if (role.IsImpostorTeamV3()) return 0; // red
+        if (role.IsCovenTeam()) return 3;      // purple
+        if (role.IsNeutralTeamV2()) return 2;  // green
+        return 1;                              // blue / crewmate
+    }
+
+    public static void ReceiveJointFlash(byte category)
+    {
+        var color = category switch
+        {
+            0 => new Color(1f, 0.05f, 0.05f, 0.45f),
+            2 => new Color(0.10f, 1f, 0.20f, 0.45f),
+            3 => new Color(0.65f, 0.15f, 1f, 0.45f),
+            _ => new Color(0.10f, 0.35f, 1f, 0.45f),
+        };
+        Utils.FlashColor(color, 0.65f);
     }
 
     public override void SetKillCooldown(byte id)
@@ -236,7 +160,7 @@ internal class Stoner : RoleBase
     {
         var player = Utils.GetPlayerById(playerId);
         bool canUse = player != null && player.IsAlive()
-            && IsPlantReady(player) && player.GetAbilityUseLimit() > 0f;
+            && player.GetAbilityUseLimit() > 0f;
         hud.AbilityButton.OverrideText(GetString("StonerButtonText"));
         hud.AbilityButton.ToggleVisible(canUse);
     }
@@ -249,22 +173,9 @@ internal class Stoner : RoleBase
         if (seer == null || seer.PlayerId != target?.PlayerId || isForMeeting)
             return string.Empty;
 
-        if (IsPlantReady(seer))
-        {
-            return ColorString(
-                GetRoleColor(CustomRoles.Stoner),
-                string.Format(GetString("StonerPlantReadyLower"), (int)MathF.Max(seer.GetAbilityUseLimit(), 0)));
-        }
-
-        if (!PlantStartTime.TryGetValue(seer.PlayerId, out var startTime))
-            return string.Empty;
-
-        float growthTime = MathF.Max(PlantGrowthTime.GetFloat(), 1f);
-        float elapsed = Math.Clamp(Utils.TimeStamp - startTime, 0f, growthTime);
-        int percent = (int)MathF.Round((elapsed / growthTime) * 100f);
-
         return ColorString(
             GetRoleColor(CustomRoles.Stoner),
-            string.Format(GetString("StonerPlantGrowing"), percent));
+            string.Format(GetString("StonerPlantReadyLower"), (int)MathF.Max(seer.GetAbilityUseLimit(), 0)));
     }
+
 }

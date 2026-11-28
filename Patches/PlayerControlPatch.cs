@@ -100,21 +100,6 @@ public class CheckMurderPatch
 
         var killer = __instance;
 
-        // RC-XD uses vanilla CheckMurder(self) as its cross-client input
-        // transport. The first self-target deploys the car; the next one
-        // detonates it. It is never allowed to become a real self-kill.
-        if (killer == target && killer.Is(CustomRoles.RCXD))
-        {
-            if (killer.GetRoleClass() is RCXD rcxd)
-            {
-                if (rcxd.IsDeployed)
-                    rcxd.HostDetonate(killer);
-                else
-                    rcxd.HostDeploy(killer);
-            }
-            return false;
-        }
-
         AFKDetector.SetNotAFK(killer.PlayerId);
 
         Logger.Info($"{killer.GetNameWithRole().RemoveHtmlTags()} => {target.GetNameWithRole().RemoveHtmlTags()}", "CheckMurder");
