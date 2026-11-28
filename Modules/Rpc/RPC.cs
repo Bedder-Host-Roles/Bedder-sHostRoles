@@ -615,9 +615,9 @@ internal class RPCHandlerPatch
                 break;
             case CustomRPC.StonerJointFlash:
                 {
-                    byte targetId = reader.ReadByte();
+                    byte stonerPlayerId = reader.ReadByte();
                     byte category = reader.ReadByte();
-                    if (PlayerControl.LocalPlayer?.PlayerId == targetId)
+                    if (PlayerControl.LocalPlayer?.PlayerId == stonerPlayerId)
                         Stoner.ReceiveJointFlash(category);
                 }
                 break;
