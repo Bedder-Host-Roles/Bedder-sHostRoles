@@ -4191,7 +4191,7 @@
   "FixBlackScreenWaitForDead": "Waiting for Dead Players to fix Black Screen",
   "AFKSuffix": "AFK",
   "AFKWarning": "AFK Warning!",
-  "MessageRPCSizeLimit": "Max Amount of Chraracters that can be sent in a message",
+  "MessageRpcSizeLimit": "Max Amount of Chraracters that can be sent in a message",
   "KickNotJoinedPlayersRegularly": "Kick Not Joined Players Regularly",
   "EnableCommandHelper": "Enable Command Helper",
   "Message.CommandUnavailableShort": "Command Unavailable",
