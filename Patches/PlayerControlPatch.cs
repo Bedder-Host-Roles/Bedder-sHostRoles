@@ -2004,6 +2004,12 @@ class PlayerControlCheckNamePatch
             __instance.RpcSetName(name);
         }
 
+        // Official Among Us servers do not support BHR's lobby synchronization
+        // packet. The packet uses a targeted GameData message and can be classified
+        // as hacking by the vanilla server even though it only contains SetName RPCs.
+        if (GameStates.IsVanillaServer && !GameStates.IsLocalGame)
+            return false;
+
         _ = new LateTask(() =>
         {
             // Synchronize existing player names with a newly joined client.
