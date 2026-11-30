@@ -54,7 +54,7 @@ internal class PunchingBag : RoleBase
         if (target == null || target.PlayerId != _Player?.PlayerId)
             return false;
 
-        int current = target.PlayerId.GetAbilityUseLimit();
+        float current = target.PlayerId.GetAbilityUseLimit();
         if (current >= PunchingBagKillMax.GetInt())
             return false;
 

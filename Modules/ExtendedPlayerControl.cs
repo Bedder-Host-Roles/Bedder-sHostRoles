@@ -1938,8 +1938,8 @@ public static class ExtendedPlayerControl
                 3f);
 
             Vector2 recoveryPosition;
-            var targetPlatform = pc.GetClient()?.PlatformData.Platform;
-            var consoleClient = targetPlatform is Platforms.Playstation or Platforms.Xbox or Platforms.Switch;
+            var recoveryPlatform = pc.GetClient()?.PlatformData.Platform;
+            var consoleClient = recoveryPlatform is Platforms.Playstation or Platforms.Xbox or Platforms.Switch;
             try
             {
                 recoveryPosition = Pelican.GetBlackRoomPSForPelican();

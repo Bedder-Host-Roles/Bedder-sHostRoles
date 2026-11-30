@@ -1479,7 +1479,7 @@ class FixedUpdateInNormalGamePatch
                     // their own name locally rather than consuming the host's
                     // NotifyRoles SetName RPC. Keep the target-side diamond
                     // explicit so it cannot be lost during role-cache updates.
-                    if (playerAmOwner && Lawyer.TargetKnowLawyer && Lawyer.IsTargetPlayer(localPlayerId) && !Mark.ToString().Contains("♦"))
+                    if (playerAmOwner && Lawyer.TargetKnowLawyer && Lawyer.TargetList.Contains(localPlayerId) && !Mark.ToString().Contains("♦"))
                         Mark.Append(Utils.ColorString(Utils.GetRoleColor(CustomRoles.Lawyer), "♦"));
 
                     Suffix.Append(CustomRoleManager.GetLowerTextOthers(localPlayer, player, false, false));
