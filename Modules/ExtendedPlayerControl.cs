@@ -392,9 +392,16 @@ public static class ExtendedPlayerControl
 
     public static bool UsesJudgeAbilityAsTrigger(bool isModded, CustomRoles role, Func<CustomRoles, bool> roleUsesJudgeAbility)
     {
-        // The Judge RPC is host-authoritative and works for both vanilla and
-        // modded clients. Do not disable it for modded clients: doing so removes
-        // the only native voting trigger for roles such as Prosecutor/Inspector.
+        if (isModded && role is CustomRoles.Councillor
+            or CustomRoles.Inspector
+            or CustomRoles.Prosecutor
+            or CustomRoles.Retributionist
+            or CustomRoles.Starspawn
+            or CustomRoles.Swapper)
+        {
+            return false;
+        }
+
         return roleUsesJudgeAbility(role);
     }
     public static void RpcSetNameEx(this PlayerControl player, string name)
