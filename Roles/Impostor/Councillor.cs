@@ -1,4 +1,4 @@
-﻿using Hazel;
+using Hazel;
 using System;
 using System.Text.RegularExpressions;
 using BHR.Modules;
@@ -66,7 +66,7 @@ internal class Councillor : RoleBase
     {
         MurderLimitMeeting.Remove(playerId);
     }
-    
+
     public override void AfterMeetingTasks()
     {
         MurderLimitMeeting[_Player.PlayerId] = MurderLimitPerMeeting.GetInt();
@@ -235,16 +235,16 @@ internal class Councillor : RoleBase
     //             {
     //                 if (!MakeEvilJudgeClear.GetBool())
     //                 {
-    //                     Utils.SendMessage(string.Format(GetString("Prosecutor_TrialKill"), Name), 255, Utils.ColorString(Utils.GetRoleColor(CustomRoles.Prosecutor), GetString("Prosecutor_TrialKillTitle")), true);
+    //                     Utils.SendMessage(string.Format(GetString("Prosecutor_TrialKill"), Name), 255, Utils.ColorString(Utils.GetRoleColor(CustomRoles.Prosecutor), GetString("Prosecutor_TrialKillTitle")), noSplit: true, final: true);
     //                 }
     //                 else
     //                 {
-    //                     Utils.SendMessage(string.Format(GetString("Councillor_MurderKill"), Name), 255, Utils.ColorString(Utils.GetRoleColor(CustomRoles.Councillor), GetString("Councillor_MurderKillTitle")), true);
+    //                     Utils.SendMessage(string.Format(GetString("Councillor_MurderKill"), Name), 255, Utils.ColorString(Utils.GetRoleColor(CustomRoles.Councillor), GetString("Councillor_MurderKillTitle")), noSplit: true, final: true);
     //                 }
     //             }, 0.6f, "Guess Msg");
 
     //         }, 0.2f, "Murder Kill");
-        
+
     //     return true;
     // }
 
@@ -457,11 +457,11 @@ internal class Councillor : RoleBase
                     {
                         if (!MakeEvilJudgeClear.GetBool())
                         {
-                            Utils.SendMessage(string.Format(GetString("Prosecutor_TrialKill"), Name), 255, Utils.ColorString(Utils.GetRoleColor(CustomRoles.Prosecutor), GetString("Prosecutor_TrialKillTitle")), true);
+                            Utils.SendMessage(string.Format(GetString("Prosecutor_TrialKill"), Name), 255, Utils.ColorString(Utils.GetRoleColor(CustomRoles.Prosecutor), GetString("Prosecutor_TrialKillTitle")), noSplit: true, final: true);
                         }
                         else
                         {
-                            Utils.SendMessage(string.Format(GetString("Councillor_MurderKill"), Name), 255, Utils.ColorString(Utils.GetRoleColor(CustomRoles.Councillor), GetString("Councillor_MurderKillTitle")), true);
+                            Utils.SendMessage(string.Format(GetString("Councillor_MurderKill"), Name), 255, Utils.ColorString(Utils.GetRoleColor(CustomRoles.Councillor), GetString("Councillor_MurderKillTitle")), noSplit: true, final: true);
                         }
                     }, 0.6f, "Guess Msg");
 
@@ -529,7 +529,9 @@ internal class Councillor : RoleBase
     {
         public static void Postfix(MeetingHud __instance)
         {
-            if (PlayerControl.LocalPlayer.Is(CustomRoles.Councillor) && PlayerControl.LocalPlayer.IsAlive())
+            if (!Options.UseJudgeAbilityAsTrigger.GetBool()
+                && PlayerControl.LocalPlayer.Is(CustomRoles.Councillor)
+                && PlayerControl.LocalPlayer.IsAlive())
                 CreateCouncillorButton(__instance);
         }
     }

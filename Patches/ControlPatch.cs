@@ -17,6 +17,12 @@ internal class ControllerManagerUpdatePatch
     private static int addonInfoIndex = -1;
     private static int addonSettingsIndex = -1;
 
+    public static void ResetRoleInfoIndexes()
+    {
+        addonInfoIndex = -1;
+        addonSettingsIndex = -1;
+    }
+
     public static void Postfix(/*ControllerManager __instance*/)
     {
         /*

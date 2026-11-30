@@ -17,8 +17,10 @@ internal class PunchingBag : RoleBase
     //==================================================================\\
 
     private static OptionItem PunchingBagKillMax;
+    private static OptionItem PunchingBagChargeCooldown;
 
     private readonly HashSet<byte> BlockGuess = [];
+    private readonly Dictionary<byte, float> NextChargeTime = [];
 
     public override void SetupCustomOption()
     {
@@ -26,14 +28,43 @@ internal class PunchingBag : RoleBase
         PunchingBagKillMax = IntegerOptionItem.Create(Id + 2, "PunchingBagKillMax", new(1, 30, 1), 5, TabGroup.NeutralRoles, false)
             .SetParent(CustomRoleSpawnChances[CustomRoles.PunchingBag])
             .SetValueFormat(OptionFormat.Times);
+        PunchingBagChargeCooldown = FloatOptionItem.Create(
+                Id + 3,
+                "PunchingBagChargeCooldown",
+                new(0.5f, 10f, 0.5f),
+                2f,
+                TabGroup.NeutralRoles,
+                false)
+            .SetParent(CustomRoleSpawnChances[CustomRoles.PunchingBag])
+            .SetValueFormat(OptionFormat.Seconds);
     }
     public override void Init()
     {
         BlockGuess.Clear();
+        NextChargeTime.Clear();
     }
     public override void Add(byte playerId)
     {
         playerId.SetAbilityUseLimit(0);
+        NextChargeTime[playerId] = 0f;
+    }
+
+    private bool TryGainCharge(PlayerControl target)
+    {
+        if (target == null || target.PlayerId != _Player?.PlayerId)
+            return false;
+
+        int current = target.PlayerId.GetAbilityUseLimit();
+        if (current >= PunchingBagKillMax.GetInt())
+            return false;
+
+        float now = Time.time;
+        if (NextChargeTime.TryGetValue(target.PlayerId, out float next) && now < next)
+            return false;
+
+        NextChargeTime[target.PlayerId] = now + PunchingBagChargeCooldown.GetFloat();
+        target.RpcIncreaseAbilityUseLimitBy(1);
+        return true;
     }
     public override string GetProgressText(byte playerId, bool comms)
     {
@@ -46,10 +77,13 @@ internal class PunchingBag : RoleBase
     public override bool OnCheckMurderAsTarget(PlayerControl killer, PlayerControl target)
     {
         killer.SetKillCooldown(target: target, forceAnime: true);
-        target.RpcIncreaseAbilityUseLimitBy(1);
 
-        target.Notify(string.Format(GetString("PunchingBagKill"), target.GetAbilityUseLimit()));
-        CheckWin();
+        if (TryGainCharge(target))
+        {
+            target.Notify(string.Format(GetString("PunchingBagKill"), target.GetAbilityUseLimit()));
+            CheckWin();
+        }
+
         return false;
     }
     public override bool OnRoleGuess(bool isUI, PlayerControl target, PlayerControl pc, CustomRoles role, ref bool guesserSuicide)
@@ -61,10 +95,14 @@ internal class PunchingBag : RoleBase
             return true;
         }
 
+        if (!TryGainCharge(target))
+        {
+            pc.ShowInfoMessage(isUI, GetString("GuessPunchingBagAgain"));
+            return true;
+        }
+
         pc.ShowInfoMessage(isUI, GetString("GuessPunchingBag"));
         BlockGuess.Add(pc.PlayerId);
-
-        target.RpcIncreaseAbilityUseLimitBy(1);
 
         CheckWin();
         return true;

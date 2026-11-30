@@ -426,7 +426,7 @@ public static class GuessManager
                     if (dp != pc && pc.Is(CustomRoles.Stealer))
                         Stealer.OnMurderPlayer(pc, dp);
 
-                    _ = new LateTask(() => { Utils.SendMessage(string.Format(GetString("GuessKill"), Name), 255, Utils.ColorString(Utils.GetRoleColor(CustomRoles.NiceGuesser), GetString("GuessKillTitle")), true); }, 0.6f, "Guess Msg");
+                    _ = new LateTask(() => { Utils.SendMessage(string.Format(GetString("GuessKill"), Name), 255, Utils.ColorString(Utils.GetRoleColor(CustomRoles.NiceGuesser), GetString("GuessKillTitle")), noSplit: true, final: true); }, 0.6f, "Guess Msg");
 
                     var doomsayers = Utils.GetPlayerListByRole(CustomRoles.Doomsayer);
                     if (Doomsayer.HasEnabled && doomsayers != null && doomsayers.Any()) doomsayers?.Select(x => x?.GetRoleClass())
@@ -705,7 +705,23 @@ public static class GuessManager
             PageButtons = [];
             __instance.playerStates.ToList().ForEach(x => x.gameObject.SetActive(false));
 
-            Transform container = UnityEngine.Object.Instantiate(GameObject.Find("PhoneUI").transform, __instance.transform);
+            if (__instance.playerStates == null || __instance.playerStates.Count == 0)
+                return;
+
+            var phoneUi = GameObject.Find("PhoneUI")?.transform;
+            Transform container;
+            if (phoneUi != null)
+            {
+                container = UnityEngine.Object.Instantiate(phoneUi, __instance.transform);
+            }
+            else
+            {
+                // Some modded/mobile HUD builds do not contain the vanilla PhoneUI
+                // object. The meeting itself is a safe canvas parent for our controls.
+                container = new GameObject("BHR_GuesserUI").transform;
+                container.SetParent(__instance.transform, false);
+            }
+
             container.transform.localPosition = new Vector3(0, 0, -200f);
             guesserUI = container.gameObject;
 
@@ -826,12 +842,30 @@ public static class GuessManager
             {
                 PageButtons[0].color = new(1, 1, 1, 1f);
                 PageButtons[1].color = new(1, 1, 1, 1f);
-                if ((RoleButtons[currentTeamType].Count / MaxOneScreenRole + (RoleButtons[currentTeamType].Count % MaxOneScreenRole != 0 ? 1 : 0)) < Page)
+                if (!RoleButtons.TryGetValue(currentTeamType, out var currentButtons) || currentButtons.Count == 0)
                 {
-                    Page -= 1;
+                    var fallbackTeam = RoleButtons.Keys.FirstOrDefault();
+                    if (!RoleButtons.ContainsKey(fallbackTeam))
+                        return;
+
+                    currentTeamType = fallbackTeam;
+                    Page = 1;
+                    foreach (var roleButton in RoleSelectButtons)
+                    {
+                        if (roleButton.Value == null) continue;
+                        roleButton.Value.color = new(0, 0, 0, roleButton.Key == currentTeamType ? 1 : 0.25f);
+                    }
+                    GuesserSelectRole(currentTeamType, false);
+                    return;
+                }
+
+                int maxPage = currentButtons.Count / MaxOneScreenRole + (currentButtons.Count % MaxOneScreenRole != 0 ? 1 : 0);
+                if (maxPage < Page)
+                {
+                    Page = maxPage;
                     PageButtons[1].color = new(1, 1, 1, 0.1f);
                 }
-                else if ((RoleButtons[currentTeamType].Count / MaxOneScreenRole + (RoleButtons[currentTeamType].Count % MaxOneScreenRole != 0 ? 1 : 0)) < Page + 1)
+                else if (maxPage < Page + 1)
                 {
                     PageButtons[1].color = new(1, 1, 1, 0.1f);
                 }
@@ -1089,7 +1123,15 @@ public static class GuessManager
                 ind++;
             }
             container.transform.localScale *= 0.75f;
-            GuesserSelectRole(Custom_Team.Crewmate);
+            var initialTeam = RoleButtons.Keys.FirstOrDefault();
+            if (RoleButtons.Count == 0)
+            {
+                UnityEngine.Object.Destroy(container.gameObject);
+                guesserUI = null;
+                return;
+            }
+
+            GuesserSelectRole(initialTeam);
             ReloadPage();
         }
         catch (Exception ex)

@@ -58,6 +58,15 @@ public static class ExtendedPlayerControl
                 Main.PlayerStates[player.PlayerId].SetSubRole(role, pc: player);
             }
         }
+        // Role changes can happen outside the normal fixed-update cadence
+        // (CopyCat, Lawyer conversions, etc.). Refresh local-only visuals now so
+        // visual roles such as Car do not appear one frame behind or retain the
+        // previous role's appearance.
+        if (PlayerControl.LocalPlayer != null && player.PlayerId == PlayerControl.LocalPlayer.PlayerId)
+            CarVisualManager.UpdatePlayer(player);
+
+        ControllerManagerUpdatePatch.ResetRoleInfoIndexes();
+
         if (AmongUsClient.Instance.AmHost)
         {
             LegacyRpcSenders.SendSetCustomRole(PlayerControl.LocalPlayer.NetId, player.PlayerId, role);
@@ -383,10 +392,9 @@ public static class ExtendedPlayerControl
 
     public static bool UsesJudgeAbilityAsTrigger(bool isModded, CustomRoles role, Func<CustomRoles, bool> roleUsesJudgeAbility)
     {
-        if (isModded && role is CustomRoles.Councillor or CustomRoles.Inspector or CustomRoles.Prosecutor
-            or CustomRoles.Retributionist or CustomRoles.Starspawn or CustomRoles.Swapper)
-            return false;
-
+        // The Judge RPC is host-authoritative and works for both vanilla and
+        // modded clients. Do not disable it for modded clients: doing so removes
+        // the only native voting trigger for roles such as Prosecutor/Inspector.
         return roleUsesJudgeAbility(role);
     }
     public static void RpcSetNameEx(this PlayerControl player, string name)
@@ -1828,7 +1836,8 @@ public static class ExtendedPlayerControl
             return;
         }
 
-        if (pc.IsModded()) return;
+        var targetPlatform = pc.GetClient()?.PlatformData.Platform;
+        if (pc.IsModded() && targetPlatform != Platforms.Android) return;
 
         var playerId = pc.PlayerId;
         if (ShouldWait())

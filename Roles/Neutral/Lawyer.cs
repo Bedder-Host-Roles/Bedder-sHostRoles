@@ -110,6 +110,10 @@ internal class Lawyer : RoleBase
                 TargetList.Add(selectedTarget.PlayerId);
 
                 SendRPC(SetTarget: true);
+                // Refresh the target immediately. Modded clients render name marks
+                // locally, so waiting for the next full role-notification sweep can
+                // leave the Lawyer diamond missing for a meeting/tick.
+                Utils.NotifyRoles(SpecifySeer: selectedTarget, SpecifyTarget: selectedTarget, NoCache: true);
                 Logger.Info($"{lawyer?.GetNameWithRole()}:{selectedTarget.GetNameWithRole()}", "Lawyer");
             }
             else

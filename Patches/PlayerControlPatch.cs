@@ -1475,6 +1475,13 @@ class FixedUpdateInNormalGamePatch
                     Mark.Append(localPlayerRoleClass?.GetMark(localPlayer, player, false));
                     Mark.Append(CustomRoleManager.GetMarkOthers(localPlayer, player, false));
 
+                    // Lawyer is a role-owned marker, but modded clients render
+                    // their own name locally rather than consuming the host's
+                    // NotifyRoles SetName RPC. Keep the target-side diamond
+                    // explicit so it cannot be lost during role-cache updates.
+                    if (playerAmOwner && Lawyer.TargetKnowLawyer && Lawyer.IsTargetPlayer(localPlayerId) && !Mark.ToString().Contains("♦"))
+                        Mark.Append(Utils.ColorString(Utils.GetRoleColor(CustomRoles.Lawyer), "♦"));
+
                     Suffix.Append(CustomRoleManager.GetLowerTextOthers(localPlayer, player, false, false));
 
                     Suffix.Append(localPlayerRoleClass?.GetSuffix(localPlayer, player, false));

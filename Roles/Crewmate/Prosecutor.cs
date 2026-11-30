@@ -112,7 +112,7 @@ internal class Prosecutor : RoleBase
             ChatCommands.RequestCommandProcessingFromHost(text, commandKey);
             return;
         }
-        
+
         if (player.Is(CustomRoles.Prosecutor))
             TrialMsg(player, text);
         else if (player.Is(CustomRoles.Councillor))
@@ -237,10 +237,10 @@ internal class Prosecutor : RoleBase
                 Main.PlayersDiedInMeeting.Add(dp.PlayerId);
                 MurderPlayerPatch.AfterPlayerDeathTasks(pc, dp, true);
 
-                _ = new LateTask(() => { SendMessage(string.Format(GetString("Prosecutor_TrialKill"), Name), 255, ColorString(GetRoleColor(CustomRoles.Prosecutor), GetString("Prosecutor_TrialKillTitle")), true); }, 0.6f, "Guess Msg");
+                _ = new LateTask(() => { SendMessage(string.Format(GetString("Prosecutor_TrialKill"), Name), 255, ColorString(GetRoleColor(CustomRoles.Prosecutor), GetString("Prosecutor_TrialKillTitle")), noSplit: true, final: true); }, 0.6f, "Guess Msg");
 
             }, 0.2f, "Trial Kill");
-        
+
         return true;
     }
 

@@ -315,7 +315,7 @@ internal class Swapper : RoleBase
         error = string.Empty;
         return true;
     }
-    
+
     private static void SendSwapRPC(byte playerId)
     {
         RoleRpcs.SendSetSwapperVotes(PlayerControl.LocalPlayer.NetId, playerId);
@@ -346,7 +346,9 @@ internal class Swapper : RoleBase
     {
         public static void Postfix(MeetingHud __instance)
         {
-            if (PlayerControl.LocalPlayer.GetRoleClass() is Swapper sp && PlayerControl.LocalPlayer.IsAlive())
+            if (!Options.UseJudgeAbilityAsTrigger.GetBool()
+                && PlayerControl.LocalPlayer.GetRoleClass() is Swapper sp
+                && PlayerControl.LocalPlayer.IsAlive())
                 sp.CreateSwapperButton(__instance);
 
             if (AmongUsClient.Instance.AmHost)

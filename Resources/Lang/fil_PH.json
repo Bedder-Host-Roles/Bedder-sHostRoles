@@ -1,4 +1,7 @@
 {
+  "InGame": "In Game",
+  "RoleSelected": "Role selected: {0} => {1}",
+  "PunchingBagChargeCooldown": "Punching Bag charge cooldown",
   "LanguageID": "7",
   "HostText": "Punong-abala",
   "HostColor": "#902efd",

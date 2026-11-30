@@ -128,7 +128,7 @@ internal class Dictator : RoleBase
 
         return true;
     }
-    
+
     public override string NotifyPlayerName(PlayerControl seer, PlayerControl target, string TargetPlayerName = "", bool IsForMeeting = false)
         => IsForMeeting && ChangeCommandToExpel.GetBool() ? ColorString(GetRoleColor(CustomRoles.Dictator), target.PlayerId.ToString()) + " " + TargetPlayerName : "";
 
@@ -163,9 +163,10 @@ internal class Dictator : RoleBase
     {
         public static void Postfix(MeetingHud __instance)
         {
-            if (PlayerControl.LocalPlayer.GetRoleClass() is Dictator dictator)
-                if (ChangeCommandToExpel.GetBool())
-                    dictator.CreateDictatorButton(__instance);
+            if (!Options.UseJudgeAbilityAsTrigger.GetBool()
+                && PlayerControl.LocalPlayer.GetRoleClass() is Dictator dictator
+                && ChangeCommandToExpel.GetBool())
+                dictator.CreateDictatorButton(__instance);
         }
     }
 

@@ -2999,7 +2999,8 @@ public static class Utils
                     $"alive={player.IsAlive()}; modded={player.IsModded()}; " +
                     $"firstMeeting={MeetingStates.FirstMeeting}; disconnected={player.IsDisconnected()}",
                     "FixBlackScreen");
-                if (player.IsAlive() && !player.IsModded() && !MeetingStates.FirstMeeting)
+                bool isAndroidClient = player.GetClient()?.PlatformData.Platform == Platforms.Android;
+                if (player.IsAlive() && (!player.IsModded() || isAndroidClient) && !MeetingStates.FirstMeeting)
                 {
                     Logger.Info($"[BHR-BS-FIX] Triggering post-meeting recovery for {player.GetNameWithRole()}.", "FixBlackScreen");
                     player.FixBlackScreen();
@@ -3012,7 +3013,9 @@ public static class Utils
             {
                 foreach (var player in Main.EnumeratePlayerControls())
                 {
-                    if (player == null || player.IsAlive() || player.IsModded()) continue;
+                    if (player == null || player.IsAlive()) continue;
+                    bool isAndroidClient = player.GetClient()?.PlatformData.Platform == Platforms.Android;
+                    if (player.IsModded() && !isAndroidClient) continue;
                     Logger.Info($"[BHR-BS-FIX] Triggering post-meeting ghost recovery for {player.GetNameWithRole()}.", "FixBlackScreen");
                     player.FixBlackScreen();
                 }
