@@ -20,6 +20,7 @@ namespace BHR.Roles.Core.DraftAssign;
 
 public static class DraftAssign
 {
+    public static List<RoleDeck.RoleDeckModifier> Modifiers = [];
     public static List<RoleSlot> UnassignedSlots = [];
     public static Dictionary<byte, RoleSlot> AssignedSlots = [];
     public static List<RoleAssign.RoleAssignInfo> Roles = [];
@@ -216,12 +217,7 @@ public static class DraftAssign
 
         PoolIds = [.. PoolIds.Shuffle(rd)];
 
-        bool isRandomRoleDeck = string.Equals(Options.DraftDeck.GetString(), "AnyAll", StringComparison.OrdinalIgnoreCase);
-
-        if (!isRandomRoleDeck)
-        {
-            SetMinAssignTypes();
-        }
+        SetMinAssignTypes();
 
         bool PoolsFull() => PoolIds.All(id => GetPool(id).Count >= maxDraftRoles);
 
@@ -260,19 +256,10 @@ public static class DraftAssign
             }
         }
 
-        if (isRandomRoleDeck)
-        {
-            Logger.Info("Random Role Deck Assign Started", "StartDraft");
-            DealRandomRolePools();
-            Logger.Info("Random Role Deck Assign Finished", "StartDraft");
-        }
-        else
-        {
-            Logger.Info("Always Roles Assign Started", "StartDraft");
-            DealRoles(AlwaysRoles, true);
-            Logger.Info("Always Roles Assign Finished", "StartDraft");
-            DealRoles(ChanceRoles, false);
-        }
+        Logger.Info("Always Roles Assign Started", "StartDraft");
+        DealRoles(AlwaysRoles, true);
+        Logger.Info("Always Roles Assign Finished", "StartDraft");
+        DealRoles(ChanceRoles, false);
 
         foreach (var id in PoolIds.Where(id => GetPool(id).Count < maxDraftRoles))
         {
@@ -280,64 +267,6 @@ public static class DraftAssign
         }
 
         FixSlotDistribution();
-
-        void DealRandomRolePools()
-        {
-            // Random Role is intentionally different from the normal slot-based draft.
-            // Each pool cycles through Crewmate, Impostor, Neutral and Coven in a random
-            // order, so every pool gets a genuine faction mix whenever all four factions
-            // have eligible roles. If a faction runs out of eligible roles, it is skipped.
-            var factions = new[]
-            {
-                RandomDraftFaction.Crewmate,
-                RandomDraftFaction.Impostor,
-                RandomDraftFaction.Neutral,
-                RandomDraftFaction.Coven
-            };
-
-            foreach (var id in PoolIds)
-            {
-                var pool = GetPool(id);
-
-                while (pool.Count < maxDraftRoles)
-                {
-                    bool progress = false;
-
-                    foreach (var faction in factions.Shuffle(rd))
-                    {
-                        if (pool.Count >= maxDraftRoles) break;
-
-                        var candidates = Roles
-                            .Where(x => x.AssignedCount < x.MaxCount
-                                && !pool.Contains(x.Role)
-                                && x.SpawnChance > 0
-                                && IsRandomDraftFaction(x.Role, faction))
-                            .ToList();
-
-                        if (!candidates.Any()) continue;
-
-                        var chosen = candidates[rd.Next(candidates.Count)];
-                        pool.Add(chosen.Role);
-                        chosen.AssignedCount++;
-                        progress = true;
-                    }
-
-                    if (!progress) break;
-                }
-            }
-        }
-
-        bool IsRandomDraftFaction(CustomRoles role, RandomDraftFaction faction)
-        {
-            return faction switch
-            {
-                RandomDraftFaction.Crewmate => role.IsCrewmate(),
-                RandomDraftFaction.Impostor => role.IsImpostor(),
-                RandomDraftFaction.Neutral => role.IsNeutral(),
-                RandomDraftFaction.Coven => role.IsCoven(),
-                _ => false
-            };
-        }
 
         Logger.Info("================================================", "PoolsAssigned");
         foreach (var id in PoolIds)
@@ -416,6 +345,11 @@ public static class DraftAssign
                 var slot = GetSlot(id);
 
                 slot.SetupTypes();
+            }
+
+            if (Modifiers.Contains(RoleDeck.RoleDeckModifier.TrueAllAny))
+            {
+                return;
             }
 
             // Assign RoleTypes until mins met
@@ -558,14 +492,6 @@ public static class DraftAssign
         if (!Directory.Exists(ROLEDECK_FOLDER_NAME)) Directory.CreateDirectory(ROLEDECK_FOLDER_NAME);
         DirectoryInfo deckDir = new(ROLEDECK_FOLDER_NAME);
 
-        // Rename the old built-in AllAny deck to Specific without breaking existing installs.
-        string oldSpecificPath = Path.Combine(ROLEDECK_FOLDER_NAME, "AllAny.roledeck");
-        string newSpecificPath = Path.Combine(ROLEDECK_FOLDER_NAME, "Specific.roledeck");
-        if (File.Exists(oldSpecificPath) && !File.Exists(newSpecificPath))
-        {
-            File.Move(oldSpecificPath, newSpecificPath);
-        }
-
         foreach (var deck in PremadeDecks)
         {
             string fileName = string.Concat(string.Join("_", deck.Key.Split(Path.GetInvalidFileNameChars())), ".roledeck");
@@ -585,16 +511,33 @@ public static class DraftAssign
         }
     }
 
-    public static readonly Dictionary<string, List<RoleSlot>> RoleDecks = [];
+    public static readonly Dictionary<string, RoleDeck> RoleDecks = [];
     private static void LoadRoleDeck(string fileName, string path)
     {
         string deckName = fileName.Replace(".roledeck", "");
-        List<RoleSlot> slots = [];
+        RoleDeck deck = new();
         using StreamReader reader = new(path, Encoding.GetEncoding("UTF-8"));
         string line;
 
         while ((line = reader.ReadLine()) != null)
         {
+            if (line.StartsWith("#") || string.IsNullOrWhiteSpace(line))
+                continue;
+            
+            if (line.StartsWith("$"))
+            {
+                string modifier = line[1..].Trim();
+                if (Enum.TryParse<RoleDeck.RoleDeckModifier>(modifier, out var parsedModifier))
+                {
+                    deck.Modifiers.Add(parsedModifier);
+                }
+                else
+                {
+                    Logger.Warn($"Unknown role deck modifier: {modifier}", "LoadRoleDeck");
+                }
+                continue;
+            }
+
             string[] parts = line.Split('|');
             RoleSlot slot = new([], []);
             foreach (var part in parts)
@@ -615,19 +558,20 @@ public static class DraftAssign
                 }
                 Logger.Warn($"No bucket or role found for: {part}", "LoadRoleDeck");
             }
-            slots.Add(slot);
+            deck.Slots.Add(slot);
         }
 
-        RoleDecks[deckName] = slots;
+        RoleDecks[deckName] = deck;
     }
 
     private static void LoadRoleBuckets()
     {
+        Modifiers.Clear();
         UnassignedSlots.Clear();
 
         string deck = Options.DraftDeck.GetString();
 
-        var slots = RoleDecks[deck];
+        var slots = RoleDecks[deck].Slots;
 
         foreach (var slot in slots)
         {
@@ -639,6 +583,7 @@ public static class DraftAssign
         }
 
         UnassignedSlots.AddRange(slots);
+        Modifiers.AddRange(RoleDecks[deck].Modifiers);
     }
 
     public static string ToColoredString(this RoleBucket bucket)
@@ -942,18 +887,33 @@ public static class DraftAssign
 
         string template = GetString("DraftDeckTemplate");
 
-        var slots = deck.Select(x => x.ToColoredString()).ToList();
+        var modifiers = deck.Modifiers;
+        var modifiersFormatted = string.Join(", ", modifiers.Select(x => GetString($"DraftDeckModifier.{x}")));
+
+        var slots = deck.Slots.Select(x => x.ToColoredString()).ToList();
         var slotsFormatted = string.Join("\n- ", slots);
 
-        Utils.SendMessage(string.Format(template, slotsFormatted), player.PlayerId, title, addToHistory: false);
+        Utils.SendMessage(string.Format(template, modifiersFormatted, slotsFormatted), player.PlayerId, title, addToHistory: false);
     }
 
     private static readonly Dictionary<string, string> PremadeDecks = new()
     {
-        ["Specific"] = "Any\nAny\nAny\nAny\nAny\nAny\nAny\nAny\nAny\nAny\nAny\nAny\nAny\nAny\nAny",
+        ["TrueAnyAll"] = "$TrueAllAny\nAny\nAny\nAny\nAny\nAny\nAny\nAny\nAny\nAny\nAny\nAny\nAny\nAny\nAny\nAny",
         ["AnyAll"] = "Any\nAny\nAny\nAny\nAny\nAny\nAny\nAny\nAny\nAny\nAny\nAny\nAny\nAny\nAny",
-        // ["Double Gang"] = "Crewmate Power\nCrewmate Power\nCrewmate Basic\nCrewmate Basic\nCrewmate Killing\nCrewmate Support\nCrewmate Support\nCrewmate Common\nCrewmate Common\nCrewmate Common\nGangster\nGangster\nDoomsayer | Inquisitor\nDoppleganger\nNeutral Pariah" 
     };
+}
+
+public class RoleDeck
+{
+    public List<RoleSlot> Slots { get; set; } = [];
+    public List<RoleDeckModifier> Modifiers { get; set; } = [];
+
+    public enum RoleDeckModifier
+    {
+        TrueAllAny
+    }
+
+    public bool HasModifier(RoleDeckModifier modifier) => Modifiers.Contains(modifier);
 }
 
 public class RoleSlot(HashSet<RoleBucket> buckets, HashSet<CustomRoles> roles)
