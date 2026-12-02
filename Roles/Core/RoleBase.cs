@@ -9,13 +9,13 @@ namespace BHR;
 public abstract class RoleBase
 {
     public abstract CustomRoles Role { get; }
-    public PlayerState _state;
 #pragma warning disable IDE1006
+    public PlayerState _state {get; private set;}
     public PlayerControl _Player => _state != null ? Utils.GetPlayerById(_state.PlayerId) ?? null : null;
-    public List<byte> _playerIdList => [.. Main.PlayerStates.Values.Where(x => x != null && x.MainRole == _state?.MainRole).Select(x => x.PlayerId).Cast<byte>()];
+    public List<byte> _playerIdList => [.. Main.PlayerStates.Values.Where(x => x != null && x.MainRole == _state?.MainRole).Select(x => x.PlayerId)];
 #pragma warning restore IDE1006
     public virtual bool IsEnable { get; set; } = false;
-    public bool HasVoted = false;
+    public bool HasVoted {get; set;} = false;
     public virtual bool IsExperimental => false;
     public virtual bool IsDesyncRole => false;
     public virtual bool UsesCNOs => false;
@@ -38,9 +38,12 @@ public abstract class RoleBase
         try
         {
             CustomRoleManager.RoleClass.FirstOrDefault(r => r.Key == _state.MainRole).Value.IsEnable = true;
-            this.IsEnable = true;
+            IsEnable = true;
         }
-        catch { }
+        catch
+        {
+            // already enabled case
+        } 
 
 
         Add(playerid);
@@ -137,7 +140,7 @@ public abstract class RoleBase
     /// </summary>
     public virtual bool BlockMoveInVent(PlayerControl pc) => false;
 
-    public HashSet<int> LastBlockedMoveInVentVents = [];
+    public HashSet<int> LastBlockedMoveInVentVents {get; set;} = [];
 
     public virtual void SetupCustomOption()
     { }
