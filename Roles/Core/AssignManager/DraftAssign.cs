@@ -216,7 +216,12 @@ public static class DraftAssign
 
         PoolIds = [.. PoolIds.Shuffle(rd)];
 
-        SetMinAssignTypes();
+        bool isRandomRoleDeck = string.Equals(Options.DraftDeck.GetString(), "AnyAll", StringComparison.OrdinalIgnoreCase);
+
+        if (!isRandomRoleDeck)
+        {
+            SetMinAssignTypes();
+        }
 
         bool PoolsFull() => PoolIds.All(id => GetPool(id).Count >= maxDraftRoles);
 
@@ -255,10 +260,19 @@ public static class DraftAssign
             }
         }
 
-        Logger.Info("Always Roles Assign Started", "StartDraft");
-        DealRoles(AlwaysRoles, true);
-        Logger.Info("Always Roles Assign Finished", "StartDraft");
-        DealRoles(ChanceRoles, false);
+        if (isRandomRoleDeck)
+        {
+            Logger.Info("Random Role Deck Assign Started", "StartDraft");
+            DealRandomRolePools();
+            Logger.Info("Random Role Deck Assign Finished", "StartDraft");
+        }
+        else
+        {
+            Logger.Info("Always Roles Assign Started", "StartDraft");
+            DealRoles(AlwaysRoles, true);
+            Logger.Info("Always Roles Assign Finished", "StartDraft");
+            DealRoles(ChanceRoles, false);
+        }
 
         foreach (var id in PoolIds.Where(id => GetPool(id).Count < maxDraftRoles))
         {
@@ -266,6 +280,64 @@ public static class DraftAssign
         }
 
         FixSlotDistribution();
+
+        void DealRandomRolePools()
+        {
+            // Random Role is intentionally different from the normal slot-based draft.
+            // Each pool cycles through Crewmate, Impostor, Neutral and Coven in a random
+            // order, so every pool gets a genuine faction mix whenever all four factions
+            // have eligible roles. If a faction runs out of eligible roles, it is skipped.
+            var factions = new[]
+            {
+                RandomDraftFaction.Crewmate,
+                RandomDraftFaction.Impostor,
+                RandomDraftFaction.Neutral,
+                RandomDraftFaction.Coven
+            };
+
+            foreach (var id in PoolIds)
+            {
+                var pool = GetPool(id);
+
+                while (pool.Count < maxDraftRoles)
+                {
+                    bool progress = false;
+
+                    foreach (var faction in factions.Shuffle(rd))
+                    {
+                        if (pool.Count >= maxDraftRoles) break;
+
+                        var candidates = Roles
+                            .Where(x => x.AssignedCount < x.MaxCount
+                                && !pool.Contains(x.Role)
+                                && x.SpawnChance > 0
+                                && IsRandomDraftFaction(x.Role, faction))
+                            .ToList();
+
+                        if (!candidates.Any()) continue;
+
+                        var chosen = candidates[rd.Next(candidates.Count)];
+                        pool.Add(chosen.Role);
+                        chosen.AssignedCount++;
+                        progress = true;
+                    }
+
+                    if (!progress) break;
+                }
+            }
+        }
+
+        bool IsRandomDraftFaction(CustomRoles role, RandomDraftFaction faction)
+        {
+            return faction switch
+            {
+                RandomDraftFaction.Crewmate => role.IsCrewmate(),
+                RandomDraftFaction.Impostor => role.IsImpostor(),
+                RandomDraftFaction.Neutral => role.IsNeutral(),
+                RandomDraftFaction.Coven => role.IsCoven(),
+                _ => false
+            };
+        }
 
         Logger.Info("================================================", "PoolsAssigned");
         foreach (var id in PoolIds)
@@ -485,6 +557,14 @@ public static class DraftAssign
         RoleDecks.Clear();
         if (!Directory.Exists(ROLEDECK_FOLDER_NAME)) Directory.CreateDirectory(ROLEDECK_FOLDER_NAME);
         DirectoryInfo deckDir = new(ROLEDECK_FOLDER_NAME);
+
+        // Rename the old built-in AllAny deck to Specific without breaking existing installs.
+        string oldSpecificPath = Path.Combine(ROLEDECK_FOLDER_NAME, "AllAny.roledeck");
+        string newSpecificPath = Path.Combine(ROLEDECK_FOLDER_NAME, "Specific.roledeck");
+        if (File.Exists(oldSpecificPath) && !File.Exists(newSpecificPath))
+        {
+            File.Move(oldSpecificPath, newSpecificPath);
+        }
 
         foreach (var deck in PremadeDecks)
         {
@@ -749,6 +829,14 @@ public static class DraftAssign
     //     return DraftCmdResult.Success;
     // }
 
+    private enum RandomDraftFaction
+    {
+        Crewmate,
+        Impostor,
+        Neutral,
+        Coven
+    }
+
     public static void Reset()
     {
         UnassignedSlots.Clear();
@@ -862,7 +950,8 @@ public static class DraftAssign
 
     private static readonly Dictionary<string, string> PremadeDecks = new()
     {
-        ["AllAny"] = "Any\nAny\nAny\nAny\nAny\nAny\nAny\nAny\nAny\nAny\nAny\nAny\nAny\nAny\nAny",
+        ["Specific"] = "Any\nAny\nAny\nAny\nAny\nAny\nAny\nAny\nAny\nAny\nAny\nAny\nAny\nAny\nAny",
+        ["AnyAll"] = "Any\nAny\nAny\nAny\nAny\nAny\nAny\nAny\nAny\nAny\nAny\nAny\nAny\nAny\nAny",
         // ["Double Gang"] = "Crewmate Power\nCrewmate Power\nCrewmate Basic\nCrewmate Basic\nCrewmate Killing\nCrewmate Support\nCrewmate Support\nCrewmate Common\nCrewmate Common\nCrewmate Common\nGangster\nGangster\nDoomsayer | Inquisitor\nDoppleganger\nNeutral Pariah" 
     };
 }
