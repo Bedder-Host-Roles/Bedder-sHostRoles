@@ -34,14 +34,8 @@ public static class DraftAssign
 
     private static Dictionary<byte, CustomRoles> RoleResult => RoleAssign.RoleResult;
 
-    public static DraftCmdResult StartDraft()
+    private static void PopulateRoles()
     {
-        if (Options.CurrentGameMode != CustomGameMode.Standard) return DraftCmdResult.NoCurrentDraft;
-
-        Reset();
-
-        var rd = IRandom.Instance;
-
         foreach (var role in Main.CustomRoleValues)
         {
             int chance = role.GetMode();
@@ -81,7 +75,10 @@ public static class DraftAssign
             Roles.Add(info);
             Logger.Info($"Added {info.Role} with chance {info.SpawnChance} and count {info.MaxCount}", "LoadDraftRoles");
         }
+    }
 
+    private static void FilterOutHiddenRoles()
+    {
         if (!Options.DisableHiddenRoles.GetBool())
         {
             var roleInfo = Roles.FirstOrDefault(x => x.Role == CustomRoles.Jester);
@@ -91,7 +88,10 @@ public static class DraftAssign
             roleInfo = Roles.FirstOrDefault(x => x.Role == CustomRoles.Knight);
             while (Requiter.CheckSpawn() && Roles.Remove(roleInfo)) Roles.Add(new(CustomRoles.Requiter, roleInfo.SpawnChance, roleInfo.MaxCount));
         }
+    }
 
+    private static void RemoveLoversIfRomanticEnabled()
+    {
         if (Romantic.HasEnabled)
         {
             var roleInfo = Roles.FirstOrDefault(x => x.Role == CustomRoles.Romantic);
@@ -99,28 +99,24 @@ public static class DraftAssign
             if (Roles.Contains(roleInfo) && Roles.Contains(roleInfo2))
                 Roles.Remove(roleInfo2);
         }
+    }
 
-        LoadRoleBuckets();
-
-        Logger.Msg("======================================================", "DraftBucketsLoaded");
-        Logger.Info(string.Join(", ", UnassignedSlots), "LoadedSlots");
-        Logger.Msg("======================================================", "DraftBucketsLoaded");
-
-        var AllPlayers = Main.AllPlayerControls.ToList();
-
-        // Players on the EAC banned list will be assigned as GM when opening rooms
+    private static void ForceBannedHostIntoSpectator(List<PlayerControl> AllPlayers)
+    {
         if (BanManager.CheckEACList(PlayerControl.LocalPlayer.FriendCode, PlayerControl.LocalPlayer.GetClient().GetHashedPuid()))
         {
             Logger.Warn("Host presets in BanManager.CheckEACList", "EAC");
             Main.EnableGM.Value = true;
             DraftedRoles[PlayerControl.LocalPlayer.PlayerId] = CustomRoles.GM;
+            RoleAssign.SetRoles.Remove(PlayerControl.LocalPlayer.PlayerId);
             AllPlayers.Remove(PlayerControl.LocalPlayer);
         }
+    }
 
-        foreach (var player in Main.EnumeratePlayerControls())
+    private static void AssignGMToAssignedAndHost(List<PlayerControl> AllPlayers)
+    {
+        foreach (var player in Main.EnumeratePlayerControls().Where(x => x != null))
         {
-            if (player == null) continue;
-
             if (TagManager.AssignGameMaster(player.FriendCode))
             {
                 Logger.Info($"Assign Game Master due to tag for [{player.PlayerId}]{player.name}", "TagManager");
@@ -135,7 +131,10 @@ public static class DraftAssign
                 AllPlayers.Remove(PlayerControl.LocalPlayer);
             }
         }
+    }
 
+    private static void AssignAssignedRoles(List<PlayerControl> AllPlayers)
+    {
         // Pre-Assigned Roles By Host Are Selected First
         foreach (var item in RoleAssign.SetRoles)
         {
@@ -147,18 +146,10 @@ public static class DraftAssign
 
             Logger.Warn($"Pre-Set Role Assigned: {pc.name} => {item.Value}", "RoleAssign");
         }
+    }
 
-        int maxImpostors = Options.ImpRolesMaxPlayer.GetInt(), minImpostors = Options.ImpRolesMinPlayer.GetInt();
-        int maxNKNeutrals = Options.NonNeutralKillingRolesMaxPlayer.GetInt(), minNKNeutrals = Options.NonNeutralKillingRolesMinPlayer.GetInt();
-        int maxKNeutrals = Options.NeutralKillingRolesMaxPlayer.GetInt(), minKNeutrals = Options.NeutralKillingRolesMinPlayer.GetInt();
-        int maxNApoc = Options.NeutralApocalypseRolesMaxPlayer.GetInt(), minNApoc = Options.NeutralApocalypseRolesMinPlayer.GetInt();
-        int maxCoven = Options.CovenRolesMaxPlayer.GetInt(), minCoven = Options.CovenRolesMinPlayer.GetInt();
-
-        AssignRoleSlots(AllPlayers, rd);
-
-        List<CustomRoles> AlwaysRoles = [];
-        List<CustomRoles> ChanceRoles = [];
-
+    private static void PopulateAlwaysAndChanceRoles(List<CustomRoles> AlwaysRoles, List<CustomRoles> ChanceRoles)
+    {
         for (int i = 0; i < Roles.Count; i++)
         {
             RoleAssign.RoleAssignInfo item = Roles[i];
@@ -183,6 +174,291 @@ public static class DraftAssign
                 }
             }
         }
+    }
+
+    private static int maxDraftRoles;
+
+    // Deals roles round-robin into every pool until each pool holds maxDraftRoles,
+    // or until a full pass hands out nothing (no enabled role fits any remaining slot).
+    private static void DealRoles(List<CustomRoles> source, bool isAlways, List<int> PoolIds, RoleSlot[] SlotLookup)
+    {
+        bool progress = true;
+        while (progress && source.Any() && !PoolsFull(PoolIds))
+        {
+            progress = FillPoolOnce(source, isAlways, PoolIds, SlotLookup);
+        }
+    }
+
+    private static bool FillPoolOnce(List<CustomRoles> source, bool isAlways, List<int> PoolIds, RoleSlot[] SlotLookup)
+    {
+        bool progress = false;
+        foreach (var id in PoolIds)
+        {
+            if (!source.Any()) break;
+
+            var pool = GetPool(id);
+            if (pool.Count >= maxDraftRoles) continue;
+
+            var slot = GetSlot(SlotLookup, id);
+            if (slot == null) continue;
+
+            // Never offer the same role twice in one pool
+            var slotRole = GetRoleFromSlot([.. source.Where(x => !pool.Contains(x))], slot);
+            if (slotRole == CustomRoles.NotAssigned) continue;
+
+            var info = Roles.FirstOrDefault(x => x.Role == slotRole);
+            pool.Add(slotRole);
+            progress = true;
+
+            if (isAlways) source.Remove(slotRole);
+            else for (int j = 0; j < info.SpawnChance / 5; j++) source.Remove(slotRole);
+
+            info.AssignedCount++;
+            if (info.AssignedCount >= info.MaxCount) source.RemoveAll(x => x == slotRole);
+        }
+        return progress;
+    }
+
+    private static bool PoolsFull(List<int> PoolIds) => PoolIds.All(id => GetPool(id).Count >= maxDraftRoles);
+
+    private static List<CustomRoles> GetPool(int index)
+    {
+        return PoolLookup[index];
+    }
+
+    private static RoleSlot GetSlot(RoleSlot[] SlotLookup, int index)
+    {
+        return SlotLookup[index];
+    }
+
+    /// <summary>
+    /// Adjusts the role slot distribution to match the set of currently connected players.
+    /// Ensures that slots marked as always evil are assigned to existing player IDs and that
+    /// non-always-evil slots are not reserved for non-existent players by swapping entries
+    /// in <c>SlotLookup</c> and <c>PoolLookup</c> until a consistent assignment is reached.
+    /// </summary>
+    private static void FixSlotDistribution(RoleSlot[] SlotLookup)
+    {
+        var allPlayerIds = Main.EnumeratePlayerControls().Select(x => x.PlayerId).ToList();
+        var allSlotIds = SlotLookup.Select((value, index) => new { Value = value, Index = index })
+            .Where(item => item.Value != null).Select(item => item.Index).ToList();
+
+        List<byte> slotsToReassignFrom = [];
+        List<byte> slotsToReassignTo = [];
+
+        foreach (var id in allSlotIds)
+        {
+            if (!allPlayerIds.Contains((byte)id))
+            {
+                if (GetSlot(SlotLookup, id).IsEvil == RoleSlot.Evil.ALWAYS) slotsToReassignFrom.Add((byte)id);
+            }
+            else
+            {
+                if (GetSlot(SlotLookup, id).IsEvil != RoleSlot.Evil.ALWAYS) slotsToReassignTo.Add((byte)id);
+            }
+        }
+
+        while (slotsToReassignFrom.Count > 0 && slotsToReassignTo.Count > 0)
+        {
+            slotsToReassignFrom.Shuffle();
+            slotsToReassignTo.Shuffle();
+
+            // Swaps Slots and Pools at the From/To Locations
+            (SlotLookup[slotsToReassignFrom[0]], SlotLookup[slotsToReassignTo[0]]) = (SlotLookup[slotsToReassignTo[0]], SlotLookup[slotsToReassignFrom[0]]);
+            (PoolLookup[slotsToReassignFrom[0]], PoolLookup[slotsToReassignTo[0]]) = (PoolLookup[slotsToReassignTo[0]], PoolLookup[slotsToReassignFrom[0]]);
+
+            slotsToReassignTo.RemoveAt(0);
+            slotsToReassignFrom.RemoveAt(0);
+        }
+    }
+
+    private static CustomRoles GetRoleFromSlot(List<CustomRoles> roles, RoleSlot slot)
+    {
+        var rolesFound = roles.Where(x => x.IsInRoleSlot(slot)).ToList();
+        return rolesFound.FirstOrDefault(defaultValue: CustomRoles.NotAssigned);
+    }
+
+    private static void SetMinAssignTypes(RoleSlot[] SlotLookup, List<int> PoolIds)
+    {
+        var AssignSlots = SlotLookup.ToList();
+
+        // Set initial types where types contain all buckets and role for that slot
+        foreach (int id in PoolIds)
+        {
+            var slot = GetSlot(SlotLookup, id);
+
+            slot.SetupTypes();
+        }
+
+        if (Modifiers.Contains(RoleDeck.RoleDeckModifier.TrueAllAny))
+        {
+            return;
+        }
+
+        int maxImpostors = Options.ImpRolesMaxPlayer.GetInt(), minImpostors = Options.ImpRolesMinPlayer.GetInt();
+        int maxNKNeutrals = Options.NonNeutralKillingRolesMaxPlayer.GetInt(), minNKNeutrals = Options.NonNeutralKillingRolesMinPlayer.GetInt();
+        int maxKNeutrals = Options.NeutralKillingRolesMaxPlayer.GetInt(), minKNeutrals = Options.NeutralKillingRolesMinPlayer.GetInt();
+        int maxNApoc = Options.NeutralApocalypseRolesMaxPlayer.GetInt(), minNApoc = Options.NeutralApocalypseRolesMinPlayer.GetInt();
+        int maxCoven = Options.CovenRolesMaxPlayer.GetInt(), minCoven = Options.CovenRolesMinPlayer.GetInt();
+
+        // Assign RoleTypes until mins met
+        while (minImpostors > 0)
+        {
+            var slot = AssignSlots.Where(x => x.Types.Contains(RoleAssign.RoleAssignType.Impostor)).RandomElement();
+
+            if (slot == null)
+            {
+                Logger.SendInGame("Not enough Impostor Buckets to reach min Impostors");
+                break;
+            }
+
+            slot.Types = [RoleAssign.RoleAssignType.Impostor];
+
+            AssignSlots.Remove(slot);
+            minImpostors--;
+            maxImpostors--;
+        }
+        while (minCoven > 0)
+        {
+            var slot = AssignSlots.Where(x => x.Types.Contains(RoleAssign.RoleAssignType.Coven)).RandomElement();
+
+            if (slot == null)
+            {
+                Logger.SendInGame("Not enough Coven Buckets to reach min Coven");
+                break;
+            }
+
+            slot.Types = [RoleAssign.RoleAssignType.Coven];
+
+            AssignSlots.Remove(slot);
+            minCoven--;
+            maxCoven--;
+        }
+        while (minKNeutrals > 0)
+        {
+            var slot = AssignSlots.Where(x => x.Types.Contains(RoleAssign.RoleAssignType.NeutralKilling)).RandomElement();
+
+            if (slot == null)
+            {
+                Logger.SendInGame("Not enough Neutral Killing Buckets to reach min Neutral Killing");
+                break;
+            }
+
+            slot.Types = [RoleAssign.RoleAssignType.NeutralKilling];
+
+            AssignSlots.Remove(slot);
+            minKNeutrals--;
+            maxKNeutrals--;
+        }
+        while (minNApoc > 0)
+        {
+            var slot = AssignSlots.Where(x => x.Types.Contains(RoleAssign.RoleAssignType.NeutralApocalypse)).RandomElement();
+
+            if (slot == null)
+            {
+                Logger.SendInGame("Not enough Neutral Apocalypse Buckets to reach min Neutral Apocalypse");
+                break;
+            }
+
+            slot.Types = [RoleAssign.RoleAssignType.NeutralApocalypse];
+
+            AssignSlots.Remove(slot);
+            minNApoc--;
+            maxNApoc--;
+        }
+        while (minNKNeutrals > 0)
+        {
+            var slot = AssignSlots.Where(x => x.Types.Contains(RoleAssign.RoleAssignType.NonKillingNeutral)).RandomElement();
+
+            if (slot == null)
+            {
+                Logger.SendInGame("Not enough NonKilling Neutral Buckets to reach min NonKilling Neutral");
+                break;
+            }
+
+            slot.Types = [RoleAssign.RoleAssignType.NonKillingNeutral];
+
+            AssignSlots.Remove(slot);
+            minNKNeutrals--;
+            maxNKNeutrals--;
+        }
+
+        // Remove assign role types until maxs are met
+        while (AssignSlots.Count(x => x.Types.Contains(RoleAssign.RoleAssignType.Impostor)) > maxImpostors)
+        {
+            var slot = AssignSlots.Where(x => x.Types.Contains(RoleAssign.RoleAssignType.Impostor)).RandomElement();
+
+            if (slot == null) break;
+
+            slot.Types.Remove(RoleAssign.RoleAssignType.Impostor);
+        }
+        while (AssignSlots.Count(x => x.Types.Contains(RoleAssign.RoleAssignType.Coven)) > maxCoven)
+        {
+            var slot = AssignSlots.Where(x => x.Types.Contains(RoleAssign.RoleAssignType.Coven)).RandomElement();
+
+            if (slot == null)
+            {
+                break;
+            }
+
+            slot.Types.Remove(RoleAssign.RoleAssignType.Coven);
+        }
+        while (AssignSlots.Count(x => x.Types.Contains(RoleAssign.RoleAssignType.NeutralKilling)) > maxKNeutrals)
+        {
+            var slot = AssignSlots.Where(x => x.Types.Contains(RoleAssign.RoleAssignType.NeutralKilling)).RandomElement();
+
+            if (slot == null) break;
+
+            slot.Types.Remove(RoleAssign.RoleAssignType.NeutralKilling);
+        }
+        while (AssignSlots.Count(x => x.Types.Contains(RoleAssign.RoleAssignType.NeutralApocalypse)) > maxNApoc)
+        {
+            var slot = AssignSlots.Where(x => x.Types.Contains(RoleAssign.RoleAssignType.NeutralApocalypse)).RandomElement();
+
+            if (slot == null) break;
+
+            slot.Types.Remove(RoleAssign.RoleAssignType.NeutralApocalypse);
+        }
+        while (AssignSlots.Count(x => x.Types.Contains(RoleAssign.RoleAssignType.NonKillingNeutral)) > maxNKNeutrals)
+        {
+            var slot = AssignSlots.Where(x => x.Types.Contains(RoleAssign.RoleAssignType.NonKillingNeutral)).RandomElement();
+
+            if (slot == null) break;
+
+            slot.Types.Remove(RoleAssign.RoleAssignType.NonKillingNeutral);
+        }
+    }
+
+    public static DraftCmdResult StartDraft()
+    {
+        if (Options.CurrentGameMode != CustomGameMode.Standard) return DraftCmdResult.NoCurrentDraft;
+
+        Reset();
+
+        var rd = IRandom.Instance;
+
+        PopulateRoles();
+        FilterOutHiddenRoles();
+        RemoveLoversIfRomanticEnabled();
+
+        LoadRoleBuckets();
+
+        Logger.Msg("======================================================", "DraftBucketsLoaded");
+        Logger.Info(string.Join(", ", UnassignedSlots), "LoadedSlots");
+        Logger.Msg("======================================================", "DraftBucketsLoaded");
+
+        var AllPlayers = Main.AllPlayerControls.ToList();
+
+        ForceBannedHostIntoSpectator(AllPlayers);
+        AssignGMToAssignedAndHost(AllPlayers);
+        AssignAssignedRoles(AllPlayers);
+
+        AssignRoleSlots(AllPlayers, rd);
+
+        List<CustomRoles> AlwaysRoles = [];
+        List<CustomRoles> ChanceRoles = [];
+
+        PopulateAlwaysAndChanceRoles(AlwaysRoles, ChanceRoles);
 
         AlwaysRoles = [.. AlwaysRoles.Shuffle(rd)];
         ChanceRoles = [.. ChanceRoles.Shuffle(rd)];
@@ -193,7 +469,7 @@ public static class DraftAssign
 
         int poolCount = DraftPools.Count + UnassignedDraftPools.Count;
 
-        int maxDraftRoles = Options.DraftableCount.GetInt();
+        maxDraftRoles = Options.DraftableCount.GetInt();
 
 
         PoolLookup = new List<CustomRoles>[poolCount];
@@ -213,56 +489,19 @@ public static class DraftAssign
 
         PoolIds = [.. PoolIds.Shuffle(rd)];
 
-        SetMinAssignTypes();
-
-        bool PoolsFull() => PoolIds.All(id => GetPool(id).Count >= maxDraftRoles);
-
-        // Deals roles round-robin into every pool until each pool holds maxDraftRoles,
-        // or until a full pass hands out nothing (no enabled role fits any remaining slot).
-        void DealRoles(List<CustomRoles> source, bool isAlways)
-        {
-            bool progress = true;
-            while (progress && source.Any() && !PoolsFull())
-            {
-                progress = false;
-                foreach (var id in PoolIds)
-                {
-                    if (!source.Any()) break;
-
-                    var pool = GetPool(id);
-                    if (pool.Count >= maxDraftRoles) continue;
-
-                    var slot = GetSlot(id);
-                    if (slot == null) continue;
-
-                    // Never offer the same role twice in one pool
-                    var slotRole = GetRoleFromSlot([.. source.Where(x => !pool.Contains(x))], slot);
-                    if (slotRole == CustomRoles.NotAssigned) continue;
-
-                    var info = Roles.FirstOrDefault(x => x.Role == slotRole);
-                    pool.Add(slotRole);
-                    progress = true;
-
-                    if (isAlways) source.Remove(slotRole);
-                    else for (int j = 0; j < info.SpawnChance / 5; j++) source.Remove(slotRole);
-
-                    info.AssignedCount++;
-                    if (info.AssignedCount >= info.MaxCount) source.RemoveAll(x => x == slotRole);
-                }
-            }
-        }
+        SetMinAssignTypes(SlotLookup, PoolIds);
 
         Logger.Info("Always Roles Assign Started", "StartDraft");
-        DealRoles(AlwaysRoles, true);
+        DealRoles(AlwaysRoles, true, PoolIds, SlotLookup);
         Logger.Info("Always Roles Assign Finished", "StartDraft");
-        DealRoles(ChanceRoles, false);
+        DealRoles(ChanceRoles, false, PoolIds, SlotLookup);
 
         foreach (var id in PoolIds.Where(id => GetPool(id).Count < maxDraftRoles))
         {
-            Logger.SendInGame($"Slot {GetSlot(id)} only got {GetPool(id).Count}/{maxDraftRoles} roles: not enough enabled roles fit it.");
+            Logger.SendInGame($"Slot {GetSlot(SlotLookup, id)} only got {GetPool(id).Count}/{maxDraftRoles} roles: not enough enabled roles fit it.");
         }
 
-        FixSlotDistribution();
+        FixSlotDistribution(SlotLookup);
 
         Logger.Info("================================================", "PoolsAssigned");
         foreach (var id in PoolIds)
@@ -272,208 +511,6 @@ public static class DraftAssign
         Logger.Info("================================================", "PoolsAssigned");
 
         return DraftCmdResult.Success;
-
-        static List<CustomRoles> GetPool(int index)
-        {
-            return PoolLookup[index];
-        }
-
-        RoleSlot GetSlot(int index)
-        {
-            return SlotLookup[index];
-        }
-
-        /// <summary>
-        /// Adjusts the role slot distribution to match the set of currently connected players.
-        /// Ensures that slots marked as always evil are assigned to existing player IDs and that
-        /// non-always-evil slots are not reserved for non-existent players by swapping entries
-        /// in <c>SlotLookup</c> and <c>PoolLookup</c> until a consistent assignment is reached.
-        /// </summary>
-        void FixSlotDistribution()
-        {
-            var allPlayerIds = Main.EnumeratePlayerControls().Select(x => x.PlayerId).ToList();
-            var allSlotIds = SlotLookup.Select((value, index) => new { Value = value, Index = index })
-                .Where(item => item.Value != null).Select(item => item.Index).ToList();
-
-            List<byte> slotsToReassignFrom = [];
-            List<byte> slotsToReassignTo = [];
-
-            foreach (var id in allSlotIds)
-            {
-                if (!allPlayerIds.Contains((byte)id))
-                {
-                    if (GetSlot(id).IsEvil == RoleSlot.Evil.ALWAYS) slotsToReassignFrom.Add((byte)id);
-                }
-                else
-                {
-                    if (GetSlot(id).IsEvil != RoleSlot.Evil.ALWAYS) slotsToReassignTo.Add((byte)id);
-                }
-            }
-
-            while (slotsToReassignFrom.Count > 0 && slotsToReassignTo.Count > 0)
-            {
-                slotsToReassignFrom.Shuffle();
-                slotsToReassignTo.Shuffle();
-
-                // Swaps Slots and Pools at the From/To Locations
-                (SlotLookup[slotsToReassignFrom[0]], SlotLookup[slotsToReassignTo[0]]) = (SlotLookup[slotsToReassignTo[0]], SlotLookup[slotsToReassignFrom[0]]);
-                (PoolLookup[slotsToReassignFrom[0]], PoolLookup[slotsToReassignTo[0]]) = (PoolLookup[slotsToReassignTo[0]], PoolLookup[slotsToReassignFrom[0]]);
-
-                slotsToReassignTo.RemoveAt(0);
-                slotsToReassignFrom.RemoveAt(0);
-            }
-        }
-
-        static CustomRoles GetRoleFromSlot(List<CustomRoles> roles, RoleSlot slot)
-        {
-            var rolesFound = roles.Where(x => x.IsInRoleSlot(slot)).ToList();
-            return rolesFound.FirstOrDefault(defaultValue: CustomRoles.NotAssigned);
-        }
-
-        void SetMinAssignTypes()
-        {
-            var AssignSlots = SlotLookup.ToList();
-
-            // Set initial types where types contain all buckets and role for that slot
-            foreach (int id in PoolIds)
-            {
-                var slot = GetSlot(id);
-
-                slot.SetupTypes();
-            }
-
-            if (Modifiers.Contains(RoleDeck.RoleDeckModifier.TrueAllAny))
-            {
-                return;
-            }
-
-            // Assign RoleTypes until mins met
-            while (minImpostors > 0)
-            {
-                var slot = AssignSlots.Where(x => x.Types.Contains(RoleAssign.RoleAssignType.Impostor)).RandomElement();
-
-                if (slot == null)
-                {
-                    Logger.SendInGame("Not enough Impostor Buckets to reach min Impostors");
-                    break;
-                }
-
-                slot.Types = [RoleAssign.RoleAssignType.Impostor];
-
-                AssignSlots.Remove(slot);
-                minImpostors--;
-                maxImpostors--;
-            }
-            while (minCoven > 0)
-            {
-                var slot = AssignSlots.Where(x => x.Types.Contains(RoleAssign.RoleAssignType.Coven)).RandomElement();
-
-                if (slot == null)
-                {
-                    Logger.SendInGame("Not enough Coven Buckets to reach min Coven");
-                    break;
-                }
-
-                slot.Types = [RoleAssign.RoleAssignType.Coven];
-
-                AssignSlots.Remove(slot);
-                minCoven--;
-                maxCoven--;
-            }
-            while (minKNeutrals > 0)
-            {
-                var slot = AssignSlots.Where(x => x.Types.Contains(RoleAssign.RoleAssignType.NeutralKilling)).RandomElement();
-
-                if (slot == null)
-                {
-                    Logger.SendInGame("Not enough Neutral Killing Buckets to reach min Neutral Killing");
-                    break;
-                }
-
-                slot.Types = [RoleAssign.RoleAssignType.NeutralKilling];
-
-                AssignSlots.Remove(slot);
-                minKNeutrals--;
-                maxKNeutrals--;
-            }
-            while (minNApoc > 0)
-            {
-                var slot = AssignSlots.Where(x => x.Types.Contains(RoleAssign.RoleAssignType.NeutralApocalypse)).RandomElement();
-
-                if (slot == null)
-                {
-                    Logger.SendInGame("Not enough Neutral Apocalypse Buckets to reach min Neutral Apocalypse");
-                    break;
-                }
-
-                slot.Types = [RoleAssign.RoleAssignType.NeutralApocalypse];
-
-                AssignSlots.Remove(slot);
-                minNApoc--;
-                maxNApoc--;
-            }
-            while (minNKNeutrals > 0)
-            {
-                var slot = AssignSlots.Where(x => x.Types.Contains(RoleAssign.RoleAssignType.NonKillingNeutral)).RandomElement();
-
-                if (slot == null)
-                {
-                    Logger.SendInGame("Not enough NonKilling Neutral Buckets to reach min NonKilling Neutral");
-                    break;
-                }
-
-                slot.Types = [RoleAssign.RoleAssignType.NonKillingNeutral];
-
-                AssignSlots.Remove(slot);
-                minNKNeutrals--;
-                maxNKNeutrals--;
-            }
-
-            // Remove assign role types until maxs are met
-            while (AssignSlots.Count(x => x.Types.Contains(RoleAssign.RoleAssignType.Impostor)) > maxImpostors)
-            {
-                var slot = AssignSlots.Where(x => x.Types.Contains(RoleAssign.RoleAssignType.Impostor)).RandomElement();
-
-                if (slot == null) break;
-
-                slot.Types.Remove(RoleAssign.RoleAssignType.Impostor);
-            }
-            while (AssignSlots.Count(x => x.Types.Contains(RoleAssign.RoleAssignType.Coven)) > maxCoven)
-            {
-                var slot = AssignSlots.Where(x => x.Types.Contains(RoleAssign.RoleAssignType.Coven)).RandomElement();
-
-                if (slot == null)
-                {
-                    break;
-                }
-
-                slot.Types.Remove(RoleAssign.RoleAssignType.Coven);
-            }
-            while (AssignSlots.Count(x => x.Types.Contains(RoleAssign.RoleAssignType.NeutralKilling)) > maxKNeutrals)
-            {
-                var slot = AssignSlots.Where(x => x.Types.Contains(RoleAssign.RoleAssignType.NeutralKilling)).RandomElement();
-
-                if (slot == null) break;
-
-                slot.Types.Remove(RoleAssign.RoleAssignType.NeutralKilling);
-            }
-            while (AssignSlots.Count(x => x.Types.Contains(RoleAssign.RoleAssignType.NeutralApocalypse)) > maxNApoc)
-            {
-                var slot = AssignSlots.Where(x => x.Types.Contains(RoleAssign.RoleAssignType.NeutralApocalypse)).RandomElement();
-
-                if (slot == null) break;
-
-                slot.Types.Remove(RoleAssign.RoleAssignType.NeutralApocalypse);
-            }
-            while (AssignSlots.Count(x => x.Types.Contains(RoleAssign.RoleAssignType.NonKillingNeutral)) > maxNKNeutrals)
-            {
-                var slot = AssignSlots.Where(x => x.Types.Contains(RoleAssign.RoleAssignType.NonKillingNeutral)).RandomElement();
-
-                if (slot == null) break;
-
-                slot.Types.Remove(RoleAssign.RoleAssignType.NonKillingNeutral);
-            }
-        }
     }
 
 #if !ANDROID
@@ -516,10 +553,10 @@ public static class DraftAssign
 
         while ((line = reader.ReadLine()) != null)
         {
-            if (line.StartsWith("#") || string.IsNullOrWhiteSpace(line))
+            if (line.StartsWith('#') || string.IsNullOrWhiteSpace(line))
                 continue;
             
-            if (line.StartsWith("$"))
+            if (line.StartsWith('$'))
             {
                 string modifier = line[1..].Trim();
                 if (Enum.TryParse<RoleDeck.RoleDeckModifier>(modifier, out var parsedModifier))
@@ -568,13 +605,10 @@ public static class DraftAssign
 
         var slots = RoleDecks[deck].Slots;
 
-        foreach (var slot in slots)
+        if (slots.Any(x => !x.Buckets.Any() && !x.Roles.Any()))
         {
-            if (!slot.Buckets.Any() && !slot.Roles.Any())
-            {
-                Logger.SendInGame($"One or more lines of deck {deck} are empty or have a typo.");
-                return;
-            }
+            Logger.SendInGame($"One or more lines of deck {deck} are empty or have a typo.");
+            return;
         }
 
         UnassignedSlots.AddRange(slots);
@@ -624,14 +658,14 @@ public static class DraftAssign
         AllPlayers = [.. AllPlayers.Shuffle(rnd).Shuffle(rnd)];
         UnassignedSlots = [.. UnassignedSlots.Shuffle(rnd).Shuffle(rnd)];
 
-        foreach (var player in AllPlayers)
+        foreach (var playerId in AllPlayers.Select(p => p.PlayerId))
         {
             if (UnassignedSlots.Any())
             {
                 var slot = UnassignedSlots[0];
 
-                AssignedSlots.Add(player.PlayerId, slot);
-                DraftPools.Add(player.PlayerId, []);
+                AssignedSlots.Add(playerId, slot);
+                DraftPools.Add(playerId, []);
 
                 UnassignedSlots.RemoveAt(0);
             }
@@ -867,9 +901,9 @@ public class RoleDeck
 
 public class RoleSlot(HashSet<RoleBucket> buckets, HashSet<CustomRoles> roles)
 {
-    public HashSet<RoleBucket> Buckets = buckets;
-    public HashSet<CustomRoles> Roles = roles;
-    public List<RoleAssign.RoleAssignType> Types = [];
+    public HashSet<RoleBucket> Buckets {get; set;} = buckets;
+    public HashSet<CustomRoles> Roles {get; set;} = roles;
+    public List<RoleAssign.RoleAssignType> Types {get; set;} = [];
 
     public List<string> GetStrings()
     {
