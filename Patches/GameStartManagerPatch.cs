@@ -293,9 +293,9 @@ public class GameStartManagerPatch
         }
         private static bool MatchVersions(int clientId, bool acceptVanilla = false)
         {
-            if (!Main.playerVersion.TryGetValue(clientId, out var version)) return acceptVanilla;
+            if (!Main.PlayerVersions.TryGetValue(clientId, out var version)) return acceptVanilla;
             return Main.ForkId == version.forkId
-                && Main.version.CompareTo(version.version) == 0
+                && Main.Version.CompareTo(version.version) == 0
                 && version.tag == $"{ThisAssembly.Git.Commit}({ThisAssembly.Git.Branch})";
         }
     }

@@ -81,7 +81,7 @@ public class Main : BasePlugin
         RELEASE
     }
 
-    public static bool hasAccess = true;
+    public const bool hasAccess = true;
 
     public static readonly bool ShowUpdateButton = true;
 
@@ -98,15 +98,14 @@ public class Main : BasePlugin
     public static readonly string DonationInviteUrl = "WIP";
 
     public Harmony Harmony { get; } = new Harmony(PluginGuid);
-    public static Version version = Version.Parse(PluginVersion);
-    public static BepInEx.Logging.ManualLogSource Logger;
-    public static bool hasArgumentException = false;
-    public static string ExceptionMessage;
-    public static bool ExceptionMessageIsShown = false;
-    public static bool AlreadyShowMsgBox = false;
-    public static string credentialsText;
-    public Coroutines coroutines;
-    public Dispatcher dispatcher;
+    public static Version Version { get; } = Version.Parse(PluginVersion);
+    public static BepInEx.Logging.ManualLogSource Logger {get; set;}
+    public static bool HasArgumentException {get; set;} = false;
+    public static string ExceptionMessage {get; set;}
+    public static bool ExceptionMessageIsShown {get; set;} = false;
+    public static string CredentialsText {get; set;}
+    public Coroutines Coroutines {get; set;}
+    public Dispatcher Dispatcher {get; set;}
     public static NormalGameOptionsV12 NormalOptions => GameOptionsManager.Instance.currentNormalGameOptions;
     public static HideNSeekGameOptionsV12 HideNSeekOptions => GameOptionsManager.Instance.currentHideNSeekGameOptions;
     //Client Options
@@ -134,12 +133,12 @@ public class Main : BasePlugin
 
     // Debug
     public static ConfigEntry<bool> VersionCheat { get; private set; }
-    public static bool IsHostVersionCheating = false;
+    public static bool IsHostVersionCheating {get; set;} = false;
     public static ConfigEntry<bool> GodMode { get; private set; }
     public static ConfigEntry<bool> AutoRehost { get; private set; }
 
-    public static Dictionary<int, PlayerVersion> playerVersion = [];
-    public static BAUPlayersData BAUPlayers = new();
+    public static Dictionary<int, PlayerVersion> PlayerVersions {get; set;} = [];
+    public static BAUPlayersData BAUPlayers {get; set;} = new();
     //Preset Name Options
     public static ConfigEntry<string> Preset1 { get; private set; }
     public static ConfigEntry<string> Preset2 { get; private set; }
@@ -154,9 +153,9 @@ public class Main : BasePlugin
     public static ConfigEntry<float> LastGuardianAngelCooldown { get; private set; }
     public static ConfigEntry<float> PlayerSpawnTimeOutCooldown { get; private set; }
 
-    public static OptionBackupData RealOptionsData;
+    public static OptionBackupData RealOptionsData {get; set;}
 
-    public static Dictionary<byte, PlayerState> PlayerStates = [];
+    public static Dictionary<byte, PlayerState> PlayerStates {get; set;} = [];
     public static readonly Dictionary<byte, string> AllPlayerNames = [];
     public static readonly Dictionary<int, string> AllClientRealNames = [];
     public static readonly Dictionary<byte, CustomRoles> AllPlayerCustomRoles = [];
@@ -171,21 +170,21 @@ public class Main : BasePlugin
     public static readonly string DataPath = OperatingSystem.IsAndroid() ? Application.persistentDataPath : ".";
 
     // Cache
-    public static readonly Type[] AllTypes = Assembly.GetExecutingAssembly().GetTypes();
-    public static readonly CustomRoles[] CustomRoleValues = Enum.GetValues<CustomRoles>();
+    public static Type[] AllTypes { get; } = Assembly.GetExecutingAssembly().GetTypes();
+    public static CustomRoles[] CustomRoleValues { get; } = Enum.GetValues<CustomRoles>();
 
     public static bool IsFixedCooldown => CustomRoles.Vampire.IsEnable() || CustomRoles.Poisoner.IsEnable();
-    public static float RefixCooldownDelay = 0f;
-    public static NetworkedPlayerInfo LastVotedPlayerInfo;
-    public static string LastVotedPlayer;
+    public static float RefixCooldownDelay {get; set;} = 0f;
+    public static NetworkedPlayerInfo LastVotedPlayerInfo {get; set;}
+    public static string LastVotedPlayer {get; set;}
     public static readonly HashSet<byte> winnerList = [];
     public static readonly HashSet<string> winnerNameList = [];
     public static readonly HashSet<int> clientIdList = [];
     public static readonly Dictionary<string, int> PlayerQuitTimes = [];
-    public static bool isChatCommand = false;
-    public static bool MeetingIsStarted = false;
-    public static string LastSummaryMessage;
-    public static bool CurrentServerIsVanilla = false;
+    public static bool IsChatCommand {get; set;} = false;
+    public static bool MeetingIsStarted {get; set;} = false;
+    public static string LastSummaryMessage {get; set;}
+    public static bool CurrentServerIsVanilla {get; set;} = false;
 
     public static readonly HashSet<byte> DesyncPlayerList = [];
     public static readonly HashSet<byte> MurderedThisRound = [];
@@ -208,19 +207,19 @@ public class Main : BasePlugin
 
     public static bool GameIsLoaded { get; set; } = false;
 
-    public static bool DoBlockNameChange = false;
-    public static int updateTime;
+    public static bool DoBlockNameChange {get; set;} = false;
+    public static int updateTime {get; set;}
     public const float MinSpeed = 0.0001f;
-    public static int AliveImpostorCount;
-    public static bool VisibleTasksCount = false;
-    public static bool AssignRolesIsStarted = false;
-    public static string HostRealName = "";
-    public static bool IntroDestroyed = false;
-    public static int DiscussionTime;
-    public static int VotingTime;
-    public static float DefaultCrewmateVision;
-    public static float DefaultImpostorVision;
-    public static bool IsInitialRelease = DateTime.Now.Month == 1 && DateTime.Now.Day is 17;
+    public static int AliveImpostorCount {get; set;}
+    public static bool VisibleTasksCount {get; set;} = false;
+    public static bool AssignRolesIsStarted {get; set;} = false;
+    public static string HostRealName {get; set;} = "";
+    public static bool IntroDestroyed {get; set;} = false;
+    public static int DiscussionTime {get; set;}
+    public static int VotingTime {get; set;}
+    public static float DefaultCrewmateVision {get; set;}
+    public static float DefaultImpostorVision {get; set;}
+    public static readonly bool IsInitialRelease = DateTime.Now.Month == 9 && DateTime.Now.Day is 5;
     public static bool IsAprilFools
     {
         get
@@ -231,13 +230,13 @@ public class Main : BasePlugin
             return utcNow >= t && utcNow <= t2;
         }
     }
-    public static bool ResetOptions = true;
-    public static string FirstDied = ""; //Store with hash puid so things can pass through different round
-    public static string FirstDiedPrevious = "";
-    public static int MadmateNum = 0;
-    public static int MeetingsPassed = 0;
-    public static long LastMeetingEnded = Utils.GetTimeStamp();
-    public static bool Daybreak;
+    public static bool ResetOptions {get; set;} = true;
+    public static string FirstDied {get; set;} = ""; //Store with hash puid so things can pass through different round
+    public static string FirstDiedPrevious {get; set;} = "";
+    public static int MadmateNum {get; set;} = 0;
+    public static int MeetingsPassed {get; set;} = 0;
+    public static long LastMeetingEnded {get; set;} = Utils.GetTimeStamp();
+    public static bool Daybreak {get; set;}
 
     public static IReadOnlyList<PlayerControl> AllPlayerControls => [.. EnumeratePlayerControls()];
     public static IReadOnlyList<PlayerControl> AllAlivePlayerControls => [.. EnumerateAlivePlayerControls()];
@@ -260,18 +259,18 @@ public class Main : BasePlugin
                         && !Pelican.IsEaten(pc.PlayerId));
     }
 
-    public static Main Instance;
+    public static Main Instance {get; private set;}
 
-    public static string OverrideWelcomeMsg = "";
-    public static int HostClientId;
-    public static Dictionary<byte, List<int>> GuessNumber = [];
+    public static string OverrideWelcomeMsg {get; set;} = "";
+    public static int HostClientId {get; set;}
+    public static Dictionary<byte, List<int>> GuessNumber {get; set;} = [];
 
-    public static List<string> TName_Snacks_CN = ["冰激凌", "奶茶", "巧克力", "蛋糕", "甜甜圈", "可乐", "柠檬水", "冰糖葫芦", "果冻", "糖果", "牛奶", "抹茶", "烧仙草", "菠萝包", "布丁", "椰子冻", "曲奇", "红豆土司", "三彩团子", "艾草团子", "泡芙", "可丽饼", "桃酥", "麻薯", "鸡蛋仔", "马卡龙", "雪梅娘", "炒酸奶", "蛋挞", "松饼", "西米露", "奶冻", "奶酥", "可颂", "奶糖"];
-    public static List<string> TName_Snacks_EN = ["Ice cream", "Milk tea", "Chocolate", "Cake", "Donut", "Coke", "Lemonade", "Candied haws", "Jelly", "Candy", "Milk", "Matcha", "Burning Grass Jelly", "Pineapple Bun", "Pudding", "Coconut Jelly", "Cookies", "Red Bean Toast", "Three Color Dumplings", "Wormwood Dumplings", "Puffs", "Can be Crepe", "Peach Crisp", "Mochi", "Egg Waffle", "Macaron", "Snow Plum Niang", "Fried Yogurt", "Egg Tart", "Muffin", "Sago Dew", "panna cotta", "soufflé", "croissant", "toffee"];
+    public static readonly List<string> TName_Snacks_CN = ["冰激凌", "奶茶", "巧克力", "蛋糕", "甜甜圈", "可乐", "柠檬水", "冰糖葫芦", "果冻", "糖果", "牛奶", "抹茶", "烧仙草", "菠萝包", "布丁", "椰子冻", "曲奇", "红豆土司", "三彩团子", "艾草团子", "泡芙", "可丽饼", "桃酥", "麻薯", "鸡蛋仔", "马卡龙", "雪梅娘", "炒酸奶", "蛋挞", "松饼", "西米露", "奶冻", "奶酥", "可颂", "奶糖"];
+    public static readonly List<string> TName_Snacks_EN = ["Ice cream", "Milk tea", "Chocolate", "Cake", "Donut", "Coke", "Lemonade", "Candied haws", "Jelly", "Candy", "Milk", "Matcha", "Burning Grass Jelly", "Pineapple Bun", "Pudding", "Coconut Jelly", "Cookies", "Red Bean Toast", "Three Color Dumplings", "Wormwood Dumplings", "Puffs", "Can be Crepe", "Peach Crisp", "Mochi", "Egg Waffle", "Macaron", "Snow Plum Niang", "Fried Yogurt", "Egg Tart", "Muffin", "Sago Dew", "panna cotta", "soufflé", "croissant", "toffee"];
 
-    public static StringNames[] how2playN = [StringNames.HowToPlayText1, StringNames.HowToPlayText2, StringNames.HowToPlayText41, StringNames.HowToPlayText42, StringNames.HowToPlayText43, StringNames.HowToPlayText44, StringNames.HowToPlayText5, StringNames.HowToPlayText6, StringNames.HowToPlayText7, StringNames.HowToPlayText81, StringNames.HowToPlayText82];
-    public static StringNames[] how2playHnS = [StringNames.HideSeekHowToPlayCaptionOne, StringNames.HideSeekHowToPlayCaptionTwo, StringNames.HideSeekHowToPlayCaptionThree, StringNames.HideSeekHowToPlayPageOne, StringNames.HideSeekHowToPlaySubtextOne, StringNames.HideSeekHowToPlayCrewmateInfoOne, StringNames.HideSeekHowToPlayCrewmateInfoTwo, StringNames.HideSeekHowToPlayFlashlightConsoles, StringNames.HideSeekHowToPlayImpostorInfoOne, StringNames.HideSeekHowToPlayFinalHide, StringNames.HideSeekHowToPlayFlashlightDefault];
-    public static StringNames[] how2playEzHacked = [StringNames.ErrorAuthNonceFailure, StringNames.ErrorBanned, StringNames.ErrorClientTimeout, StringNames.ErrorClientTimeoutConsole, StringNames.ErrorCommunications, StringNames.ErrorCrossPlatformCommunication, StringNames.ErrorDuplicateConnection, StringNames.ErrorFullGame, StringNames.ErrorHacking, StringNames.ErrorInactivity, StringNames.ErrorIntentionalLeaving, StringNames.ErrorInvalidName, StringNames.ErrorKicked];
+    public static readonly StringNames[] how2playN = [StringNames.HowToPlayText1, StringNames.HowToPlayText2, StringNames.HowToPlayText41, StringNames.HowToPlayText42, StringNames.HowToPlayText43, StringNames.HowToPlayText44, StringNames.HowToPlayText5, StringNames.HowToPlayText6, StringNames.HowToPlayText7, StringNames.HowToPlayText81, StringNames.HowToPlayText82];
+    public static readonly StringNames[] how2playHnS = [StringNames.HideSeekHowToPlayCaptionOne, StringNames.HideSeekHowToPlayCaptionTwo, StringNames.HideSeekHowToPlayCaptionThree, StringNames.HideSeekHowToPlayPageOne, StringNames.HideSeekHowToPlaySubtextOne, StringNames.HideSeekHowToPlayCrewmateInfoOne, StringNames.HideSeekHowToPlayCrewmateInfoTwo, StringNames.HideSeekHowToPlayFlashlightConsoles, StringNames.HideSeekHowToPlayImpostorInfoOne, StringNames.HideSeekHowToPlayFinalHide, StringNames.HideSeekHowToPlayFlashlightDefault];
+    public static readonly StringNames[] how2playEzHacked = [StringNames.ErrorAuthNonceFailure, StringNames.ErrorBanned, StringNames.ErrorClientTimeout, StringNames.ErrorClientTimeoutConsole, StringNames.ErrorCommunications, StringNames.ErrorCrossPlatformCommunication, StringNames.ErrorDuplicateConnection, StringNames.ErrorFullGame, StringNames.ErrorHacking, StringNames.ErrorInactivity, StringNames.ErrorIntentionalLeaving, StringNames.ErrorInvalidName, StringNames.ErrorKicked];
     public static string Get_TName_Snacks => TranslationController.Instance.currentLanguage.languageID is SupportedLangs.SChinese or SupportedLangs.TChinese
         ? TName_Snacks_CN.RandomElement()
         : TName_Snacks_EN.RandomElement();
@@ -291,29 +290,10 @@ public class Main : BasePlugin
             BHR.Logger.Info($"Load custom Role Color file：{filename}", "LoadCustomRoleColor");
             using StreamReader sr = new(path, Encoding.GetEncoding("UTF-8"));
             string text;
-            string[] tmp = [];
+
             while ((text = sr.ReadLine()) != null)
             {
-                tmp = text.Split(":");
-                if (tmp.Length > 1 && tmp[1] != "")
-                {
-                    try
-                    {
-                        if (Enum.TryParse(tmp[0], out CustomRoles role))
-                        {
-                            var color = tmp[1].Trim().TrimStart('#');
-                            if (Utils.CheckColorHex(color))
-                            {
-                                roleColors[role] = "#" + color;
-                            }
-                            else BHR.Logger.Error($"Invalid Hexcolor #{color}", "LoadCustomRoleColor");
-                        }
-                    }
-                    catch (KeyNotFoundException)
-                    {
-                        BHR.Logger.Warn($"Invalid Key：{tmp[0]}", "LoadCustomTranslation");
-                    }
-                }
+                LoadRoleColor(text);
             }
         }
         else
@@ -322,10 +302,34 @@ public class Main : BasePlugin
         }
     }
 
+    private static void LoadRoleColor(string text)
+    {
+        string[] tmp = text.Split(":");
+        if (tmp.Length > 1 && tmp[1] != "")
+        {
+            try
+            {
+                if (Enum.TryParse(tmp[0], out CustomRoles role))
+                {
+                    var color = tmp[1].Trim().TrimStart('#');
+                    if (Utils.CheckColorHex(color))
+                    {
+                        roleColors[role] = "#" + color;
+                    }
+                    else BHR.Logger.Error($"Invalid Hexcolor #{color}", "LoadCustomRoleColor");
+                }
+            }
+            catch (KeyNotFoundException)
+            {
+                BHR.Logger.Warn($"Invalid Key：{tmp[0]}", "LoadCustomTranslation");
+            }
+        }
+    }
+
     public Coroutine StartCoroutine(IEnumerator coroutine)
     {
         if (coroutine == null) return null;
-        return coroutines.StartCoroutine(coroutine.WrapToIl2Cpp());
+        return Coroutines.StartCoroutine(coroutine.WrapToIl2Cpp());
     }
 
     public void StopCoroutine(IEnumerator coroutine)
@@ -334,18 +338,18 @@ public class Main : BasePlugin
         {
             return;
         }
-        coroutines.StopCoroutine(coroutine.WrapToIl2Cpp());
+        Coroutines.StopCoroutine(coroutine.WrapToIl2Cpp());
     }
 
     public void StopCoroutine(Coroutine coroutine)
     {
         if (coroutine == null) return;
-        coroutines.StopCoroutine(coroutine);
+        Coroutines.StopCoroutine(coroutine);
     }
 
     public void StopAllCoroutines()
     {
-        coroutines.StopAllCoroutines();
+        Coroutines.StopAllCoroutines();
     }
 
     public static void LoadRoleColors()
@@ -407,7 +411,7 @@ public class Main : BasePlugin
         catch (ArgumentException ex)
         {
             BHR.Logger.Exception(ex, "LoadDictionary");
-            hasArgumentException = true;
+            HasArgumentException = true;
             ExceptionMessage = ex.Message;
             ExceptionMessageIsShown = false;
         }
@@ -417,7 +421,7 @@ public class Main : BasePlugin
         BHR.Logger.Info("Loading All RoleClasses...", "LoadRoleClasses");
         try
         {
-            var RoleTypes = Assembly.GetAssembly(typeof(RoleBase))!
+            var RoleTypes = Assembly.GetAssembly(typeof(RoleBase))
                 .GetTypes()
                 .Where(myType => myType.IsClass && !myType.IsAbstract && myType.IsSubclassOf(typeof(RoleBase)));
 
@@ -494,10 +498,7 @@ public class Main : BasePlugin
                     }
                 }
                 var sb = new StringBuilder();
-                foreach (var templateRole in roleColors.Keys)
-                {
-                    if (!roleList.Contains(templateRole.ToString())) sb.Append($"{templateRole}:\n");
-                }
+                roleColors.Keys.Where(x => !roleList.Contains(x.ToString())).Do(x => sb.Append($"{x}:\n"));
                 using FileStream fileStream = new(path, FileMode.Append, FileAccess.Write);
                 using StreamWriter writer = new(fileStream);
                 writer.WriteLine(sb.ToString());
@@ -520,7 +521,7 @@ public class Main : BasePlugin
         File.WriteAllText(Path.Combine(LANGUAGE_FOLDER_NAME, "export_RoleColor.dat"), sb.ToString());
     }
 
-    private void InitializeFileHash()
+    private static void InitializeFileHash()
     {
         var file = Assembly.GetExecutingAssembly();
         using var stream = file.Location != null ? File.OpenRead(file.Location) : null;
@@ -533,38 +534,39 @@ public class Main : BasePlugin
         }
     }
 
+    private const string CLIENT_OPTIONS_SECTION = "Client Options";
     private void LoadClientOptions()
     {
-        HideName = Config.Bind("Client Options", "Hide Game Code Name", "BHR");
-        HideColor = Config.Bind("Client Options", "Hide Game Code Color", $"{ModColor}");
+        HideName = Config.Bind(CLIENT_OPTIONS_SECTION, "Hide Game Code Name", "BHR");
+        HideColor = Config.Bind(CLIENT_OPTIONS_SECTION, "Hide Game Code Color", $"{ModColor}");
         DebugKeyInput = Config.Bind("Authentication", "Debug Key", "");
 
-        UnlockFPS = Config.Bind("Client Options", "UnlockFPS", false);
-        ShowFPS = Config.Bind("Client Options", "ShowFPS", false);
-        EnableGM = Config.Bind("Client Options", "EnableGM", false);
-        AutoStart = Config.Bind("Client Options", "AutoStart", false);
-        DarkTheme = Config.Bind("Client Options", "DarkTheme", false);
-        DisableLobbyMusic = Config.Bind("Client Options", "DisableLobbyMusic", false);
-        ShowTextOverlay = Config.Bind("Client Options", "ShowTextOverlay", false);
-        ShowModdedClientText = Config.Bind("Client Options", "ShowModdedClientText", true);
-        HorseMode = Config.Bind("Client Options", "HorseMode", false);
-        LongMode = Config.Bind("Client Options", "LongMode", false);
-        EnableCommandHelper = Config.Bind("Client Options", "EnableCommandHelper", true);
-        ForceOwnLanguage = Config.Bind("Client Options", "ForceOwnLanguage", false);
-        ForceOwnLanguageRoleName = Config.Bind("Client Options", "ForceOwnLanguageRoleName", false);
-        EnableCustomButton = Config.Bind("Client Options", "EnableCustomButton", true);
-        EnableCustomSoundEffect = Config.Bind("Client Options", "EnableCustomSoundEffect", true);
-        EnableCustomDecorations = Config.Bind("Client Options", "EnableCustomDecorations", true);
-        SwitchVanilla = Config.Bind("Client Options", "SwitchVanilla", false);
+        UnlockFPS = Config.Bind(CLIENT_OPTIONS_SECTION, "UnlockFPS", false);
+        ShowFPS = Config.Bind(CLIENT_OPTIONS_SECTION, "ShowFPS", false);
+        EnableGM = Config.Bind(CLIENT_OPTIONS_SECTION, "EnableGM", false);
+        AutoStart = Config.Bind(CLIENT_OPTIONS_SECTION, "AutoStart", false);
+        DarkTheme = Config.Bind(CLIENT_OPTIONS_SECTION, "DarkTheme", false);
+        DisableLobbyMusic = Config.Bind(CLIENT_OPTIONS_SECTION, "DisableLobbyMusic", false);
+        ShowTextOverlay = Config.Bind(CLIENT_OPTIONS_SECTION, "ShowTextOverlay", false);
+        ShowModdedClientText = Config.Bind(CLIENT_OPTIONS_SECTION, "ShowModdedClientText", true);
+        HorseMode = Config.Bind(CLIENT_OPTIONS_SECTION, "HorseMode", false);
+        LongMode = Config.Bind(CLIENT_OPTIONS_SECTION, "LongMode", false);
+        EnableCommandHelper = Config.Bind(CLIENT_OPTIONS_SECTION, "EnableCommandHelper", true);
+        ForceOwnLanguage = Config.Bind(CLIENT_OPTIONS_SECTION, "ForceOwnLanguage", false);
+        ForceOwnLanguageRoleName = Config.Bind(CLIENT_OPTIONS_SECTION, "ForceOwnLanguageRoleName", false);
+        EnableCustomButton = Config.Bind(CLIENT_OPTIONS_SECTION, "EnableCustomButton", true);
+        EnableCustomSoundEffect = Config.Bind(CLIENT_OPTIONS_SECTION, "EnableCustomSoundEffect", true);
+        EnableCustomDecorations = Config.Bind(CLIENT_OPTIONS_SECTION, "EnableCustomDecorations", true);
+        SwitchVanilla = Config.Bind(CLIENT_OPTIONS_SECTION, "SwitchVanilla", false);
 
         LoadDebugOptions();
     }
 
     private void LoadDebugOptions()
     {
-        VersionCheat = Config.Bind("Client Options", "VersionCheat", false);
-        GodMode = Config.Bind("Client Options", "GodMode", false);
-        AutoRehost = Config.Bind("Client Options", "AutoRehost", false);
+        VersionCheat = Config.Bind(CLIENT_OPTIONS_SECTION, "VersionCheat", false);
+        GodMode = Config.Bind(CLIENT_OPTIONS_SECTION, "GodMode", false);
+        AutoRehost = Config.Bind(CLIENT_OPTIONS_SECTION, "AutoRehost", false);
     }
 
     private static void SetupLogger()
@@ -603,20 +605,22 @@ public class Main : BasePlugin
         //BHR.Logger.isDetail = true;
     }
 
+    private const string PRESET_NAME_OPTIONS_SECTION = "Preset Name Options";
+    private const string OTHER_SECTION = "Other";
     private void BindConfigs()
     {
-        Preset1 = Config.Bind("Preset Name Options", "Preset1", "Preset_1");
-        Preset2 = Config.Bind("Preset Name Options", "Preset2", "Preset_2");
-        Preset3 = Config.Bind("Preset Name Options", "Preset3", "Preset_3");
-        Preset4 = Config.Bind("Preset Name Options", "Preset4", "Preset_4");
-        Preset5 = Config.Bind("Preset Name Options", "Preset5", "Preset_5");
-        WebhookURL = Config.Bind("Other", "WebhookURL", "none");
-        BetaBuildURL = Config.Bind("Other", "BetaBuildURL", "");
-        MessageWait = Config.Bind("Other", "MessageWait", 1);
-        LastKillCooldown = Config.Bind("Other", "LastKillCooldown", (float)30);
-        LastShapeshifterCooldown = Config.Bind("Other", "LastShapeshifterCooldown", (float)30);
-        LastGuardianAngelCooldown = Config.Bind("Other", "LastGuardianAngelCooldown", (float)35);
-        PlayerSpawnTimeOutCooldown = Config.Bind("Other", "PlayerSpawnTimeOutCooldown", (float)3);
+        Preset1 = Config.Bind(PRESET_NAME_OPTIONS_SECTION, "Preset1", "Preset_1");
+        Preset2 = Config.Bind(PRESET_NAME_OPTIONS_SECTION, "Preset2", "Preset_2");
+        Preset3 = Config.Bind(PRESET_NAME_OPTIONS_SECTION, "Preset3", "Preset_3");
+        Preset4 = Config.Bind(PRESET_NAME_OPTIONS_SECTION, "Preset4", "Preset_4");
+        Preset5 = Config.Bind(PRESET_NAME_OPTIONS_SECTION, "Preset5", "Preset_5");
+        WebhookURL = Config.Bind(OTHER_SECTION, "WebhookURL", "none");
+        BetaBuildURL = Config.Bind(OTHER_SECTION, "BetaBuildURL", "");
+        MessageWait = Config.Bind(OTHER_SECTION, "MessageWait", 1);
+        LastKillCooldown = Config.Bind(OTHER_SECTION, "LastKillCooldown", (float)30);
+        LastShapeshifterCooldown = Config.Bind(OTHER_SECTION, "LastShapeshifterCooldown", (float)30);
+        LastGuardianAngelCooldown = Config.Bind(OTHER_SECTION, "LastGuardianAngelCooldown", (float)35);
+        PlayerSpawnTimeOutCooldown = Config.Bind(OTHER_SECTION, "PlayerSpawnTimeOutCooldown", (float)3);
     }
 
     private static void LogGitInfo()
@@ -647,8 +651,8 @@ public class Main : BasePlugin
 
         SetupLogger();
 
-        coroutines = AddComponent<Coroutines>();
-        dispatcher = AddComponent<Dispatcher>();
+        Coroutines = AddComponent<Coroutines>();
+        Dispatcher = AddComponent<Dispatcher>();
 
         DebugKeyAuth = new HashAuth(DebugKeyHash, DebugKeySalt);
 
@@ -656,7 +660,7 @@ public class Main : BasePlugin
 
         BindConfigs();
 
-        hasArgumentException = false;
+        HasArgumentException = false;
         ExceptionMessage = "";
 
         LoadRoleClasses();

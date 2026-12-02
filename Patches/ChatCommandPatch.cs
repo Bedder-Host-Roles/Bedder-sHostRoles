@@ -378,7 +378,7 @@ internal class ChatCommands
         ChatControllerUpdatePatch.CurrentHistorySelection = ChatHistory.Count;
 
         string[] args = text.Split(' ');
-        Main.isChatCommand = true;
+        Main.IsChatCommand = true;
 
         Directory.CreateDirectory(modTagsFiles);
         Directory.CreateDirectory(vipTagsFiles);
@@ -386,7 +386,7 @@ internal class ChatCommands
 
         Logger.Info(text, "SendChat");
 
-        Main.isChatCommand = false;
+        Main.IsChatCommand = false;
 
         if (text.StartsWith('/'))
         {
@@ -394,7 +394,7 @@ internal class ChatCommands
             {
                 if (!command.IsThisCommand(text)) continue;
 
-                Main.isChatCommand = true;
+                Main.IsChatCommand = true;
 
                 if (!command.CanUseCommand(PlayerControl.LocalPlayer, sendErrorMessage: true))
                     goto Canceled;
@@ -416,7 +416,7 @@ internal class ChatCommands
 
         goto Skip;
     Canceled:
-        Main.isChatCommand = false;
+        Main.IsChatCommand = false;
         canceled = true;
     Skip:
 
@@ -842,7 +842,7 @@ internal class ChatCommands
 
     private static void VersionCommand(PlayerControl player, string commandKey, string text, string[] args)
     {
-        string versionText = Main.playerVersion.OrderBy(pair => pair.Key).Aggregate(string.Empty, (current, kvp) => current + $"{kvp.Key}: ({Main.AllPlayerNames[(byte)kvp.Key]}) {kvp.Value.forkId}/{kvp.Value.version}({kvp.Value.tag})\n");
+        string versionText = Main.PlayerVersions.OrderBy(pair => pair.Key).Aggregate(string.Empty, (current, kvp) => current + $"{kvp.Key}: ({Main.AllPlayerNames[(byte)kvp.Key]}) {kvp.Value.forkId}/{kvp.Value.version}({kvp.Value.tag})\n");
         if (versionText != string.Empty && HudManager.InstanceExists) HudManager.Instance.Chat.AddChat(player, (player.FriendCode.GetDevUser().HasTag() ? "\n" : string.Empty) + versionText);
     }
 

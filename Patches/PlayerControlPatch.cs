@@ -1331,13 +1331,13 @@ class FixedUpdateInNormalGamePatch
             var playerName = player.name;
             var moddedTag = new StringBuilder();
 
-            if (Main.ShowModdedClientText.Value && Main.playerVersion.TryGetValue(playerClientId, out var ver))
+            if (Main.ShowModdedClientText.Value && Main.PlayerVersions.TryGetValue(playerClientId, out var ver))
             {
                 if (Main.ForkId != ver.forkId)
                 {
                     moddedTag.Append($"<color=#ff0000><size=1.4>{ver.forkId}</size>\n{playerName}</color>");
                 }
-                else if (Main.version.CompareTo(ver.version) == 0)
+                else if (Main.Version.CompareTo(ver.version) == 0)
                 {
                     string tag = ver.tag == $"{ThisAssembly.Git.Commit}({ThisAssembly.Git.Branch})"
                         ? $"<color=#00a5ff><size=1.4>{GetString("ModdedClient")}</size>\n{playerName}</color>"

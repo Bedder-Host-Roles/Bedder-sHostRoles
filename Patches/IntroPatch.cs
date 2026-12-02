@@ -360,7 +360,7 @@ public class SetUpRoleTextPatch
                 sb.Append(pc.AmOwner ? "[*]" : "   ");
                 sb.Append($"{pc.PlayerId,-2}:{pc.Data?.PlayerName?.PadRightV2(20)}:{pc.GetClient()?.PlatformData?.Platform.ToString()?.Replace("Standalone", string.Empty),-11}");
 
-                if (Main.playerVersion.TryGetValue(pc.GetClientId(), out PlayerVersion pv))
+                if (Main.PlayerVersions.TryGetValue(pc.GetClientId(), out PlayerVersion pv))
                 {
                     sb.Append($":Mod({pv.forkId}/{pv.version}:{pv.tag}), ClientId :{pc.GetClientId()}");
                 }

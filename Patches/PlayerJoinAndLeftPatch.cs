@@ -30,7 +30,7 @@ internal static class OnGameJoinedPatch
         Logger.Info($"{__instance.GameId} Joining room - Room code: {GameCode.IntToGameName(AmongUsClient.Instance.GameId) ?? string.Empty}", "OnGameJoined");
 
         Main.IsHostVersionCheating = false;
-        Main.playerVersion = [];
+        Main.PlayerVersions = [];
         SoundManager.Instance.ChangeAmbienceVolume(DataManager.Settings.Audio.AmbienceVolume);
 
         Main.HostClientId = AmongUsClient.Instance.HostId;
@@ -379,7 +379,7 @@ class OnPlayerLeftPatch
             {
                 Main.SayStartTimes.Remove(__instance.ClientId);
                 Main.SayBanwordsTimes.Remove(__instance.ClientId);
-                Main.playerVersion.Remove(data?.Character?.PlayerId ?? byte.MaxValue);
+                Main.PlayerVersions.Remove(data?.Character?.PlayerId ?? byte.MaxValue);
 
                 if (data != null && data.Character != null)
                 {
@@ -472,7 +472,7 @@ class InnerNetClientSpawnPatch
                 {
                     if (!AmongUsClient.Instance.IsGameStarted && client.Character != null)
                     {
-                        Main.isChatCommand = true;
+                        Main.IsChatCommand = true;
                         Utils.ShowKillLog(client.Character.PlayerId);
                     }
                 }, 1f, "DisplayKillLog");
@@ -496,7 +496,7 @@ class InnerNetClientSpawnPatch
                 {
                     if (!AmongUsClient.Instance.IsGameStarted && client.Character != null)
                     {
-                        Main.isChatCommand = true;
+                        Main.IsChatCommand = true;
                         Utils.ShowLastRoles(client.Character.PlayerId);
                     }
                 }, 1.2f, "DisplayLastRoles");
@@ -508,7 +508,7 @@ class InnerNetClientSpawnPatch
                 {
                     if (!AmongUsClient.Instance.IsGameStarted && client.Character != null)
                     {
-                        Main.isChatCommand = true;
+                        Main.IsChatCommand = true;
                         Utils.ShowLastResult(client.Character.PlayerId);
                     }
                 }, 1.3f, "DisplayLastResult");
@@ -610,7 +610,7 @@ class InnerNetClientSpawnPatch
                     {
                         if (!AmongUsClient.Instance.IsGameStarted && client.Character != null)
                         {
-                            Main.isChatCommand = true;
+                            Main.IsChatCommand = true;
                             Utils.ShowKillLog(client.Character.PlayerId);
                         }
                     }, 3f, "DisplayKillLog");
@@ -621,7 +621,7 @@ class InnerNetClientSpawnPatch
                     {
                         if (!AmongUsClient.Instance.IsGameStarted && client.Character != null)
                         {
-                            Main.isChatCommand = true;
+                            Main.IsChatCommand = true;
                             Utils.SendMessage("\n", client.Character.PlayerId, Main.LastSummaryMessage);
                         }
                     }, 3.1f, "DisplayLastRoles");
@@ -632,7 +632,7 @@ class InnerNetClientSpawnPatch
                     {
                         if (!AmongUsClient.Instance.IsGameStarted && client.Character != null)
                         {
-                            Main.isChatCommand = true;
+                            Main.IsChatCommand = true;
                             Utils.ShowLastResult(client.Character.PlayerId);
                         }
                     }, 3.2f, "DisplayLastResult");
@@ -643,7 +643,7 @@ class InnerNetClientSpawnPatch
                     {
                         if (!AmongUsClient.Instance.IsGameStarted && client.Character != null)
                         {
-                            Main.isChatCommand = true;
+                            Main.IsChatCommand = true;
                             //Utils.SendMessage($"{GetString("Message.YTPlanNotice")} {PlayerControl.LocalPlayer.FriendCode.GetDevUser().UpName}", client.Character.PlayerId);
                         }
                     }, 3.3f, "DisplayUpWarnning");

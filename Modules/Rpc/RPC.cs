@@ -743,13 +743,13 @@ internal class RPCHandlerPatch
             if (__instance.GetClientId() < 0)
                 return;
 
-            if (!Main.playerVersion.TryGetValue(__instance.GetClientId(), out _))
+            if (!Main.PlayerVersions.TryGetValue(__instance.GetClientId(), out _))
             {
                 // The host's version response must be addressed to this BHR client only.
                 RPC.RpcVersionCheck(__instance.GetClientId());
             }
 
-            Main.playerVersion[__instance.GetClientId()] = new PlayerVersion(version, tag, forkId);
+            Main.PlayerVersions[__instance.GetClientId()] = new PlayerVersion(version, tag, forkId);
 
             if (Main.VersionCheat.Value && __instance.GetClientId() == AmongUsClient.Instance.HostId) RPC.RpcVersionCheck();
 
@@ -757,7 +757,7 @@ internal class RPCHandlerPatch
                 Main.IsHostVersionCheating = true;
 
             if (Main.VersionCheat.Value && AmongUsClient.Instance.AmHost)
-                Main.playerVersion[__instance.GetClientId()] = Main.playerVersion[AmongUsClient.Instance.HostId];
+                Main.PlayerVersions[__instance.GetClientId()] = Main.PlayerVersions[AmongUsClient.Instance.HostId];
 
             // Kick Unmached Player Start
             if (AmongUsClient.Instance.AmHost)
@@ -792,11 +792,11 @@ internal class RPCHandlerPatch
     private static bool IsVersionMatch(int ClientId)
     {
         if (Main.VersionCheat.Value) return true;
-        Version version = Main.playerVersion[ClientId].version;
-        string tag = Main.playerVersion[ClientId].tag;
-        string forkId = Main.playerVersion[ClientId].forkId;
+        Version version = Main.PlayerVersions[ClientId].version;
+        string tag = Main.PlayerVersions[ClientId].tag;
+        string forkId = Main.PlayerVersions[ClientId].forkId;
 
-        if (version != Main.version
+        if (version != Main.Version
             || tag != $"{ThisAssembly.Git.Commit}({ThisAssembly.Git.Branch})"
             || forkId != Main.ForkId)
             return false;
@@ -851,7 +851,7 @@ internal static class RPC
         // the BHR version handshake.
         if (targetId < 0)
         {
-            foreach (int clientId in Main.playerVersion.Keys.ToArray())
+            foreach (int clientId in Main.PlayerVersions.Keys.ToArray())
             {
                 if (clientId == AmongUsClient.Instance.ClientId) continue;
                 SyncCustomSettingsRPC(clientId);
@@ -860,7 +860,7 @@ internal static class RPC
         }
 
         ClientData client = Utils.GetClientById(targetId);
-        if (client == null || client.Character == null || !Main.playerVersion.ContainsKey(targetId)) return;
+        if (client == null || client.Character == null || !Main.PlayerVersions.ContainsKey(targetId)) return;
 
         int amount = OptionItem.AllOptions.Count;
         int divideBy = amount / 10;
@@ -872,7 +872,7 @@ internal static class RPC
         if (targetId != -1)
         {
             ClientData client = Utils.GetClientById(targetId);
-            if (client == null || client.Character == null || !Main.playerVersion.ContainsKey(targetId)) return;
+            if (client == null || client.Character == null || !Main.PlayerVersions.ContainsKey(targetId)) return;
         }
 
         if (!AmongUsClient.Instance.AmHost || PlayerControl.AllPlayerControls.Count <= 1) return;
@@ -910,7 +910,7 @@ internal static class RPC
         if (!AmongUsClient.Instance.AmHost || PlayerControl.LocalPlayer == null) return;
 
         // This is a BHR-only RPC. Never broadcast it to vanilla clients.
-        foreach (int clientId in Main.playerVersion.Keys.ToArray())
+        foreach (int clientId in Main.PlayerVersions.Keys.ToArray())
         {
             if (clientId == AmongUsClient.Instance.ClientId) continue;
             LegacyRpcSenders.SendSyncAllPlayerNames(PlayerControl.LocalPlayer.NetId, clientId);
@@ -937,7 +937,7 @@ internal static class RPC
             int rpcTarget = isHost ? targetClientId : hostId;
             if (rpcTarget < 0)
             {
-                Main.playerVersion[PlayerControl.LocalPlayer.GetClientId()] =
+                Main.PlayerVersions[PlayerControl.LocalPlayer.GetClientId()] =
                     new PlayerVersion(Main.PluginVersion, $"{ThisAssembly.Git.Commit}({ThisAssembly.Git.Branch})", Main.ForkId);
                 return;
             }
@@ -956,18 +956,18 @@ internal static class RPC
             // }
 
             var cheating = Main.VersionCheat.Value;
-            if (cheating && !Main.playerVersion.ContainsKey(hostId)) return;
+            if (cheating && !Main.PlayerVersions.ContainsKey(hostId)) return;
 
             var writer = CustomRpcSender.Create("RpcVersionCheck", SendOption.Reliable);
             writer.AutoStartRpc(PlayerControl.LocalPlayer.NetId, (byte)CustomRPC.VersionCheck, rpcTarget)
-                .Write(cheating ? Main.playerVersion[hostId].version.ToString() : Main.PluginVersion)
-                .Write(cheating ? Main.playerVersion[hostId].tag : $"{ThisAssembly.Git.Commit}({ThisAssembly.Git.Branch})")
-                .Write(cheating ? Main.playerVersion[hostId].forkId : Main.ForkId)
+                .Write(cheating ? Main.PlayerVersions[hostId].version.ToString() : Main.PluginVersion)
+                .Write(cheating ? Main.PlayerVersions[hostId].tag : $"{ThisAssembly.Git.Commit}({ThisAssembly.Git.Branch})")
+                .Write(cheating ? Main.PlayerVersions[hostId].forkId : Main.ForkId)
                 .Write(cheating)
                 .EndRpc();
 
             writer.SendMessage();
-            Main.playerVersion[PlayerControl.LocalPlayer.GetClientId()] =
+            Main.PlayerVersions[PlayerControl.LocalPlayer.GetClientId()] =
                 new PlayerVersion(Main.PluginVersion, $"{ThisAssembly.Git.Commit}({ThisAssembly.Git.Branch})", Main.ForkId);
         }
         catch (Exception ex)

@@ -34,7 +34,7 @@ class PingTrackerUpdatePatch
             ChangeText(__instance);
             sb.Clear();
 
-            sb.Append(Main.credentialsText);
+            sb.Append(Main.CredentialsText);
 
             var ping = AmongUsClient.Instance.Ping;
             string pingcolor = "#ff4500";
@@ -143,7 +143,7 @@ class VersionShowerStartPatch
     static TextMeshPro SpecialEventText;
     private static void Postfix(VersionShower __instance)
     {
-        Main.credentialsText = $"<size=70%><size=85%><color={Main.ModColor}>{Main.ModName}</color> v{Main.PluginDisplayVersion}</size>";
+        Main.CredentialsText = $"<size=70%><size=85%><color={Main.ModColor}>{Main.ModName}</color> v{Main.PluginDisplayVersion}</size>";
         var buildtype = "";
 
 #if RELEASE
@@ -156,24 +156,24 @@ class VersionShowerStartPatch
 #endif
 
 #if DEBUG
-        Main.credentialsText += $"\r\n<color=#ffc0cb>Debug:</color><color=#f34c50>{ThisAssembly.Git.Branch}</color>(<color=#ffc0cb>{ThisAssembly.Git.Commit}</color>)";
+        Main.CredentialsText += $"\r\n<color=#ffc0cb>Debug:</color><color=#f34c50>{ThisAssembly.Git.Branch}</color>(<color=#ffc0cb>{ThisAssembly.Git.Commit}</color>)";
         buildtype = "Debug";
 #endif
-        Main.credentialsText += $"\r\n<color=#a54aff>By <color=#f34c50>BHR Team</color>";
+        Main.CredentialsText += $"\r\n<color=#a54aff>By <color=#f34c50>BHR Team</color>";
 
         Logger.Info($"v{Main.PluginVersion}, {buildtype}:{ThisAssembly.Git.Branch}:({ThisAssembly.Git.Commit}), link [{ThisAssembly.Git.RepositoryUrl}], dirty: [{ThisAssembly.Git.IsDirty}]", "BHR version");
 
         if (Main.IsAprilFools)
-            Main.credentialsText = $"<color=#00bfff>Town Of Host</color> v11.45.14";
+            Main.CredentialsText = $"<color=#00bfff>Town Of Host</color> v11.45.14";
 
         var credentials = Object.Instantiate(__instance.text);
-        credentials.text = Main.credentialsText;
+        credentials.text = Main.CredentialsText;
         credentials.alignment = TextAlignmentOptions.Right;
         credentials.transform.position = new Vector3(1f, 2.67f, -2f);
         credentials.fontSize = credentials.fontSizeMax = credentials.fontSizeMin = 2f;
 
         ErrorText.Create(__instance.text);
-        if (Main.hasArgumentException && ErrorText.Instance != null)
+        if (Main.HasArgumentException && ErrorText.Instance != null)
         {
             ErrorText.Instance.AddError(ErrorCode.Main_DictionaryError);
         }

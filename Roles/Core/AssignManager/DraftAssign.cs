@@ -20,14 +20,14 @@ namespace BHR.Roles.Core.DraftAssign;
 
 public static class DraftAssign
 {
-    public static List<RoleDeck.RoleDeckModifier> Modifiers = [];
-    public static List<RoleSlot> UnassignedSlots = [];
-    public static Dictionary<byte, RoleSlot> AssignedSlots = [];
-    public static List<RoleAssign.RoleAssignInfo> Roles = [];
-    public static Dictionary<byte, List<CustomRoles>> DraftPools = [];
-    public static List<KeyValuePair<RoleSlot, List<CustomRoles>>> UnassignedDraftPools = [];
-    public static Dictionary<byte, CustomRoles> DraftedRoles = [];
-    public static List<CustomRoles>[] PoolLookup = [];
+    public static readonly List<RoleDeck.RoleDeckModifier> Modifiers = [];
+    private static List<RoleSlot> UnassignedSlots = [];
+    public static readonly Dictionary<byte, RoleSlot> AssignedSlots = [];
+    public static readonly List<RoleAssign.RoleAssignInfo> Roles = [];
+    public static readonly Dictionary<byte, List<CustomRoles>> DraftPools = [];
+    public static readonly List<KeyValuePair<RoleSlot, List<CustomRoles>>> UnassignedDraftPools = [];
+    public static readonly Dictionary<byte, CustomRoles> DraftedRoles = [];
+    private static List<CustomRoles>[] PoolLookup = [];
 
     public static bool DraftActive => AssignedSlots.Any();
     public static bool CanStartWithDraft => PoolLookup.Length >= Main.AllAlivePlayerControls.Count && Main.EnumerateAlivePlayerControls().All(x => x.PlayerId < PoolLookup.Length && PoolLookup[x.PlayerId] != null && PoolLookup[x.PlayerId].Any());
@@ -41,11 +41,9 @@ public static class DraftAssign
         Reset();
 
         var rd = IRandom.Instance;
-        int playerCount = Main.AllAlivePlayerControls.Count;
 
         foreach (var role in Main.CustomRoleValues)
         {
-            // Logger.Info(role.ToString(), "LoadDraftRoles");
             int chance = role.GetMode();
 
             if (role.IsVanilla() || chance == 0 || role.IsAdditionRole() || role.IsGhostRole()) continue;
@@ -155,8 +153,6 @@ public static class DraftAssign
         int maxKNeutrals = Options.NeutralKillingRolesMaxPlayer.GetInt(), minKNeutrals = Options.NeutralKillingRolesMinPlayer.GetInt();
         int maxNApoc = Options.NeutralApocalypseRolesMaxPlayer.GetInt(), minNApoc = Options.NeutralApocalypseRolesMinPlayer.GetInt();
         int maxCoven = Options.CovenRolesMaxPlayer.GetInt(), minCoven = Options.CovenRolesMinPlayer.GetInt();
-
-        playerCount = AllPlayers.Count;
 
         AssignRoleSlots(AllPlayers, rd);
 
@@ -277,7 +273,7 @@ public static class DraftAssign
 
         return DraftCmdResult.Success;
 
-        List<CustomRoles> GetPool(int index)
+        static List<CustomRoles> GetPool(int index)
         {
             return PoolLookup[index];
         }
@@ -328,10 +324,9 @@ public static class DraftAssign
             }
         }
 
-        CustomRoles GetRoleFromSlot(List<CustomRoles> roles, RoleSlot slot)
+        static CustomRoles GetRoleFromSlot(List<CustomRoles> roles, RoleSlot slot)
         {
             var rolesFound = roles.Where(x => x.IsInRoleSlot(slot)).ToList();
-            // Logger.Info($"Found {string.Join(",", rolesFound)} for slot {slot}", "StartDraft");
             return rolesFound.FirstOrDefault(defaultValue: CustomRoles.NotAssigned);
         }
 
@@ -700,9 +695,6 @@ public static class DraftAssign
         }
         Logger.Info("Started draft assign roles.", "DraftAssign");
         var rd = IRandom.Instance;
-        int playerCount = Main.AllAlivePlayerControls.Count;
-
-        List<CustomRoles> FinalRolesList = [];
 
         foreach (var id in DraftedRoles.Keys.Where(id => Utils.GetPlayerById(id) == null).ToArray()) DraftedRoles.Remove(id);
 
@@ -716,9 +708,8 @@ public static class DraftAssign
             AssignedSlots.Remove(id);
         }
 
-        foreach (var player in Main.EnumerateAlivePlayerControls())
+        foreach (var playerId in Main.EnumerateAlivePlayerControls().Select(player => player.PlayerId))
         {
-            byte playerId = player.PlayerId;
             // Assign Role if drafted
             if (DraftedRoles.TryGetValue(playerId, out CustomRoles drafted))
             {
@@ -731,14 +722,6 @@ public static class DraftAssign
 
                 RoleResult[playerId] = pool.FirstOrDefault(CustomRoles.CrewmateBHR);
             }
-            // Assign role if draft bucket not assigned
-            // else if (UnassignedDraftPools.Any())
-            // {
-            //     var role = UnassignedDraftPools.Shuffle(rd).First().Value.Shuffle(rd).FirstOrDefault(CustomRoles.CrewmateBHR);
-
-            //     RoleResult[playerId] = role;
-            // }
-            // Assign crewmate if no unassigned roles left
             else
             {
                 RoleResult[playerId] = CustomRoles.CrewmateBHR;
@@ -748,48 +731,14 @@ public static class DraftAssign
         return;
     }
 
-    // public static DraftCmdResult AddPlayersToDraft()
-    // {
-    //     if (!DraftActive) return DraftCmdResult.NoCurrentDraft;
-
-    //     var rd = IRandom.Instance;
-
-    //     // foreach player that doesn't have a bucket/role assigned
-    //     foreach (var player in Main.AllAlivePlayerControls.ExceptBy(AssignedSlots.Keys, x => x.PlayerId))
-    //     {
-    //         var unassigned = UnassignedSlots.Shuffle(rd).ToList();
-
-    //         var toAssign = unassigned.First();
-
-    //         UnassignedSlots.Remove(toAssign);
-    //         AssignedSlots.Add(player.PlayerId, toAssign);
-
-    //         var pool = UnassignedDraftPools.FirstOrDefault(x => x.Key == toAssign);
-
-    //         DraftPools.Add(player.PlayerId, pool.Value);
-    //         UnassignedDraftPools.Remove(pool);
-
-    //         Logger.Info($"Pool [{string.Join(", ", pool.Value)}] assigned to {player.name}", "PoolAssigned");
-    //     }
-    //     return DraftCmdResult.Success;
-    // }
-
-    private enum RandomDraftFaction
-    {
-        Crewmate,
-        Impostor,
-        Neutral,
-        Coven
-    }
-
     public static void Reset()
     {
         UnassignedSlots.Clear();
         AssignedSlots.Clear();
-        Roles = [];
-        DraftPools = [];
-        UnassignedDraftPools = [];
-        DraftedRoles = [];
+        Roles.Clear();
+        DraftPools.Clear();
+        UnassignedDraftPools.Clear();
+        DraftedRoles.Clear();
         PoolLookup = [];
     }
 

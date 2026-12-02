@@ -673,7 +673,7 @@ public static class GameStates
     public static bool InGame = false;
     public static bool AlreadyDied = false;
     /**********Check Game Status***********/
-    public static bool IsModHost => Main.playerVersion.ContainsKey(AmongUsClient.Instance.HostId);
+    public static bool IsModHost => Main.PlayerVersions.ContainsKey(AmongUsClient.Instance.HostId);
     public static bool IsNormalGame => GameOptionsManager.Instance.CurrentGameOptions.GameMode is GameModes.Normal or GameModes.NormalFools;
     public static bool IsHideNSeek => GameOptionsManager.Instance.CurrentGameOptions.GameMode is GameModes.HideNSeek or GameModes.SeekFools;
     public static bool SkeldIsActive => (MapNames)GameOptionsManager.Instance.CurrentGameOptions.MapId == MapNames.Skeld;
