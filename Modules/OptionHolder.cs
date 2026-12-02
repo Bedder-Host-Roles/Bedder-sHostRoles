@@ -665,6 +665,500 @@ public static class Options
         "FormatNameModes.Color",
         "FormatNameModes.Snacks",
     ];
+    public static Dictionary<CustomRoles, List<CustomRoles>> AddonXorConflicts {get; set;}= new()
+    { // TODO: add something to read/write this to files and add the /xor command
+        {CustomRoles.Autopsy, [
+            CustomRoles.Doctor,
+            CustomRoles.Tracefinder,
+            CustomRoles.ScientistBHR,
+            CustomRoles.Sunnyboy
+        ]},
+        {CustomRoles.Trapper, [
+            CustomRoles.Bait,
+            CustomRoles.Burst,
+            CustomRoles.Randomizer,
+            CustomRoles.Solsticer,
+            CustomRoles.GuardianAngelBHR,
+            CustomRoles.PunchingBag
+        ]},
+        {CustomRoles.Cyber, [
+            CustomRoles.Doppelganger,
+            CustomRoles.Celebrity,
+            CustomRoles.SchrodingersCat,
+            CustomRoles.SuperStar
+        ]},
+        {CustomRoles.VoidBallot, [
+            CustomRoles.Mayor,
+            CustomRoles.Vindicator,
+            CustomRoles.Stealer,
+            CustomRoles.Pickpocket,
+            CustomRoles.Dictator,
+            CustomRoles.Influenced,
+            CustomRoles.Silent,
+            CustomRoles.Tiebreaker,
+            CustomRoles.Paranoia
+        ]},
+        {CustomRoles.Glow, [
+            CustomRoles.KillingMachine
+        ]},
+        {CustomRoles.Antidote, [
+            CustomRoles.Diseased,
+            CustomRoles.Solsticer
+        ]},
+        {CustomRoles.Diseased, [
+            CustomRoles.Antidote,
+            CustomRoles.Solsticer
+        ]},
+        {CustomRoles.Seer, [
+            CustomRoles.Mortician,
+            CustomRoles.EvilTracker,
+            CustomRoles.GuardianAngelBHR
+        ]},
+        {CustomRoles.Sleuth, [
+            CustomRoles.Oblivious,
+            CustomRoles.Forensic,
+            CustomRoles.Mortician,
+            CustomRoles.Cleaner,
+            CustomRoles.Medusa,
+            CustomRoles.Vulture,
+            CustomRoles.Coroner
+        ]},
+        {CustomRoles.Necroview, [
+            CustomRoles.Doctor,
+            CustomRoles.God,
+            CustomRoles.Visionary,
+            CustomRoles.GuardianAngelBHR,
+            CustomRoles.Mimic
+        ]},
+        {CustomRoles.Bewilder, [
+            CustomRoles.Torch,
+            CustomRoles.Randomizer,
+            CustomRoles.Lighter,
+            CustomRoles.Solsticer,
+            CustomRoles.Tired,
+            CustomRoles.GuardianAngelBHR,
+            CustomRoles.PunchingBag,
+            CustomRoles.KillingMachine
+        ]},
+        {CustomRoles.Lucky, [
+            CustomRoles.Guardian,
+            CustomRoles.Unlucky,
+            CustomRoles.Solsticer,
+            CustomRoles.Fragile,
+            CustomRoles.PunchingBag
+        ]},
+        {CustomRoles.Oblivious, [
+            CustomRoles.Forensic,
+            CustomRoles.Vulture,
+            CustomRoles.Sleuth,
+            CustomRoles.Cleaner,
+            CustomRoles.Amnesiac,
+            CustomRoles.Coroner,
+            CustomRoles.Medusa,
+            CustomRoles.Mortician,
+            CustomRoles.Medium,
+            CustomRoles.KillingMachine,
+            CustomRoles.GuardianAngelBHR,
+            CustomRoles.Altruist
+        ]},
+        {CustomRoles.Tiebreaker, [
+            CustomRoles.Dictator,
+            CustomRoles.VoidBallot,
+            CustomRoles.Influenced,
+            CustomRoles.GuardianAngelBHR
+        ]},
+        {CustomRoles.Burst, [
+            CustomRoles.Avanger,
+            CustomRoles.Trapper,
+            CustomRoles.Randomizer,
+            CustomRoles.Solsticer,
+            CustomRoles.Bait,
+            CustomRoles.Ghoul,
+            CustomRoles.PunchingBag
+        ]},
+        {CustomRoles.Avanger, [
+            CustomRoles.Burst,
+            CustomRoles.Randomizer,
+            CustomRoles.Solsticer,
+            CustomRoles.NiceMini,
+            CustomRoles.PunchingBag
+        ]},
+        {CustomRoles.Gravestone, [
+            CustomRoles.SuperStar,
+            CustomRoles.Innocent,
+            CustomRoles.Solsticer,
+            CustomRoles.NiceMini,
+            CustomRoles.Marshall
+        ]},
+        {CustomRoles.Unreportable, [
+            CustomRoles.Solsticer,
+            CustomRoles.Bait
+        ]},
+        {CustomRoles.Flash, [
+            CustomRoles.Swooper,
+            CustomRoles.Solsticer,
+            CustomRoles.Tired,
+            CustomRoles.Statue,
+            CustomRoles.Seeker,
+            CustomRoles.Doppelganger,
+            CustomRoles.DollMaster,
+            CustomRoles.Sloth,
+            CustomRoles.Zombie,
+            CustomRoles.Wraith,
+            CustomRoles.Spurt,
+            CustomRoles.Chameleon,
+            CustomRoles.Alchemist,
+            CustomRoles.Mare,
+            CustomRoles.ShapeMaster,
+            CustomRoles.ShapeshifterBHR,
+            CustomRoles.Morphling
+        ]},
+        {CustomRoles.Fool, [
+            CustomRoles.Mechanic,
+            CustomRoles.GuardianAngelBHR,
+            CustomRoles.Alchemist,
+            CustomRoles.Troller
+        ]},
+        {CustomRoles.Influenced, [
+            CustomRoles.Dictator,
+            CustomRoles.Loyal,
+            CustomRoles.VoidBallot,
+            CustomRoles.Tiebreaker,
+            CustomRoles.Collector,
+            CustomRoles.Keeper
+        ]},
+        {CustomRoles.Oiiai, [
+            CustomRoles.Loyal,
+            CustomRoles.Solsticer,
+            CustomRoles.Innocent,
+            CustomRoles.PunchingBag
+        ]},
+        {CustomRoles.Silent, [
+            CustomRoles.Dictator,
+            CustomRoles.VoidBallot
+        ]},
+        {CustomRoles.Rainbow, [
+            CustomRoles.Doppelganger,
+            CustomRoles.DollMaster,
+            CustomRoles.Chameleon,
+            CustomRoles.Swooper,
+            CustomRoles.Alchemist,
+            CustomRoles.Wraith
+        ]},
+        {CustomRoles.Tired, [
+            CustomRoles.Overseer,
+            CustomRoles.Alchemist,
+            CustomRoles.Torch,
+            CustomRoles.Bewilder,
+            CustomRoles.Lighter,
+            CustomRoles.Flash,
+            CustomRoles.Mare,
+            CustomRoles.Sloth,
+            CustomRoles.Troller
+        ]},
+        {CustomRoles.Statue, [
+            CustomRoles.Alchemist,
+            CustomRoles.Flash,
+            CustomRoles.Tired,
+            CustomRoles.Sloth
+        ]},
+        {CustomRoles.Susceptible, [
+            CustomRoles.Jester
+        ]},
+        {CustomRoles.Sloth, [
+            CustomRoles.Swooper,
+            CustomRoles.Solsticer,
+            CustomRoles.Tired,
+            CustomRoles.Statue,
+            CustomRoles.Seeker,
+            CustomRoles.Doppelganger,
+            CustomRoles.DollMaster,
+            CustomRoles.Flash,
+            CustomRoles.Zombie,
+            CustomRoles.Wraith,
+            CustomRoles.Spurt,
+            CustomRoles.Chameleon,
+            CustomRoles.Alchemist,
+            CustomRoles.Mare
+        ]},
+        {CustomRoles.Lovers, [
+            CustomRoles.Dictator,
+            CustomRoles.God,
+            CustomRoles.Hater,
+            CustomRoles.Sunnyboy,
+            CustomRoles.Bomber,
+            CustomRoles.Provocateur,
+            CustomRoles.RuthlessRomantic,
+            CustomRoles.Romantic,
+            CustomRoles.VengefulRomantic,
+            CustomRoles.Workaholic,
+            CustomRoles.Solsticer,
+            CustomRoles.Mini,
+            CustomRoles.NiceMini,
+            CustomRoles.EvilMini,
+            CustomRoles.Cupid
+        ]},
+        {CustomRoles.Rat, [
+            CustomRoles.God
+        ]},
+        {CustomRoles.Bait, [
+            CustomRoles.Trapper,
+            CustomRoles.Provocateur,
+            CustomRoles.Unreportable,
+            CustomRoles.Burst,
+            CustomRoles.NiceMini,
+            CustomRoles.Randomizer,
+            CustomRoles.Solsticer,
+            CustomRoles.PunchingBag,
+            CustomRoles.GuardianAngelBHR
+        ]},
+        {CustomRoles.Guesser, [
+            CustomRoles.EvilGuesser,
+            CustomRoles.NiceGuesser,
+            CustomRoles.Prosecutor,
+            CustomRoles.CopyCat,
+            CustomRoles.Doomsayer,
+            CustomRoles.Nemesis,
+            CustomRoles.Councillor,
+            CustomRoles.GuardianAngelBHR,
+            CustomRoles.PunchingBag
+        ]},
+        {CustomRoles.Mundane, [
+            CustomRoles.CopyCat,
+            CustomRoles.Doomsayer,
+            CustomRoles.GuardianAngelBHR,
+            CustomRoles.Collector,
+            CustomRoles.Ghoul
+        ]},
+        {CustomRoles.Onbound, [
+            CustomRoles.SuperStar,
+            CustomRoles.NiceMini,
+            CustomRoles.Mare,
+            CustomRoles.Solsticer,
+            CustomRoles.Rebound,
+            CustomRoles.Car,
+            CustomRoles.PunchingBag
+        ]},
+        {CustomRoles.Rebound, [
+            CustomRoles.SuperStar,
+            CustomRoles.NiceMini,
+            CustomRoles.Mare,
+            CustomRoles.Solsticer,
+            CustomRoles.Onbound,
+            CustomRoles.Car,
+            CustomRoles.PunchingBag
+        ]},
+        {CustomRoles.DoubleShot, [
+            CustomRoles.CopyCat
+        ]},
+        {CustomRoles.Overclocked, [
+            CustomRoles.Reverie
+        ]},
+        {CustomRoles.Ghoul, [
+            CustomRoles.Lazy,
+            CustomRoles.LazyGuy,
+            CustomRoles.Mundane,
+            CustomRoles.Burst,
+            CustomRoles.NiceMini
+        ]},
+        {CustomRoles.Bloodthirst, [
+            CustomRoles.Lazy,
+            CustomRoles.Merchant,
+            CustomRoles.Alchemist,
+            CustomRoles.LazyGuy,
+            CustomRoles.Crewpostor,
+            CustomRoles.Bodyguard,
+            CustomRoles.NiceMini
+        ]},
+        {CustomRoles.Torch, [
+            CustomRoles.Bewilder,
+            CustomRoles.Lighter,
+            CustomRoles.Tired,
+            CustomRoles.GuardianAngelBHR,
+            CustomRoles.KillingMachine
+        ]},
+        {CustomRoles.Fragile, [
+            CustomRoles.Lucky,
+            CustomRoles.Veteran,
+            CustomRoles.Guardian,
+            CustomRoles.Medic,
+            CustomRoles.Bomber,
+            CustomRoles.Jinx,
+            CustomRoles.Solsticer,
+            CustomRoles.CursedWolf,
+            CustomRoles.PunchingBag,
+            CustomRoles.SchrodingersCat,
+            CustomRoles.Spy,
+            CustomRoles.Necromancer,
+            CustomRoles.Demon,
+            CustomRoles.Shaman,
+            CustomRoles.Monarch,
+            CustomRoles.NiceMini
+        ]},
+        {CustomRoles.Unlucky, [
+            CustomRoles.Vector,
+            CustomRoles.Lucky,
+            CustomRoles.Solsticer,
+            CustomRoles.Taskinator,
+            CustomRoles.NiceMini,
+            CustomRoles.PunchingBag
+        ]},
+        {CustomRoles.Madmate, [
+            CustomRoles.Sidekick,
+            CustomRoles.SuperStar,
+            CustomRoles.Egoist,
+            CustomRoles.Rascal,
+            CustomRoles.NiceMini
+        ]},
+        {CustomRoles.Rebirth, [
+            CustomRoles.Doppelganger,
+            CustomRoles.Jester,
+            CustomRoles.Zombie,
+            CustomRoles.Solsticer
+        ]},
+        {CustomRoles.Youtuber, [
+            CustomRoles.Madmate,
+            CustomRoles.NiceMini,
+            CustomRoles.Randomizer,
+            CustomRoles.Sheriff,
+            CustomRoles.Hurried,
+            CustomRoles.Solsticer,
+            CustomRoles.GuardianAngelBHR
+        ]},
+        {CustomRoles.Egoist, [
+            CustomRoles.Sidekick,
+            CustomRoles.Madmate,
+            CustomRoles.Hurried,
+            CustomRoles.Gangster,
+            CustomRoles.Admirer,
+            CustomRoles.NiceMini,
+            CustomRoles.GuardianAngelBHR,
+            CustomRoles.Godfather,
+            CustomRoles.Narc
+        ]},
+        {CustomRoles.Mimic, [
+            CustomRoles.Nemesis,
+            CustomRoles.Narc,
+            CustomRoles.Necroview
+        ]},
+        {CustomRoles.Rascal, [
+            CustomRoles.SuperStar,
+            CustomRoles.NiceMini,
+            CustomRoles.Madmate,
+            CustomRoles.ChiefOfPolice
+        ]},
+        {CustomRoles.Stealer, [
+            CustomRoles.Vindicator,
+            CustomRoles.Bomber,
+            CustomRoles.VoidBallot,
+            CustomRoles.Swift
+        ]},
+        {CustomRoles.Tricky, [
+            CustomRoles.Mastermind,
+            CustomRoles.Vampire,
+            CustomRoles.Puppeteer,
+            CustomRoles.Scavenger,
+            CustomRoles.Lightning,
+            CustomRoles.Swift,
+            CustomRoles.Swooper,
+            CustomRoles.DoubleAgent
+        ]},
+        {CustomRoles.Mare, [
+            CustomRoles.Underdog,
+            CustomRoles.Berserker,
+            CustomRoles.Inhibitor,
+            CustomRoles.Saboteur,
+            CustomRoles.Swift,
+            CustomRoles.Nemesis,
+            CustomRoles.Sniper,
+            CustomRoles.Fireworker,
+            CustomRoles.Ludopath,
+            CustomRoles.Swooper,
+            CustomRoles.Vampire,
+            CustomRoles.Arrogance,
+            CustomRoles.LastImpostor,
+            CustomRoles.Bomber,
+            CustomRoles.Trapster,
+            CustomRoles.Onbound,
+            CustomRoles.Rebound,
+            CustomRoles.Tired,
+            CustomRoles.Flash,
+            CustomRoles.Sloth,
+            CustomRoles.KillingMachine,
+            CustomRoles.Narc
+        ]},
+        {CustomRoles.Swift, [
+            CustomRoles.Bomber,
+            CustomRoles.Trapster,
+            CustomRoles.Kamikaze,
+            CustomRoles.Swooper,
+            CustomRoles.Vampire,
+            CustomRoles.Scavenger,
+            CustomRoles.Puppeteer,
+            CustomRoles.Mastermind,
+            CustomRoles.Warlock,
+            CustomRoles.Witch,
+            CustomRoles.Penguin,
+            CustomRoles.Nemesis,
+            CustomRoles.Mare,
+            CustomRoles.Clumsy,
+            CustomRoles.Wildling,
+            CustomRoles.Consigliere,
+            CustomRoles.Butcher,
+            CustomRoles.KillingMachine,
+            CustomRoles.Gangster,
+            CustomRoles.BountyHunter,
+            CustomRoles.Lightning,
+            CustomRoles.Hangman,
+            CustomRoles.Stealer,
+            CustomRoles.Tricky,
+            CustomRoles.DoubleAgent,
+            CustomRoles.YinYanger
+        ]},
+        {CustomRoles.Nimble, [
+            CustomRoles.CopyCat
+        ]},
+        {CustomRoles.Circumvent, [
+            CustomRoles.Swooper,
+            CustomRoles.Wildling,
+            CustomRoles.KillingMachine,
+            CustomRoles.Lurker,
+            CustomRoles.Miner,
+            CustomRoles.Prohibited,
+            CustomRoles.DoubleAgent
+        ]},
+        {CustomRoles.Clumsy, [
+            CustomRoles.Swift,
+            CustomRoles.Bomber,
+            CustomRoles.KillingMachine
+        ]},
+        {CustomRoles.Paranoia, [
+            CustomRoles.Dictator,
+            CustomRoles.Madmate,
+            CustomRoles.VoidBallot,
+            CustomRoles.GuardianAngelBHR
+        ]},
+        {CustomRoles.Loyal, [
+            CustomRoles.Madmate,
+            CustomRoles.Oiiai,
+            CustomRoles.GuardianAngelBHR,
+            CustomRoles.Influenced,
+            CustomRoles.Solsticer,
+            CustomRoles.NiceMini,
+            CustomRoles.EvilMini
+        ]},
+        {CustomRoles.Prohibited, [
+            CustomRoles.Ventguard,
+            CustomRoles.Circumvent
+        ]},
+        {CustomRoles.Hurried, [
+            CustomRoles.Youtuber,
+            CustomRoles.Egoist,
+            CustomRoles.Cleanser,
+            CustomRoles.Solsticer
+        ]},
+    }; 
+
     public static SuffixModes GetSuffixMode() => (SuffixModes)SuffixMode.GetValue();
 
     private static void GroupAddons()

@@ -34,7 +34,7 @@ public static class CustomRoleManager
     public static List<RoleBase> AllEnabledRoles => [.. Main.PlayerStates.Values.Select(x => x.RoleClass)]; //Since there are classes which use object attributes and playerstate is not removed.
     public static bool HasEnabled(this CustomRoles role) => role.GetStaticRoleClass().IsEnable;
 
-    public static bool OtherCollectionsSet = false;
+    public static bool OtherCollectionsSet {get; private set;} = false;
     public static List<RoleBase> GetNormalOptions(Custom_RoleType type)
     {
         List<RoleBase> roles = [];

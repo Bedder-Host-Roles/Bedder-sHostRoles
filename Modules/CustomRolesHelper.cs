@@ -18,9 +18,9 @@ namespace BHR;
 
 public static class CustomRolesHelper
 {
-    public static readonly CustomRoles[] AllRoles = EnumHelper.GetAllValues<CustomRoles>();
-    public static Dictionary<CustomRoles, Type> DuplicatedRoles;
-    public static readonly Custom_Team[] AllRoleTypes = EnumHelper.GetAllValues<Custom_Team>();
+    public static CustomRoles[] AllRoles {get;} = EnumHelper.GetAllValues<CustomRoles>();
+    public static Dictionary<CustomRoles, Type> DuplicatedRoles {get; set;} // currently only handles mini (good-mini and evil-mini)
+    public static Custom_Team[] AllRoleTypes {get;} = EnumHelper.GetAllValues<Custom_Team>();
     public static CustomRoles GetVNRole(this CustomRoles role) // RoleBase: Impostor, Shapeshifter, Crewmate, Engineer, Scientist
     {
         // Vanilla roles
@@ -569,45 +569,110 @@ public static class CustomRolesHelper
         return player.MainRole.IsCoven() || player.IsNecromancer;
     }
     public static Dictionary<PlayerControl, List<CustomRoles>> GetAssignableAddons(this List<PlayerControl> players, List<CustomRoles> addons, bool includeCrew = true, bool includeImps = true, bool includeNeutral = true, bool includeCoven = true, bool noHarmfullToCrew = false, bool noHelpfullToEvil = false)
-        => players.ToDictionary(player => player,
-            pc => (!pc.Is(CustomRoles.Stubborn) &&
-                    (!Cleanser.CantGetAddon() || (Cleanser.CantGetAddon() && !pc.Is(CustomRoles.Cleansed))) &&
-                    (
-                        (includeCrew && pc.GetCustomRole().IsCrewmate())
-                        ||
-                        (includeImps && pc.GetCustomRole().IsImpostor())
-                        ||
-                        (includeNeutral && pc.GetCustomRole().IsNeutral())
-                        ||
-                        (includeCoven && pc.GetCustomRole().IsCoven())
-                    ) // Only check addon conflicts if player can get addons
-            ) ? addons.Where(
-                a => a.IsAdditionRole() &&
-                    !a.IsConverted() &&
-                    !(noHarmfullToCrew && pc.GetCustomRole().IsCrewmate() && Options.GroupedAddons[AddonTypes.Harmful].Contains(a)) &&
-                    !(noHelpfullToEvil && (pc.GetCustomRole().IsImpostor() || pc.GetCustomRole().IsNeutral() || pc.GetCustomRole().IsCoven()) && Options.GroupedAddons[AddonTypes.Helpful].Contains(a)) &&
-                    CheckAddonConfilct(a, pc, checkLimitAddons: false)
-                ).ToList()
-            : []
-        );
+    {
+        return players.ToDictionary(player => player,
+                pc => (!pc.Is(CustomRoles.Stubborn) &&
+                        (!Cleanser.CantGetAddon() || (Cleanser.CantGetAddon() && !pc.Is(CustomRoles.Cleansed))) &&
+                        (
+                            (includeCrew && pc.GetCustomRole().IsCrewmate())
+                            ||
+                            (includeImps && pc.GetCustomRole().IsImpostor())
+                            ||
+                            (includeNeutral && pc.GetCustomRole().IsNeutral())
+                            ||
+                            (includeCoven && pc.GetCustomRole().IsCoven())
+                        ) // Only check addon conflicts if player can get addons
+                ) ? addons.Where(
+                    a => a.IsAdditionRole() &&
+                        !a.IsConverted() &&
+                        !(noHarmfullToCrew && pc.GetCustomRole().IsCrewmate() && Options.GroupedAddons[AddonTypes.Harmful].Contains(a)) &&
+                        !(noHelpfullToEvil && (pc.GetCustomRole().IsImpostor() || pc.GetCustomRole().IsNeutral() || pc.GetCustomRole().IsCoven()) && Options.GroupedAddons[AddonTypes.Helpful].Contains(a)) &&
+                        CheckAddonConfilct(a, pc, checkLimitAddons: false)
+                    ).ToList()
+                : []
+            );
+    }
+
+    private static bool IsAddonExcludedRole(PlayerControl pc) => pc.Is(CustomRoles.GM) || pc.Is(CustomRoles.LazyGuy);
+    
+    private static bool CheckAddonCanBeSettings(CustomRoles role, PlayerControl pc)
+    {
+        if (Options.AddonCanBeSettings.TryGetValue(role, out var o) && ((!o.Imp.GetBool() && pc.GetCustomRole().IsImpostor()) || (!o.Neutral.GetBool() && pc.GetCustomRole().IsNeutral()) || (!o.Crew.GetBool() && pc.GetCustomRole().IsCrewmate()) || (!o.Coven.GetBool() && pc.GetCustomRole().IsCoven())))
+            return false;
+        
+        if (pc.Is(role)) return false;
+
+        if ((pc.IsAnySubRole(x => x.IsSpeedRole()) || pc.GetCustomRole().IsSpeedRole()) && role.IsSpeedRole())
+            return false;
+
+        return true;
+    }
+
+    private static bool IsAddonXorConflict(CustomRoles addon, CustomRoles role)
+    {
+        // XOR conflict means the addon and role cannot coexist
+        Options.AddonXorConflicts.TryGetValue(addon, out var conflicts);
+        return conflicts != null  && conflicts.Contains(role);
+    }
+
+    private static bool IsNonGuessableBait(PlayerControl pc, CustomRoles role) => role == CustomRoles.Bait && ((pc.Is(CustomRoles.Onbound) && Bait.BaitNotification.GetBool()) || (pc.Is(CustomRoles.Rebound) && Bait.BaitNotification.GetBool()));
+
+    private static bool FactionCannotBeGuesser(PlayerControl pc) => Options.GuesserMode.GetBool() && ((pc.GetCustomRole().IsCrewmate() && !Guesser.CrewCanBeGuesser.GetBool()) || (pc.GetCustomRole().IsNeutral() && !Guesser.NeutralCanBeGuesser.GetBool()) || (pc.GetCustomRole().IsImpostor() && !Guesser.ImpCanBeGuesser.GetBool()) || (pc.GetCustomRole().IsCoven() && !Guesser.CovenCanBeGuesser.GetBool()));
+    private static bool RoleCannotBeGuesser(PlayerControl pc)
+    {
+        return (pc.Is(CustomRoles.Specter) && !Specter.CanGuess.GetBool())
+            || (pc.Is(CustomRoles.Terrorist) && (!Terrorist.TerroristCanGuess.GetBool() || Terrorist.CanTerroristSuicideWin.GetBool()))
+            || (pc.Is(CustomRoles.Workaholic) && !Workaholic.WorkaholicCanGuess.GetBool())
+            || (pc.Is(CustomRoles.Solsticer) && !Solsticer.SolsticerCanGuess.GetBool())
+            || (pc.Is(CustomRoles.God) && !God.CanGuess.GetBool());
+    }
+    private static bool CanBeGuesser(PlayerControl pc, CustomRoles role)
+    {
+        if (role != CustomRoles.Guesser) return true;
+
+        if (FactionCannotBeGuesser(pc) || RoleCannotBeGuesser(pc))
+            return false;
+        if ((pc.GetCustomRole().IsCrewmate() && !Guesser.CrewCanBeGuesser.GetBool()) || (pc.GetCustomRole().IsNeutral() && !Guesser.NeutralCanBeGuesser.GetBool()) || (pc.GetCustomRole().IsImpostor() && !Guesser.ImpCanBeGuesser.GetBool()) || (pc.GetCustomRole().IsCoven() && !Guesser.CovenCanBeGuesser.GetBool()))
+            return false;
+        
+        return true;
+    }
+
+    private static bool IsTaskless(PlayerControl pc) => pc.HasImpKillButton() || !Utils.HasTasks(pc.Data, false) || pc.GetCustomRole().IsTasklessCrewmate() || pc.Is(Custom_Team.Impostor) || pc.Is(Custom_Team.Coven);
+    private static bool IsValidAlignmentForMundane(PlayerControl pc) => (pc.GetCustomRole().IsCrewmate() && !Mundane.CanBeOnCrew.GetBool()) || (pc.GetCustomRole().IsNeutral() && !Mundane.CanBeOnNeutral.GetBool());
+
+    private static bool CanBeMundane(PlayerControl pc, CustomRoles role)
+    {
+        if (role != CustomRoles.Mundane) return true;
+
+        if (IsTaskless(pc))
+            return false;
+        if (IsValidAlignmentForMundane(pc))
+            return false;
+        if (RoleCannotBeGuesser(pc))
+            return false;
+
+        // return true only when its a guesser, NG, guesser mode on with crew can guess (if crew role) and nnk can guess (if nnk)
+        if (pc.Is(CustomRoles.Guesser) || pc.Is(CustomRoles.NiceGuesser)) return true;
+        if (Options.GuesserMode.GetBool())
+        {
+            if (pc.GetCustomRole().IsNonNK() && Options.PassiveNeutralsCanGuess.GetBool())
+                return true;
+            if (pc.GetCustomRole().IsCrewmate() && Options.CrewmatesCanGuess.GetBool())
+                return true;
+        }
+        
+        return false;
+    }
+
     public static bool CheckAddonConfilct(CustomRoles role, PlayerControl pc, bool checkLimitAddons = true, bool checkConditions = true)
     {
         // Only add-ons
         if (!role.IsAdditionRole() || pc == null) return false;
 
-        if (pc.Is(CustomRoles.GM) || pc.Is(CustomRoles.LazyGuy)) return false;
+        if (IsAddonExcludedRole(pc)) return false;
 
-        if (checkConditions)
-        {
-            if (Options.AddonCanBeSettings.TryGetValue(role, out var o) && ((!o.Imp.GetBool() && pc.GetCustomRole().IsImpostor()) || (!o.Neutral.GetBool() && pc.GetCustomRole().IsNeutral()) || (!o.Crew.GetBool() && pc.GetCustomRole().IsCrewmate()) || (!o.Coven.GetBool() && pc.GetCustomRole().IsCoven())))
-                return false;
-
-            // if player already has this addon
-            else if (pc.Is(role)) return false;
-        }
-
-        // Checking Lovers and Romantics
-        // else if ((pc.Is(CustomRoles.RuthlessRomantic) || pc.Is(CustomRoles.Romantic) || pc.Is(CustomRoles.VengefulRomantic)) && role is CustomRoles.Lovers) return false;
+        if (checkConditions && !CheckAddonCanBeSettings(role, pc)) return false;
 
         if (checkLimitAddons)
         {
@@ -615,123 +680,32 @@ public static class CustomRolesHelper
             if (Options.NoLimitAddonsNumMax.GetInt() == 0) return false;
         }
 
+        if (IsAddonXorConflict(role, pc.GetCustomRole()))
+            return false;
+        
+        if (IsNonGuessableBait(pc, role))
+            return false;
+        
+        if (!CanBeGuesser(pc, role))
+            return false;
+
+        if (!CanBeMundane(pc, role))
+            return false;
+
         // Checking for conflicts with roles and other add-ons
         switch (role)
         {
-            case var Addon when checkConditions && (pc.IsAnySubRole(x => x.IsSpeedRole()) || pc.GetCustomRole().IsSpeedRole()) && Addon.IsSpeedRole():
-                return false;
-
-            case CustomRoles.Autopsy:
-                if (pc.Is(CustomRoles.Doctor)
-                    || pc.Is(CustomRoles.Tracefinder)
-                    || pc.Is(CustomRoles.ScientistBHR)
-                    || pc.Is(CustomRoles.Sunnyboy))
-                    return false;
-                break;
-
-            case CustomRoles.Bait:
-                if (pc.Is(CustomRoles.Trapper)
-                    || pc.Is(CustomRoles.Provocateur)
-                    || pc.Is(CustomRoles.Unreportable)
-                    || pc.Is(CustomRoles.Burst)
-                    || pc.Is(CustomRoles.NiceMini)
-                    || pc.Is(CustomRoles.Randomizer)
-                    || pc.Is(CustomRoles.Solsticer)
-                    || pc.Is(CustomRoles.PunchingBag)
-                    || (pc.Is(CustomRoles.Onbound) && Bait.BaitNotification.GetBool())
-                    || (pc.Is(CustomRoles.Rebound) && Bait.BaitNotification.GetBool())
-                    || pc.Is(CustomRoles.GuardianAngelBHR))
-                    return false;
-                break;
-
-            case CustomRoles.Trapper:
-                if (pc.Is(CustomRoles.Bait)
-                    || pc.Is(CustomRoles.Burst)
-                    || pc.Is(CustomRoles.Randomizer)
-                    || pc.Is(CustomRoles.Solsticer)
-                    || pc.Is(CustomRoles.GuardianAngelBHR)
-                    || pc.Is(CustomRoles.PunchingBag))
-                    return false;
-                break;
-
-            case CustomRoles.Guesser:
-                if (Options.GuesserMode.GetBool() && ((pc.GetCustomRole().IsCrewmate() && !Guesser.CrewCanBeGuesser.GetBool()) || (pc.GetCustomRole().IsNeutral() && !Guesser.NeutralCanBeGuesser.GetBool()) || (pc.GetCustomRole().IsImpostor() && !Guesser.ImpCanBeGuesser.GetBool()) || (pc.GetCustomRole().IsCoven() && !Guesser.CovenCanBeGuesser.GetBool())))
-                    return false;
-                if (pc.Is(CustomRoles.EvilGuesser)
-                    || pc.Is(CustomRoles.NiceGuesser)
-                    || pc.Is(CustomRoles.Prosecutor)
-                    || pc.Is(CustomRoles.CopyCat)
-                    || pc.Is(CustomRoles.Doomsayer)
-                    || pc.Is(CustomRoles.Nemesis)
-                    || pc.Is(CustomRoles.Councillor)
-                    || pc.Is(CustomRoles.GuardianAngelBHR)
-                    || pc.Is(CustomRoles.PunchingBag))
-                    return false;
-                if ((pc.Is(CustomRoles.Specter) && !Specter.CanGuess.GetBool())
-                    || (pc.Is(CustomRoles.Terrorist) && (!Terrorist.TerroristCanGuess.GetBool() || Terrorist.CanTerroristSuicideWin.GetBool()))
-                    || (pc.Is(CustomRoles.Workaholic) && !Workaholic.WorkaholicCanGuess.GetBool())
-                    || (pc.Is(CustomRoles.Solsticer) && !Solsticer.SolsticerCanGuess.GetBool())
-                    || (pc.Is(CustomRoles.God) && !God.CanGuess.GetBool()))
-                    return false; //Based on guess manager
-                if ((pc.GetCustomRole().IsCrewmate() && !Guesser.CrewCanBeGuesser.GetBool()) || (pc.GetCustomRole().IsNeutral() && !Guesser.NeutralCanBeGuesser.GetBool()) || (pc.GetCustomRole().IsImpostor() && !Guesser.ImpCanBeGuesser.GetBool()) || (pc.GetCustomRole().IsCoven() && !Guesser.CovenCanBeGuesser.GetBool()))
-                    return false;
-                break;
-
-            case CustomRoles.Mundane:
-                if (pc.HasImpKillButton() || !Utils.HasTasks(pc.Data, false) || pc.GetCustomRole().IsTasklessCrewmate() || pc.Is(Custom_Team.Impostor) || pc.Is(Custom_Team.Coven))
-                    return false;
-                if ((pc.GetCustomRole().IsCrewmate() && !Mundane.CanBeOnCrew.GetBool()) || (pc.GetCustomRole().IsNeutral() && !Mundane.CanBeOnNeutral.GetBool()))
-                    return false;
-                if (pc.Is(CustomRoles.CopyCat)
-                    || pc.Is(CustomRoles.Doomsayer)
-                    || pc.Is(CustomRoles.GuardianAngelBHR)
-                    || pc.Is(CustomRoles.Collector)
-                    || pc.Is(CustomRoles.Ghoul))
-                    return false;
-                if ((pc.Is(CustomRoles.Specter) && !Specter.CanGuess.GetBool())
-                    || (pc.Is(CustomRoles.Terrorist) && (!Terrorist.TerroristCanGuess.GetBool() || Terrorist.CanTerroristSuicideWin.GetBool()))
-                    || (pc.Is(CustomRoles.Workaholic) && !Workaholic.WorkaholicCanGuess.GetBool())
-                    || (pc.Is(CustomRoles.Solsticer) && !Solsticer.SolsticerCanGuess.GetBool())
-                    || (pc.Is(CustomRoles.God) && !God.CanGuess.GetBool()))
-                    return false; //Based on guess manager
-
-                // return true only when its a guesser, NG, guesser mode on with crew can guess (if crew role) and nnk can guess (if nnk)
-                if (pc.Is(CustomRoles.Guesser) || pc.Is(CustomRoles.NiceGuesser)) return true;
-                if (Options.GuesserMode.GetBool())
-                {
-                    if (pc.GetCustomRole().IsNonNK() && Options.PassiveNeutralsCanGuess.GetBool())
-                        return true;
-                    if (pc.GetCustomRole().IsCrewmate() && Options.CrewmatesCanGuess.GetBool())
-                        return true;
-                    else return false;
-                }
-                else return false;
-
             case CustomRoles.Onbound:
-                if (pc.Is(CustomRoles.SuperStar)
-                    || Doctor.VisibleToEveryone(pc)
+                if (Doctor.VisibleToEveryone(pc)
                     || (pc.Is(CustomRoles.Bait) && Bait.BaitNotification.GetBool())
-                    || pc.Is(CustomRoles.NiceMini)
-                    || pc.Is(CustomRoles.Mare)
-                    || pc.Is(CustomRoles.Solsticer)
-                    || pc.Is(CustomRoles.Rebound)
-                    || pc.Is(CustomRoles.Workaholic) && Workaholic.WorkaholicVisibleToEveryone.GetBool()
-                    || pc.Is(CustomRoles.Car)
-                    || pc.Is(CustomRoles.PunchingBag))
+                    || pc.Is(CustomRoles.Workaholic) && Workaholic.WorkaholicVisibleToEveryone.GetBool())
                     return false; //Based on guess manager
                 break;
 
             case CustomRoles.Rebound:
-                if (pc.Is(CustomRoles.SuperStar)
-                    || Doctor.VisibleToEveryone(pc)
+                if (Doctor.VisibleToEveryone(pc)
                     || (pc.Is(CustomRoles.Bait) && Bait.BaitNotification.GetBool())
-                    || pc.Is(CustomRoles.NiceMini)
-                    || pc.Is(CustomRoles.Mare)
-                    || pc.Is(CustomRoles.Solsticer)
-                    || pc.Is(CustomRoles.Onbound)
-                    || pc.Is(CustomRoles.Workaholic) && Workaholic.WorkaholicVisibleToEveryone.GetBool()
-                    || pc.Is(CustomRoles.Car)
-                    || pc.Is(CustomRoles.PunchingBag))
+                    || pc.Is(CustomRoles.Workaholic) && Workaholic.WorkaholicVisibleToEveryone.GetBool())
                 {
                     return false;
                 } //Based on guess manager
@@ -748,8 +722,7 @@ public static class CustomRolesHelper
                     return false;
 
 
-                if (pc.Is(CustomRoles.CopyCat)
-                    || pc.Is(CustomRoles.Workaholic) && !Workaholic.WorkaholicCanGuess.GetBool()
+                if (pc.Is(CustomRoles.Workaholic) && !Workaholic.WorkaholicCanGuess.GetBool()
                     || (pc.Is(CustomRoles.Terrorist) && (!Terrorist.TerroristCanGuess.GetBool() || Terrorist.CanTerroristSuicideWin.GetBool())
                     || (pc.Is(CustomRoles.Specter) && !Specter.CanGuess.GetBool()))
                     || (pc.Is(CustomRoles.Solsticer) && !Solsticer.SolsticerCanGuess.GetBool())
@@ -770,14 +743,6 @@ public static class CustomRolesHelper
                     return false;
                 break;
 
-            case CustomRoles.Cyber:
-                if (pc.Is(CustomRoles.Doppelganger)
-                    || pc.Is(CustomRoles.Celebrity)
-                    || pc.Is(CustomRoles.SchrodingersCat)
-                    || pc.Is(CustomRoles.SuperStar))
-                    return false;
-                break;
-
             case CustomRoles.Reach:
                 if (!pc.CanUseKillButton() && !pc.Is(CustomRoles.Narc))
                     return false;
@@ -785,8 +750,6 @@ public static class CustomRolesHelper
 
             case CustomRoles.Overclocked:
                 if (!pc.CanUseKillButton() && !pc.Is(CustomRoles.Narc))
-                    return false;
-                if (pc.Is(CustomRoles.Reverie))
                     return false;
                 break;
 
@@ -796,216 +759,47 @@ public static class CustomRolesHelper
                 break;
 
             case CustomRoles.Ghoul:
-                if (pc.Is(CustomRoles.Lazy)
-                    || pc.Is(CustomRoles.LazyGuy)
-                    || pc.Is(CustomRoles.Mundane)
-                    || pc.Is(CustomRoles.Burst)
-                    || pc.Is(CustomRoles.NiceMini))
-                    return false;
                 if (pc.GetCustomRole().IsNeutral() || pc.GetCustomRole().IsImpostor() || pc.GetCustomRole().IsCoven() || pc.GetCustomRole().IsTasklessCrewmate() || pc.GetCustomRole().IsTaskBasedCrewmate())
                     return false;
                 break;
 
             case CustomRoles.Bloodthirst:
-                if (pc.Is(CustomRoles.Lazy)
-                    || pc.Is(CustomRoles.Merchant)
-                    || pc.Is(CustomRoles.Alchemist)
-                    || pc.Is(CustomRoles.LazyGuy)
-                    || pc.Is(CustomRoles.Crewpostor)
-                    || pc.Is(CustomRoles.Bodyguard)
-                    || pc.Is(CustomRoles.NiceMini))
-                    return false;
                 if (!pc.GetCustomRole().IsCrewmate() || pc.GetCustomRole().IsTasklessCrewmate())
                     return false;
                 break;
 
             case CustomRoles.Torch:
-                if (pc.Is(CustomRoles.Bewilder)
-                    || pc.Is(CustomRoles.Lighter)
-                    || pc.Is(CustomRoles.Tired)
-                    || pc.Is(CustomRoles.GuardianAngelBHR)
-                    || pc.Is(CustomRoles.KillingMachine))
-                    return false;
                 if (!pc.GetCustomRole().IsCrewmate() && !pc.Is(CustomRoles.Narc))
                     return false;
                 break;
 
             case CustomRoles.Fragile:
-                if (pc.Is(CustomRoles.Lucky)
-                    || pc.Is(CustomRoles.Veteran)
-                    || pc.Is(CustomRoles.Guardian)
-                    || pc.Is(CustomRoles.Medic)
-                    || pc.Is(CustomRoles.Bomber)
-                    || pc.Is(CustomRoles.Jinx)
-                    || pc.Is(CustomRoles.Solsticer)
-                    || pc.Is(CustomRoles.CursedWolf)
-                    || pc.Is(CustomRoles.PunchingBag)
-                    || pc.Is(CustomRoles.SchrodingersCat)
-                    || pc.IsNeutralApocalypse()
-                    || pc.Is(CustomRoles.Spy)
-                    || pc.Is(CustomRoles.Necromancer)
-                    || pc.Is(CustomRoles.Demon)
-                    || pc.Is(CustomRoles.Shaman)
-                    || pc.Is(CustomRoles.Monarch)
-                    || pc.Is(CustomRoles.NiceMini)
-                    || pc.Is(CustomRoles.Opportunist) && Opportunist.OppoImmuneToAttacksWhenTasksDone.GetBool())
+                if (pc.Is(CustomRoles.Opportunist) && Opportunist.OppoImmuneToAttacksWhenTasksDone.GetBool())
                     return false;
-                break;
-
-            case CustomRoles.VoidBallot:
-                if (pc.Is(CustomRoles.Mayor)
-                    || pc.Is(CustomRoles.Vindicator)
-                    || pc.Is(CustomRoles.Stealer)
-                    || pc.Is(CustomRoles.Pickpocket)
-                    || pc.Is(CustomRoles.Dictator)
-                    || pc.Is(CustomRoles.Influenced)
-                    || pc.Is(CustomRoles.Silent)
-                    || pc.Is(CustomRoles.Tiebreaker)
-                    || pc.Is(CustomRoles.Paranoia))
-                    return false;
-                break;
-
-            case CustomRoles.Glow:
-                if (pc.Is(CustomRoles.KillingMachine))
-                    return false;
-                break;
-
-            case CustomRoles.Antidote:
-                if (pc.Is(CustomRoles.Diseased) || pc.Is(CustomRoles.Solsticer))
-                    return false;
-                break;
-
-            case CustomRoles.Diseased:
-                if (pc.Is(CustomRoles.Antidote) || pc.Is(CustomRoles.Solsticer))
-                    return false;
-                break;
-
-            case CustomRoles.Seer:
-                if (pc.Is(CustomRoles.Mortician)
-                    || pc.Is(CustomRoles.EvilTracker)
-                    || pc.Is(CustomRoles.GuardianAngelBHR))
-                    return false;
-                break;
-
-            case CustomRoles.Sleuth:
-                if (pc.Is(CustomRoles.Oblivious)
-                    || pc.Is(CustomRoles.Forensic)
-                    || pc.Is(CustomRoles.Mortician)
-                    || pc.Is(CustomRoles.Cleaner)
-                    || pc.Is(CustomRoles.Medusa)
-                    || pc.Is(CustomRoles.Vulture)
-                    || pc.Is(CustomRoles.Coroner))
-                    return false;
-                break;
-
-            case CustomRoles.Necroview:
-                if (pc.Is(CustomRoles.Doctor)
-                    || pc.Is(CustomRoles.God)
-                    || pc.Is(CustomRoles.Visionary)
-                    || pc.Is(CustomRoles.GuardianAngelBHR)
-                    || pc.Is(CustomRoles.Mimic))
-                    return false;
-                break;
-
-            case CustomRoles.Bewilder:
-                if (pc.Is(CustomRoles.Torch)
-                    //|| pc.Is(CustomRoles.Sunglasses)
-                    || pc.Is(CustomRoles.Randomizer)
-                    || pc.Is(CustomRoles.Lighter)
-                    || pc.Is(CustomRoles.Solsticer)
-                    || pc.Is(CustomRoles.Tired)
-                    || pc.Is(CustomRoles.GuardianAngelBHR)
-                    || pc.Is(CustomRoles.PunchingBag)
-                    || pc.Is(CustomRoles.KillingMachine))
-                    return false;
-                break;
-
-            case CustomRoles.Lucky:
-                if (pc.Is(CustomRoles.Guardian)
-                    || pc.Is(CustomRoles.Unlucky)
-                    || pc.Is(CustomRoles.Solsticer)
-                    || pc.Is(CustomRoles.Fragile)
-                    || pc.Is(CustomRoles.PunchingBag))
+                if (pc.IsNeutralApocalypse())
                     return false;
                 break;
 
             case CustomRoles.Unlucky:
-                if (pc.Is(CustomRoles.Vector)
-                    || pc.Is(CustomRoles.Lucky)
-                    || pc.Is(CustomRoles.Vector)
-                    || pc.Is(CustomRoles.Solsticer)
-                    || pc.Is(CustomRoles.Taskinator)
-                    || pc.Is(CustomRoles.NiceMini)
-                    || pc.Is(CustomRoles.PunchingBag)
-                    || pc.IsTransformedNeutralApocalypse())
+                if (pc.IsTransformedNeutralApocalypse())
                     return false;
                 break;
 
             case CustomRoles.Madmate:
-                if (pc.Is(CustomRoles.Sidekick)
-                    || pc.Is(CustomRoles.SuperStar)
-                    || pc.Is(CustomRoles.Egoist)
-                    || pc.Is(CustomRoles.Rascal)
-                    || pc.Is(CustomRoles.NiceMini))
-                    return false;
                 if (!pc.CanBeMadmate() || pc.IsAnySubRole(sub => sub.IsConverted()))
                     return false;
                 break;
 
-            case CustomRoles.Oblivious:
-                if (pc.Is(CustomRoles.Forensic)
-                    || pc.Is(CustomRoles.Vulture)
-                    || pc.Is(CustomRoles.Sleuth)
-                    || pc.Is(CustomRoles.Cleaner)
-                    || pc.Is(CustomRoles.Amnesiac)
-                    || pc.Is(CustomRoles.Coroner)
-                    || pc.Is(CustomRoles.Medusa)
-                    || pc.Is(CustomRoles.Mortician)
-                    || pc.Is(CustomRoles.Medium)
-                    || pc.Is(CustomRoles.KillingMachine)
-                    || pc.Is(CustomRoles.GuardianAngelBHR)
-                    || pc.Is(CustomRoles.Altruist))
-                    return false;
-                break;
-
-            case CustomRoles.Tiebreaker:
-                if (pc.Is(CustomRoles.Dictator)
-                    || pc.Is(CustomRoles.VoidBallot)
-                    || pc.Is(CustomRoles.Influenced)
-                    || pc.Is(CustomRoles.GuardianAngelBHR)) return false;
-                break;
-
             case CustomRoles.Rebirth:
-                if (pc.Is(CustomRoles.Doppelganger)
-                    || pc.Is(CustomRoles.Jester)
-                    || pc.Is(CustomRoles.Zombie)
-                    || pc.Is(CustomRoles.Solsticer) || pc.IsNeutralApocalypse()) return false;
+                if (pc.IsNeutralApocalypse()) return false;
                 break;
 
             case CustomRoles.Youtuber:
-                if (pc.Is(CustomRoles.Madmate)
-                    || pc.Is(CustomRoles.NiceMini)
-                    || pc.Is(CustomRoles.Randomizer)
-                    || pc.Is(CustomRoles.Sheriff)
-                    || pc.Is(CustomRoles.Hurried)
-                    || pc.Is(CustomRoles.Solsticer)
-                    || pc.Is(CustomRoles.GuardianAngelBHR))
-                    return false;
                 if (!pc.GetCustomRole().IsCrewmate())
                     return false;
                 break;
 
             case CustomRoles.Egoist:
-                if (pc.Is(CustomRoles.Sidekick)
-                    || pc.Is(CustomRoles.Madmate)
-                    || pc.Is(CustomRoles.Hurried)
-                    || pc.Is(CustomRoles.Gangster)
-                    || pc.Is(CustomRoles.Admirer)
-                    || pc.Is(CustomRoles.NiceMini)
-                    || pc.Is(CustomRoles.GuardianAngelBHR)
-                    || pc.Is(CustomRoles.Godfather)
-                    || pc.Is(CustomRoles.Narc))
-                    return false;
                 if (pc.GetCustomRole().IsNeutral() || pc.GetCustomRole().IsMadmate() || pc.IsAnySubRole(sub => sub.IsConverted()) || pc.GetCustomRole().IsCoven())
                     return false;
                 if ((pc.GetCustomRole().IsImpostor() && !Egoist.ImpCanBeEgoist.GetBool()) || (pc.GetCustomRole().IsCrewmate() && !Egoist.CrewCanBeEgoist.GetBool()))
@@ -1013,110 +807,36 @@ public static class CustomRolesHelper
                 break;
 
             case CustomRoles.Mimic:
-                if (pc.Is(CustomRoles.Nemesis)
-                    || pc.Is(CustomRoles.Narc)
-                    || pc.Is(CustomRoles.Necroview))
-                    return false;
                 if (!pc.GetCustomRole().IsImpostor())
                     return false;
                 break;
 
             case CustomRoles.Rascal:
-                if (pc.Is(CustomRoles.SuperStar)
-                    || pc.Is(CustomRoles.NiceMini)
-                    || pc.Is(CustomRoles.Madmate)
-                    || pc.Is(CustomRoles.ChiefOfPolice))
-                    return false;
                 if (!pc.GetCustomRole().IsCrewmate())
                     return false;
                 break;
 
             case CustomRoles.Stealer:
-                if (pc.Is(CustomRoles.Vindicator)
-                    || pc.Is(CustomRoles.Bomber)
-                    || pc.Is(CustomRoles.VoidBallot)
-                    || pc.Is(CustomRoles.Swift))
-                    return false;
                 if (!pc.GetCustomRole().IsImpostor())
                     return false;
                 break;
             case CustomRoles.Tricky:
-                if (pc.Is(CustomRoles.Mastermind)
-                    || pc.Is(CustomRoles.Vampire)
-                    || pc.Is(CustomRoles.Puppeteer)
-                    || pc.Is(CustomRoles.Scavenger)
-                    || pc.Is(CustomRoles.Lightning)
-                    || pc.Is(CustomRoles.Swift)
-                    || pc.Is(CustomRoles.Swooper)
-                    || pc.Is(CustomRoles.DoubleAgent))
-                    return false;
                 if (!pc.GetCustomRole().IsImpostor())
                     return false;
                 break;
             case CustomRoles.Mare:
-                if (pc.Is(CustomRoles.Underdog)
-                    || pc.Is(CustomRoles.Berserker)
-                    || pc.Is(CustomRoles.Inhibitor)
-                    || pc.Is(CustomRoles.Saboteur)
-                    || pc.Is(CustomRoles.Swift)
-                    || pc.Is(CustomRoles.Nemesis)
-                    || pc.Is(CustomRoles.Sniper)
-                    || pc.Is(CustomRoles.Fireworker)
-                    || pc.Is(CustomRoles.Ludopath)
-                    || pc.Is(CustomRoles.Swooper)
-                    || pc.Is(CustomRoles.Vampire)
-                    || pc.Is(CustomRoles.Arrogance)
-                    || pc.Is(CustomRoles.LastImpostor)
-                    || pc.Is(CustomRoles.Bomber)
-                    || pc.Is(CustomRoles.Trapster)
-                    || pc.Is(CustomRoles.Onbound)
-                    || pc.Is(CustomRoles.Rebound)
-                    || pc.Is(CustomRoles.Tired)
-                    || pc.Is(CustomRoles.Flash)
-                    || pc.Is(CustomRoles.Sloth)
-                    || pc.Is(CustomRoles.KillingMachine)
-                    || pc.Is(CustomRoles.Narc))
-                    return false;
                 if (!pc.GetCustomRole().IsImpostor())
                     return false;
                 break;
 
             case CustomRoles.Swift:
-                if (pc.Is(CustomRoles.Bomber)
-                    || pc.Is(CustomRoles.Trapster)
-                    || pc.Is(CustomRoles.Kamikaze)
-                    || pc.Is(CustomRoles.Swooper)
-                    || pc.Is(CustomRoles.Vampire)
-                    || pc.Is(CustomRoles.Scavenger)
-                    || pc.Is(CustomRoles.Puppeteer)
-                    || pc.Is(CustomRoles.Mastermind)
-                    || pc.Is(CustomRoles.Warlock)
-                    || pc.Is(CustomRoles.Witch)
-                    || pc.Is(CustomRoles.Penguin)
-                    || pc.Is(CustomRoles.Nemesis)
-                    || pc.Is(CustomRoles.Mare)
-                    || pc.Is(CustomRoles.Clumsy)
-                    || pc.Is(CustomRoles.Wildling)
-                    || pc.Is(CustomRoles.Consigliere)
-                    || pc.Is(CustomRoles.Butcher)
-                    || pc.Is(CustomRoles.KillingMachine)
-                    || pc.Is(CustomRoles.Gangster)
-                    || pc.Is(CustomRoles.BountyHunter)
-                    || pc.Is(CustomRoles.Lightning)
-                    || pc.Is(CustomRoles.Hangman)
-                    || pc.Is(CustomRoles.Stealer)
-                    || pc.Is(CustomRoles.Tricky)
-                    || pc.Is(CustomRoles.DoubleAgent)
-                    || pc.Is(CustomRoles.YinYanger))
-                    return false;
                 if (!pc.GetCustomRole().IsImpostor())
                     return false;
                 break;
 
             case CustomRoles.Nimble:
                 if (Knight.CheckCanUseVent(pc)
-                    || Vigilante.CheckCanUseVent(pc)
-                    || pc.Is(CustomRoles.CopyCat))
+                    || Vigilante.CheckCanUseVent(pc))
                     return false;
                 if (!pc.GetCustomRole().IsTasklessCrewmate())
                     return false;
@@ -1124,54 +844,18 @@ public static class CustomRolesHelper
 
             case CustomRoles.Circumvent:
                 if (pc.GetCustomRole() is CustomRoles.Vampire && !Vampire.CheckCanUseVent()
-                    || pc.Is(CustomRoles.Witch) && Witch.ModeSwitchActionOpt.GetValue() == 1
-                    || pc.Is(CustomRoles.Swooper)
-                    || pc.Is(CustomRoles.Wildling)
-                    || pc.Is(CustomRoles.KillingMachine)
-                    || pc.Is(CustomRoles.Lurker)
-                    || pc.Is(CustomRoles.Miner)
-                    || pc.Is(CustomRoles.Prohibited)
-                    || pc.Is(CustomRoles.DoubleAgent))
+                    || pc.Is(CustomRoles.Witch) && Witch.ModeSwitchActionOpt.GetValue() == 1)
                     return false;
                 if (!pc.Is(Custom_Team.Impostor))
                     return false;
                 break;
 
             case CustomRoles.Clumsy:
-                if (pc.Is(CustomRoles.Swift)
-                    || pc.Is(CustomRoles.Bomber)
-                    || pc.Is(CustomRoles.KillingMachine))
-                    return false;
                 if (!pc.GetCustomRole().IsImpostor())
                     return false;
                 break;
 
-            case CustomRoles.Burst:
-                if (pc.Is(CustomRoles.Avanger)
-                    || pc.Is(CustomRoles.Trapper)
-                    || pc.Is(CustomRoles.Randomizer)
-                    || pc.Is(CustomRoles.Solsticer)
-                    || pc.Is(CustomRoles.Bait)
-                    || pc.Is(CustomRoles.Ghoul)
-                    || pc.Is(CustomRoles.PunchingBag))
-                    return false;
-                break;
-
-            case CustomRoles.Avanger:
-                if (pc.Is(CustomRoles.Burst)
-                    || pc.Is(CustomRoles.Randomizer)
-                    || pc.Is(CustomRoles.Solsticer)
-                    || pc.Is(CustomRoles.NiceMini)
-                    || pc.Is(CustomRoles.PunchingBag))
-                    return false;
-                break;
-
             case CustomRoles.Paranoia:
-                if (pc.Is(CustomRoles.Dictator)
-                    || pc.Is(CustomRoles.Madmate)
-                    || pc.Is(CustomRoles.VoidBallot)
-                    || pc.Is(CustomRoles.GuardianAngelBHR))
-                    return false;
                 if (!pc.GetCustomRole().IsImpostor() && !pc.GetCustomRole().IsCrewmate() && !pc.GetCustomRole().IsCoven())
                     return false;
                 if ((pc.GetCustomRole().IsImpostor() && !Paranoia.CanBeImp.GetBool()) || (pc.GetCustomRole().IsCrewmate() && !Paranoia.CanBeCrew.GetBool()) || (pc.GetCustomRole().IsCoven() && !Paranoia.CanBeCov.GetBool()))
@@ -1181,14 +865,7 @@ public static class CustomRolesHelper
                 break;
 
             case CustomRoles.Loyal:
-                if (pc.Is(CustomRoles.Madmate)
-                    || pc.Is(CustomRoles.Oiiai)
-                    || pc.Is(CustomRoles.GuardianAngelBHR)
-                    || pc.Is(CustomRoles.Influenced)
-                    || pc.Is(CustomRoles.Solsticer)
-                    || pc.Is(CustomRoles.NiceMini)
-                    || pc.Is(CustomRoles.EvilMini)
-                    || (pc.Is(CustomRoles.CopyCat) && CopyCat.CanCopyTeamChangingAddon()))
+                if (pc.Is(CustomRoles.CopyCat) && CopyCat.CanCopyTeamChangingAddon())
                     return false;
                 if (!pc.GetCustomRole().IsImpostor() && !pc.GetCustomRole().IsCrewmate() && !pc.GetCustomRole().IsCoven())
                     return false;
@@ -1196,174 +873,23 @@ public static class CustomRolesHelper
                     return false;
                 break;
 
-            case CustomRoles.Gravestone:
-                if (pc.Is(CustomRoles.SuperStar)
-                    || pc.Is(CustomRoles.Innocent)
-                    || pc.Is(CustomRoles.Solsticer)
-                    || pc.Is(CustomRoles.NiceMini)
-                    || pc.Is(CustomRoles.Marshall))
-                    return false;
-                break;
-
-            case CustomRoles.Unreportable:
-                if (pc.Is(CustomRoles.Solsticer)
-                    || pc.Is(CustomRoles.Bait))
-                    return false;
-                break;
-
             case CustomRoles.Prohibited:
                 if (Prohibited.GetCountBlokedVents() <= 0 || !pc.CanUseVents())
                     return false;
-                if (pc.Is(CustomRoles.Ventguard)
-                    || pc.Is(CustomRoles.Circumvent)
-                    || pc.Is(CustomRoles.Jester) && Jester.CantMoveInVents.GetBool()
-                    )
-                    return false;
-                break;
-
-            case CustomRoles.Flash:
-                if (pc.Is(CustomRoles.Swooper)
-                    || pc.Is(CustomRoles.Solsticer)
-                    || pc.Is(CustomRoles.Tired)
-                    || pc.Is(CustomRoles.Statue)
-                    || pc.Is(CustomRoles.Seeker)
-                    || pc.Is(CustomRoles.Doppelganger)
-                    || pc.Is(CustomRoles.DollMaster)
-                    || pc.Is(CustomRoles.Sloth)
-                    || pc.Is(CustomRoles.Zombie)
-                    || pc.Is(CustomRoles.Wraith)
-                    || pc.Is(CustomRoles.Spurt)
-                    || pc.Is(CustomRoles.Chameleon)
-                    || pc.Is(CustomRoles.Alchemist)
-                    || pc.Is(CustomRoles.Mare)
-                    || pc.Is(CustomRoles.ShapeMaster)
-                    || pc.Is(CustomRoles.ShapeshifterBHR)
-                    || pc.Is(CustomRoles.Morphling))
-                    return false;
-                break;
-
-            case CustomRoles.Fool:
-                if (pc.Is(CustomRoles.Mechanic)
-                    || pc.Is(CustomRoles.GuardianAngelBHR)
-                    || pc.Is(CustomRoles.Alchemist)
-                    || pc.Is(CustomRoles.Troller))
-                    return false;
-                break;
-
-            case CustomRoles.Influenced:
-                if (pc.Is(CustomRoles.Dictator)
-                    || pc.Is(CustomRoles.Loyal)
-                    || pc.Is(CustomRoles.VoidBallot)
-                    || pc.Is(CustomRoles.Tiebreaker)
-                    || pc.Is(CustomRoles.Collector)
-                    || pc.Is(CustomRoles.Keeper))
-                    return false;
-                break;
-
-            case CustomRoles.Oiiai:
-                if (pc.Is(CustomRoles.Loyal)
-                    || pc.Is(CustomRoles.Solsticer)
-                    || pc.Is(CustomRoles.Innocent)
-                    || pc.Is(CustomRoles.PunchingBag))
+                if (pc.Is(CustomRoles.Jester) && Jester.CantMoveInVents.GetBool())
                     return false;
                 break;
 
             case CustomRoles.Hurried:
-                if (pc.Is(CustomRoles.Youtuber)
-                    || pc.Is(CustomRoles.Egoist)
-                    || pc.Is(CustomRoles.Cleanser)
-                    || pc.Is(CustomRoles.Solsticer))
-                    return false;
                 if (pc.Is(CustomRoles.Madmate) && !Hurried.CanBeOnMadMate.GetBool()) return false;
                 if (!pc.GetCustomRole().IsCrewmate() && !pc.Is(CustomRoles.Madmate)) return false;
                 if (pc.GetCustomRole().IsTasklessCrewmate()) return false;
                 if (pc.GetCustomRole().IsTaskBasedCrewmate() && !Hurried.CanBeOnTaskBasedCrew.GetBool()) return false;
                 break;
 
-            case CustomRoles.Silent:
-                if (pc.Is(CustomRoles.Dictator) || pc.Is(CustomRoles.VoidBallot)) return false;
-                break;
-
-            case CustomRoles.Rainbow:
-                if (pc.Is(CustomRoles.Doppelganger)
-                    || pc.Is(CustomRoles.DollMaster)
-                    || pc.Is(CustomRoles.Chameleon)
-                    || pc.Is(CustomRoles.Swooper)
-                    || pc.Is(CustomRoles.Alchemist)
-                    || pc.Is(CustomRoles.Wraith))
-                    return false;
-                break;
-
-            case CustomRoles.Tired:
-                if (pc.Is(CustomRoles.Overseer)
-                  || pc.Is(CustomRoles.Alchemist)
-                  || pc.Is(CustomRoles.Torch)
-                  || pc.Is(CustomRoles.Bewilder)
-                  || pc.Is(CustomRoles.Lighter)
-                  || pc.Is(CustomRoles.Flash)
-                  || pc.Is(CustomRoles.Mare)
-                  || pc.Is(CustomRoles.Sloth)
-                  || pc.Is(CustomRoles.Troller))
-                    return false;
-                break;
-
-            case CustomRoles.Statue:
-                if (pc.Is(CustomRoles.Alchemist)
-                    || pc.Is(CustomRoles.Flash)
-                    || pc.Is(CustomRoles.Tired)
-                    || pc.Is(CustomRoles.Sloth))
-                    return false;
-                break;
-
-            case CustomRoles.Susceptible:
-                if (pc.Is(CustomRoles.Jester))
-                    return false;
-                break;
-
-            case CustomRoles.Sloth:
-                if (pc.Is(CustomRoles.Swooper)
-                    || pc.Is(CustomRoles.Solsticer)
-                    || pc.Is(CustomRoles.Tired)
-                    || pc.Is(CustomRoles.Statue)
-                    || pc.Is(CustomRoles.Seeker)
-                    || pc.Is(CustomRoles.Doppelganger)
-                    || pc.Is(CustomRoles.DollMaster)
-                    || pc.Is(CustomRoles.Flash)
-                    || pc.Is(CustomRoles.Zombie)
-                    || pc.Is(CustomRoles.Wraith)
-                    || pc.Is(CustomRoles.Spurt)
-                    || pc.Is(CustomRoles.Chameleon)
-                    || pc.Is(CustomRoles.Alchemist)
-                    || pc.Is(CustomRoles.Mare))
-                    return false;
-                break;
             case CustomRoles.Evader:
                 if (pc.IsNeutralApocalypse())
                     return false;
-                break;
-
-            case CustomRoles.Lovers:
-                if (pc.Is(CustomRoles.Dictator)
-                    || pc.Is(CustomRoles.God)
-                    || pc.Is(CustomRoles.Hater)
-                    || pc.Is(CustomRoles.Sunnyboy)
-                    || pc.Is(CustomRoles.Bomber)
-                    || pc.Is(CustomRoles.Provocateur)
-                    || pc.Is(CustomRoles.RuthlessRomantic)
-                    || pc.Is(CustomRoles.Romantic)
-                    || pc.Is(CustomRoles.VengefulRomantic)
-                    || pc.Is(CustomRoles.Workaholic)
-                    || pc.Is(CustomRoles.Solsticer)
-                    || pc.Is(CustomRoles.Mini)
-                    || pc.Is(CustomRoles.NiceMini)
-                    || pc.Is(CustomRoles.EvilMini)
-                    || pc.Is(CustomRoles.Cupid)
-                )
-                    return false;
-                break;
-
-            case CustomRoles.Rat:
-                if (pc.Is(CustomRoles.God)) return false;
                 break;
         }
 
@@ -1671,11 +1197,7 @@ public static class CustomRolesHelper
 
         if (slot.Roles.Contains(role)) return true;
 
-        foreach (var bucket in slot.Buckets)
-        {
-            if (role.IsInRoleBucket(bucket)) return true;
-        }
-        return false;
+        return slot.Buckets.Any(bucket => role.IsInRoleBucket(bucket));
     }
 
     /// <summary>
