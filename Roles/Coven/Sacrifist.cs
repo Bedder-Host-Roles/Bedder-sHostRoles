@@ -19,19 +19,19 @@ internal class Sacrifist : CovenManager
     public override Custom_RoleType ThisRoleType => Custom_RoleType.CovenUtility;
     //==================================================================\\
 
-    private static OptionItem DebuffCooldown;
-    private static OptionItem DeathsAfterVote;
-    private static OptionItem NecroReducedCooldown;
-    private static OptionItem Vision;
-    private static OptionItem VisionDuration;
-    private static OptionItem Speed;
-    private static OptionItem SpeedDuration;
-    private static OptionItem IncreasedCooldown;
+    private static OptionItem DebuffCooldown {get; set;}
+    private static OptionItem DeathsAfterVote {get; set;}
+    private static OptionItem NecroReducedCooldown {get; set;}
+    private static OptionItem Vision {get; set;}
+    private static OptionItem VisionDuration {get; set;}
+    private static OptionItem Speed {get; set;}
+    private static OptionItem SpeedDuration {get; set;}
+    private static OptionItem IncreasedCooldown {get; set;}
 
-    private static byte DebuffID = 10;
-    private static float debuffTimer;
-    private static float maxDebuffTimer;
-    private static byte randPlayer;
+    private static byte DebuffID {get; set;} = 10;
+    private static float debuffTimer {get; set;}
+    private static float maxDebuffTimer {get; set;}
+    private static byte randPlayer {get; set;}
     private static readonly Dictionary<byte, float> originalSpeed = [];
     private static readonly Dictionary<byte, NetworkedPlayerInfo.PlayerOutfit> OriginalPlayerSkins = [];
     private static readonly Dictionary<byte, List<byte>> VisionChange = [];
@@ -80,7 +80,7 @@ internal class Sacrifist : CovenManager
         writer.Write(DebuffID);
         LegacyRpcSenders.SendSyncRoleSkill(PlayerControl.LocalPlayer.NetId, pc.NetId, writer);
     }
-    public override void ReceiveRPC(MessageReader reader, PlayerControl NaN)
+    public override void ReceiveRPC(MessageReader reader, PlayerControl pc)
     {
         DebuffID = reader.ReadByte();
     }
@@ -98,7 +98,7 @@ internal class Sacrifist : CovenManager
         killer.Notify(GetString("CovenDontKillOtherCoven"));
         return false;
     }
-    public override void UnShapeShiftButton(PlayerControl pc)
+    public override void UnShapeShiftButton(PlayerControl shapeshifter)
     {
         var rand = IRandom.Instance;
         DebuffID = (byte)rand.Next(0, 9);
@@ -107,20 +107,20 @@ internal class Sacrifist : CovenManager
             randPlayer = Main.EnumerateAlivePlayerControls().Where(x => !x.Is(Custom_Team.Coven) && !x.Is(CustomRoles.Enchanted)).ToList().RandomElement().PlayerId;
         }
         var randPlayerPC = GetPlayerById(randPlayer);
-        var sacrifist = pc.PlayerId;
+        var sacrifist = shapeshifter.PlayerId;
         if (debuffTimer >= maxDebuffTimer)
         {
-            Logger.Info($"{pc.GetRealName()} Started Sacrifice", "Sacrifist");
-            if (HasNecronomicon(pc))
+            Logger.Info($"{shapeshifter.GetRealName()} Started Sacrifice", "Sacrifist");
+            if (HasNecronomicon(shapeshifter))
             {
-                pc.RpcMurderPlayer(pc);
-                pc.SetRealKiller(pc);
-                pc.SetDeathReason(PlayerState.DeathReason.Suicide);
-                Logger.Info($"{pc.GetRealName()} Ultimate Sacrifice", "Sacrifist");
+                shapeshifter.RpcMurderPlayer(shapeshifter);
+                shapeshifter.SetRealKiller(shapeshifter);
+                shapeshifter.SetDeathReason(PlayerState.DeathReason.Suicide);
+                Logger.Info($"{shapeshifter.GetRealName()} Ultimate Sacrifice", "Sacrifist");
                 var covList = Main.EnumerateAlivePlayerControls().Where(x => x.Is(Custom_Team.Coven) || x.Is(CustomRoles.Enchanted));
-                foreach (var cov in covList)
+                foreach (var covId in covList.Select(x => x.PlayerId))
                 {
-                    Main.AllPlayerKillCooldown[cov.PlayerId] -= Main.AllPlayerKillCooldown[cov.PlayerId] * (NecroReducedCooldown.GetFloat() / 100);
+                    Main.AllPlayerKillCooldown[covId] -= Main.AllPlayerKillCooldown[covId] * (NecroReducedCooldown.GetFloat() / 100);
                 }
                 return;
             }
@@ -137,17 +137,17 @@ internal class Sacrifist : CovenManager
                     originalSpeed.Remove(sacrifist);
                     originalSpeed.Add(sacrifist, Main.AllPlayerSpeed[sacrifist]);
                     Main.AllPlayerSpeed[sacrifist] = Speed.GetFloat();
-                    pc.MarkDirtySettings();
-                    Logger.Info($"{pc.GetRealName()} Changed Speed for {randPlayerPC.GetRealName()} and self", "Sacrifist");
-                    pc.Notify(GetString("SacrifistSpeedDebuff"), SpeedDuration.GetFloat());
+                    shapeshifter.MarkDirtySettings();
+                    Logger.Info($"{shapeshifter.GetRealName()} Changed Speed for {randPlayerPC.GetRealName()} and self", "Sacrifist");
+                    shapeshifter.Notify(GetString("SacrifistSpeedDebuff"), SpeedDuration.GetFloat());
                     _ = new LateTask(() =>
                     {
-                        pc.Notify(GetString("SacrifistSpeedRevert"));
+                        shapeshifter.Notify(GetString("SacrifistSpeedRevert"));
                         Main.AllPlayerSpeed[randPlayer] = originalSpeed[randPlayer];
                         GetPlayerById(randPlayer).SyncSettings();
                         originalSpeed.Remove(randPlayer);
                         Main.AllPlayerSpeed[sacrifist] = originalSpeed[sacrifist];
-                        pc.SyncSettings();
+                        shapeshifter.SyncSettings();
                         originalSpeed.Remove(sacrifist);
                     }, SpeedDuration.GetFloat(), "Sacrifist Revert Speed");
                     break;
@@ -155,13 +155,13 @@ internal class Sacrifist : CovenManager
                 case 1:
                     VisionChange[sacrifist].Add(sacrifist);
                     VisionChange[sacrifist].Add(randPlayer);
-                    pc.Notify(GetString("SacrifistVisionDebuff"), VisionDuration.GetFloat());
+                    shapeshifter.Notify(GetString("SacrifistVisionDebuff"), VisionDuration.GetFloat());
                     _ = new LateTask(() =>
                     {
                         VisionChange[sacrifist].Remove(sacrifist);
                         VisionChange[sacrifist].Remove(randPlayer);
                         DebuffID = 10;
-                        pc.Notify(GetString("SacrifistVisionRevert"), 5f);
+                        shapeshifter.Notify(GetString("SacrifistVisionRevert"), 5f);
                     }, VisionDuration.GetFloat(), "Sacrifist Revert Vision");
                     break;
                 // Change Cooldown
@@ -169,30 +169,30 @@ internal class Sacrifist : CovenManager
                     Main.AllPlayerKillCooldown[randPlayer] += Main.AllPlayerKillCooldown[randPlayer] * (IncreasedCooldown.GetFloat() / 100);
                     Main.AllPlayerKillCooldown[sacrifist] += Main.AllPlayerKillCooldown[sacrifist] * (IncreasedCooldown.GetFloat() / 100);
                     maxDebuffTimer += maxDebuffTimer * (IncreasedCooldown.GetFloat() / 100);
-                    Logger.Info($"{pc.GetRealName()} Changed Cooldown for {randPlayerPC.GetRealName()} and self", "Sacrifist");
-                    pc.Notify(GetString("SacrifistCooldownDebuff"), 5f);
+                    Logger.Info($"{shapeshifter.GetRealName()} Changed Cooldown for {randPlayerPC.GetRealName()} and self", "Sacrifist");
+                    shapeshifter.Notify(GetString("SacrifistCooldownDebuff"), 5f);
                     break;
                 // Cant Fix Sabotage (not coding allat, just give them Fool)
                 case 3:
-                    pc.RpcSetCustomRole(CustomRoles.Fool);
+                    shapeshifter.RpcSetCustomRole(CustomRoles.Fool);
                     randPlayerPC.RpcSetCustomRole(CustomRoles.Fool);
-                    Logger.Info($"{pc.GetRealName()} Gave Fool to {randPlayerPC.GetRealName()} and self", "Sacrifist");
-                    pc.Notify(GetString("SacrifistFoolDebuff"), 5f);
+                    Logger.Info($"{shapeshifter.GetRealName()} Gave Fool to {randPlayerPC.GetRealName()} and self", "Sacrifist");
+                    shapeshifter.Notify(GetString("SacrifistFoolDebuff"), 5f);
                     break;
                 // Make one of them call a meeting
                 case 4:
-                    pc.Notify(GetString("SacrifistMeetingDebuff"), 15f);
+                    shapeshifter.Notify(GetString("SacrifistMeetingDebuff"), 15f);
                     _ = new LateTask(() =>
                     {
                         switch (rand.Next(0, 2))
                         {
                             case 0:
                                 randPlayerPC.NoCheckStartMeeting(null);
-                                Logger.Info($"{pc.GetRealName()} Made Self Call meeting", "Sacrifist");
+                                Logger.Info($"{shapeshifter.GetRealName()} Made Self Call meeting", "Sacrifist");
                                 break;
                             case 1:
                                 GetPlayerById(sacrifist).NoCheckStartMeeting(null);
-                                Logger.Info($"{pc.GetRealName()} Made {randPlayerPC.GetRealName()} call meeting", "Sacrifist");
+                                Logger.Info($"{shapeshifter.GetRealName()} Made {randPlayerPC.GetRealName()} call meeting", "Sacrifist");
                                 break;
                         }
                     }, 2f, "Sacrifist Call Meeting");
@@ -201,54 +201,54 @@ internal class Sacrifist : CovenManager
                 case 5:
                     ReportDeadBodyPatch.CanReport[randPlayer] = false;
                     ReportDeadBodyPatch.CanReport[sacrifist] = false;
-                    Logger.Info($"{pc.GetRealName()} Made {randPlayerPC.GetRealName()} and self unable to report", "Sacrifist");
-                    pc.Notify(GetString("SacrifistReportDebuff"), 5f);
+                    Logger.Info($"{shapeshifter.GetRealName()} Made {randPlayerPC.GetRealName()} and self unable to report", "Sacrifist");
+                    shapeshifter.Notify(GetString("SacrifistReportDebuff"), 5f);
                     break;
                 // Reset Tasks
                 case 6:
                     randPlayerPC.RpcResetTasks();
-                    pc.RpcResetTasks();
-                    pc.Notify(GetString("SacrifistTasksDebuff"), 5f);
-                    Logger.Info($"{pc.GetRealName()} Made {randPlayerPC.GetRealName()} and self reset tasks", "Sacrifist");
+                    shapeshifter.RpcResetTasks();
+                    shapeshifter.Notify(GetString("SacrifistTasksDebuff"), 5f);
+                    Logger.Info($"{shapeshifter.GetRealName()} Made {randPlayerPC.GetRealName()} and self reset tasks", "Sacrifist");
                     break;
                 // Swap Skins
                 case 7:
                     var temp = new NetworkedPlayerInfo.PlayerOutfit()
-                    .Set(pc.GetRealName(), pc.CurrentOutfit.ColorId, pc.CurrentOutfit.HatId, pc.CurrentOutfit.SkinId, pc.CurrentOutfit.VisorId, pc.CurrentOutfit.PetId, pc.CurrentOutfit.NamePlateId);
-                    OriginalPlayerSkins.Add(pc.PlayerId, Camouflage.PlayerSkins[pc.PlayerId]);
-                    Camouflage.PlayerSkins[pc.PlayerId] = temp;
-                    pc.SetNewOutfit(randPlayerPC.CurrentOutfit, setName: true, setNamePlate: true);
+                    .Set(shapeshifter.GetRealName(), shapeshifter.CurrentOutfit.ColorId, shapeshifter.CurrentOutfit.HatId, shapeshifter.CurrentOutfit.SkinId, shapeshifter.CurrentOutfit.VisorId, shapeshifter.CurrentOutfit.PetId, shapeshifter.CurrentOutfit.NamePlateId);
+                    OriginalPlayerSkins.Add(shapeshifter.PlayerId, Camouflage.PlayerSkins[shapeshifter.PlayerId]);
+                    Camouflage.PlayerSkins[shapeshifter.PlayerId] = temp;
+                    shapeshifter.SetNewOutfit(randPlayerPC.CurrentOutfit, setName: true, setNamePlate: true);
 
                     OriginalPlayerSkins.Add(randPlayer, Camouflage.PlayerSkins[randPlayer]);
                     Camouflage.PlayerSkins[randPlayer] = randPlayerPC.CurrentOutfit;
                     randPlayerPC.SetNewOutfit(temp, setName: true, setNamePlate: true);
-                    pc.Notify(GetString("SacrifistSwapSkinsDebuff"), 5f);
-                    Logger.Info($"{pc.GetRealName()} swapped outfit with {randPlayerPC.GetRealName()}", "Sacrifist");
+                    shapeshifter.Notify(GetString("SacrifistSwapSkinsDebuff"), 5f);
+                    Logger.Info($"{shapeshifter.GetRealName()} swapped outfit with {randPlayerPC.GetRealName()}", "Sacrifist");
                     break;
                 // Swap Sacrifist and Target
                 case 8:
                     _ = new LateTask(() =>
                     {
                         var randPlayerPC = GetPlayerById(randPlayer);
-                        if (pc.CanBeTeleported() && randPlayerPC.CanBeTeleported())
+                        if (shapeshifter.CanBeTeleported() && randPlayerPC.CanBeTeleported())
                         {
                             var originPs = randPlayerPC.GetCustomPosition();
-                            randPlayerPC.RpcTeleport(pc.GetCustomPosition());
-                            pc.RpcTeleport(originPs);
+                            randPlayerPC.RpcTeleport(shapeshifter.GetCustomPosition());
+                            shapeshifter.RpcTeleport(originPs);
 
-                            pc.RPCPlayCustomSound("Teleport");
+                            shapeshifter.RPCPlayCustomSound("Teleport");
                             randPlayerPC.RPCPlayCustomSound("Teleport");
                         }
                         else
                         {
-                            pc.Notify(ColorString(GetRoleColor(CustomRoles.Sacrifist), GetString("ErrorTeleport")));
+                            shapeshifter.Notify(ColorString(GetRoleColor(CustomRoles.Sacrifist), GetString("ErrorTeleport")));
                         }
                     }, 0.01f, "Sacrifist Swap");
-                    Logger.Info($"{pc.GetRealName()} Will Swap with {randPlayerPC.GetRealName()} 5s after exiting vent", "Sacrifist");
-                    pc.Notify(GetString("SacrifistSwapDebuff"), 15f);
+                    Logger.Info($"{shapeshifter.GetRealName()} Will Swap with {randPlayerPC.GetRealName()} 5s after exiting vent", "Sacrifist");
+                    shapeshifter.Notify(GetString("SacrifistSwapDebuff"), 15f);
                     break;
             }
-            SendRPC(pc);
+            SendRPC(shapeshifter);
             debuffTimer = 0;
         }
     }

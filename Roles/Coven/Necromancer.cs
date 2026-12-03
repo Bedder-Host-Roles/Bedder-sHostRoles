@@ -18,24 +18,22 @@ internal class Necromancer : CovenManager
     public override Custom_RoleType ThisRoleType => Custom_RoleType.CovenUtility;
     //==================================================================\\
 
-    private static OptionItem KillCooldown;
-    //private static OptionItem CanVent;
-    //private static OptionItem HasImpostorVision;
-    private static OptionItem RevengeTime;
-    private static OptionItem AbilityDuration;
-    private static OptionItem AbilityCooldown;
-    public static OptionItem PreventKillerButtoning;
+    private static OptionItem KillCooldown {get; set;}
+    private static OptionItem RevengeTime {get; set;}
+    private static OptionItem AbilityDuration {get; set;}
+    private static OptionItem AbilityCooldown {get; set;}
+    public static OptionItem PreventKillerButtoning {get; private set;}
 
-    public static PlayerControl Killer = null;
-    private static bool IsRevenge = false;
-    private static int Timer = 0;
-    private static bool Success = false;
-    private static float tempKillTimer = 0;
+    public static PlayerControl Killer {get; private set;} = null;
+    private static bool IsRevenge {get; set;} = false;
+    private static int Timer {get; set;} = 0;
+    private static bool Success {get; set;} = false;
+    private static float tempKillTimer {get; set;} = 0;
 
     private static readonly Dictionary<byte, List<CustomRoles>> UsedRoles = [];
     private static readonly Dictionary<byte, List<CustomRoles>> OldAddons = [];
-    private static float AbilityTimer;
-    private static bool canUseAbility;
+    private static float AbilityTimer {get; set;}
+    private static bool canUseAbility {get; set;}
 
     public override void SetupCustomOption()
     {
@@ -77,7 +75,7 @@ internal class Necromancer : CovenManager
     public override bool OnCheckMurderAsTarget(PlayerControl killer, PlayerControl target)
     {
         if (IsRevenge) return true;
-        if (killer.GetCustomRole().IsCovenTeam() && !(Main.PlayerStates[killer.PlayerId].IsRandomizer || Main.PlayerStates[target.PlayerId].IsRandomizer))
+        if (killer.GetCustomRole().IsCovenTeam() && !(Main.PlayerStates[killer.PlayerId].IsRandomizer || Main.PlayerStates[target.PlayerId].IsRandomizer)) return true;
         if (!HasNecronomicon(target)) return true;
         if ((killer.Is(CustomRoles.Retributionist) || killer.Is(CustomRoles.Nemesis)) && !killer.IsAlive()) return true;
 
@@ -121,17 +119,17 @@ internal class Necromancer : CovenManager
     {
         return string.Format(GetString(GeneralOption.AbilityCooldown.ToString()) + ": {0:F0}s / {1:F0}s", AbilityTimer, AbilityCooldown.GetFloat());
     }
-    public override void UnShapeShiftButton(PlayerControl nm)
+    public override void UnShapeShiftButton(PlayerControl shapeshifter)
     {
-        if (nm == null) return;
+        if (shapeshifter == null) return;
         if (!canUseAbility)
         {
-            nm.Notify(GetString("NecromancerCooldownNotDone"));
+            shapeshifter.Notify(GetString("NecromancerCooldownNotDone"));
             return;
         }
         if (IsRevenge)
         {
-            nm.Notify(GetString("NecromancerRevengeInProgress"));
+            shapeshifter.Notify(GetString("NecromancerRevengeInProgress"));
             return;
         }
         var deadPlayers = Main.EnumeratePlayerControls().Where(x => !x.IsAlive());
@@ -139,41 +137,38 @@ internal class Necromancer : CovenManager
         foreach (var deadPlayer in deadPlayers)
         {
             if (BlackList(deadPlayer.GetCustomRole())) continue;
-            if (UsedRoles[nm.PlayerId].Contains(deadPlayer.GetCustomRole())) continue;
+            if (UsedRoles[shapeshifter.PlayerId].Contains(deadPlayer.GetCustomRole())) continue;
             deadRoles.Add(deadPlayer.GetCustomRole());
         }
         if (deadRoles.Count < 1)
         {
-            nm.Notify(GetString("NecromancerNoUsableRoles"));
+            shapeshifter.Notify(GetString("NecromancerNoUsableRoles"));
             return;
         }
         var role = deadRoles.RandomElement();
-        nm.RpcChangeRoleBasis(role);
-        nm.RpcSetCustomRole(role, false, false);
-        nm.GetRoleClass()?.OnAdd(nm.PlayerId);
-        nm.SyncSettings();
+        shapeshifter.RpcChangeRoleBasis(role);
+        shapeshifter.RpcSetCustomRole(role, false, false);
+        shapeshifter.GetRoleClass()?.OnAdd(shapeshifter.PlayerId);
+        shapeshifter.SyncSettings();
         Dictionary<byte, List<CustomRoles>> CurrentAddons = new();
-        CurrentAddons[nm.PlayerId] = [];
-        foreach (var addon in nm.GetCustomSubRoles())
+        CurrentAddons[shapeshifter.PlayerId] = [];
+        foreach (var addon in shapeshifter.GetCustomSubRoles())
         {
-            CurrentAddons[nm.PlayerId].Add(addon);
+            CurrentAddons[shapeshifter.PlayerId].Add(addon);
         }
-        foreach (var addon in CurrentAddons[nm.PlayerId])
+        foreach (var addon in CurrentAddons[shapeshifter.PlayerId].Where(x => !CustomRolesHelper.CheckAddonConfilct(x, shapeshifter)))
         {
-            if (!CustomRolesHelper.CheckAddonConfilct(addon, nm))
-            {
-                OldAddons[nm.PlayerId].Add(addon);
-                Main.PlayerStates[nm.PlayerId].RemoveSubRole(addon);
-                Logger.Info($"{nm.GetNameWithRole()} had incompatible addon {addon.ToString()}, removing addon", "Necromancer");
-            }
+            OldAddons[shapeshifter.PlayerId].Add(addon);
+            Main.PlayerStates[shapeshifter.PlayerId].RemoveSubRole(addon);
+            Logger.Info($"{shapeshifter.GetNameWithRole()} had incompatible addon {addon.ToString()}, removing addon", "Necromancer");
         }
-        Main.PlayerStates[nm.PlayerId].InitTask(nm);
-        nm.RpcGuardAndKill(nm);
-        nm.Notify(string.Format(GetString("CopyCatRoleChange"), Utils.GetRoleName(role)));
+        Main.PlayerStates[shapeshifter.PlayerId].InitTask(shapeshifter);
+        shapeshifter.RpcGuardAndKill(shapeshifter);
+        shapeshifter.Notify(string.Format(GetString("CopyCatRoleChange"), Utils.GetRoleName(role)));
         _ = new LateTask(() =>
         {
             if (!GameStates.IsMeeting)
-                RevertRole(nm, role);
+                RevertRole(shapeshifter, role);
         }, AbilityDuration.GetFloat(), "Necromancer Revert Role");
     }
     private static void RevertRole(PlayerControl nm, CustomRoles role)

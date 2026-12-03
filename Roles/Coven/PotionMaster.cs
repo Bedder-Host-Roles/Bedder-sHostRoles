@@ -18,19 +18,17 @@ internal class PotionMaster : CovenManager
     public override Custom_RoleType ThisRoleType => Custom_RoleType.CovenUtility;
     //==================================================================\\
 
-    private static OptionItem KillCooldown;
-    private static OptionItem RevealMaxCount;
-    private static OptionItem BarrierMaxCount;
-    private static OptionItem CovenCanSeeReveals;
-    private static OptionItem RevealsPersist;
-    //private static OptionItem CanVent;
-    //private static OptionItem HasImpostorVision;
+    private static OptionItem KillCooldown {get; set;}
+    private static OptionItem RevealMaxCount {get; set;}
+    private static OptionItem BarrierMaxCount {get; set;}
+    private static OptionItem CovenCanSeeReveals {get; set;}
+    private static OptionItem RevealsPersist {get; set;}
 
     private static readonly Dictionary<byte, HashSet<byte>> RevealList = [];
     private static readonly Dictionary<byte, HashSet<byte>> BarrierList = [];
     private static readonly Dictionary<byte, int> RevealLimit = [];
     private static readonly Dictionary<byte, int> BarrierLimit = [];
-    private static byte PotionMode = 0;
+    private static byte PotionMode {get; set;} = 0;
 
 
 
@@ -79,7 +77,7 @@ internal class PotionMaster : CovenManager
         else if (typeId == 1) writer.Write(BarrierLimit[player.PlayerId]);
         LegacyRpcSenders.SendSyncRoleSkill(PlayerControl.LocalPlayer.NetId, player.NetId, writer);
     }
-    public override void ReceiveRPC(MessageReader reader, PlayerControl NaN)
+    public override void ReceiveRPC(MessageReader reader, PlayerControl pc)
     {
         byte typeId = reader.ReadByte();
         byte playerId = reader.ReadByte();
@@ -110,17 +108,14 @@ internal class PotionMaster : CovenManager
             SetRitual(killer, target);
             return false;
         }
-        if (killer.CheckDoubleTrigger(target, () => { SetRitual(killer, target); }))
+        if (killer.CheckDoubleTrigger(target, () => { SetRitual(killer, target); }) && HasNecronomicon(killer))
         {
-            if (HasNecronomicon(killer))
+            if (target.GetCustomRole().IsCovenTeam() && !(Main.PlayerStates[killer.PlayerId].IsRandomizer || Main.PlayerStates[target.PlayerId].IsRandomizer))
             {
-                if (target.GetCustomRole().IsCovenTeam() && !(Main.PlayerStates[killer.PlayerId].IsRandomizer || Main.PlayerStates[target.PlayerId].IsRandomizer))
-                {
-                    killer.Notify(GetString("CovenDontKillOtherCoven"));
-                    return false;
-                }
-                else return true;
+                killer.Notify(GetString("CovenDontKillOtherCoven"));
+                return false;
             }
+            else return true;
         }
         return false;
     }
@@ -171,17 +166,17 @@ internal class PotionMaster : CovenManager
                 break;
         }
     }
-    public override void UnShapeShiftButton(PlayerControl pm)
+    public override void UnShapeShiftButton(PlayerControl shapeshifter)
     {
         switch (PotionMode)
         {
             case 0:
                 PotionMode = 1;
-                pm.Notify(string.Format(GetString("PotionMasterPotionSwitch"), GetString("PotionMasterBarrier")));
+                shapeshifter.Notify(string.Format(GetString("PotionMasterPotionSwitch"), GetString("PotionMasterBarrier")));
                 break;
             case 1:
                 PotionMode = 0;
-                pm.Notify(string.Format(GetString("PotionMasterPotionSwitch"), GetString("PotionMasterReveal")));
+                shapeshifter.Notify(string.Format(GetString("PotionMasterPotionSwitch"), GetString("PotionMasterReveal")));
                 break;
         }
     }
@@ -255,12 +250,12 @@ internal class PotionMaster : CovenManager
         }
         hud.KillButton.OverrideText(GetString("PotionMasterKillButtonText"));
     }
-    public override string GetMark(PlayerControl seer, PlayerControl seen = null, bool isForMeeting = false)
-    => BarrierList[seer.PlayerId].Contains(seen.PlayerId) ? Utils.ColorString(Utils.GetRoleColor(CustomRoles.PotionMaster), "✚") : string.Empty;
-    public override string GetMarkOthers(PlayerControl seer, PlayerControl target, bool isForMeeting = false)
+    public override string GetMark(PlayerControl seer, PlayerControl seen, bool isForMeeting = false)
+    => BarrierList[seer.PlayerId].Contains(seen.PlayerId) ? ColorString(GetRoleColor(CustomRoles.PotionMaster), "✚") : string.Empty;
+    public override string GetMarkOthers(PlayerControl seer, PlayerControl seen, bool isForMeeting = false)
     {
         if (_Player == null) return string.Empty;
-        if (IsBarriered(seer.PlayerId, target.PlayerId) && ((seer.GetCustomRole().IsCovenTeam() && seer.PlayerId != _Player.PlayerId) || !seer.IsAlive()))
+        if (IsBarriered(seer.PlayerId, seen.PlayerId) && ((seer.GetCustomRole().IsCovenTeam() && seer.PlayerId != _Player.PlayerId) || !seer.IsAlive()))
         {
             return ColorString(GetRoleColor(CustomRoles.PotionMaster), "✚");
         }
@@ -271,5 +266,5 @@ internal class PotionMaster : CovenManager
     public override bool OthersKnowTargetRoleColor(PlayerControl seer, PlayerControl target)
         => KnowRoleTarget(seer, target);
 
-    public override string GetProgressText(byte playerId, bool coooonms) => Utils.ColorString(RevealLimit[playerId] > 0 ? GetRoleColor(CustomRoles.PotionMaster).ShadeColor(0.25f) : Color.gray, $"({RevealLimit[playerId]})") + ColorString(BarrierLimit[playerId] > 0 ? GetRoleColor(CustomRoles.Medic).ShadeColor(0.25f) : Color.gray, $" ({BarrierLimit[playerId]})");
+    public override string GetProgressText(byte playerId, bool comms) => ColorString(RevealLimit[playerId] > 0 ? GetRoleColor(CustomRoles.PotionMaster).ShadeColor(0.25f) : Color.gray, $"({RevealLimit[playerId]})") + ColorString(BarrierLimit[playerId] > 0 ? GetRoleColor(CustomRoles.Medic).ShadeColor(0.25f) : Color.gray, $" ({BarrierLimit[playerId]})");
 }

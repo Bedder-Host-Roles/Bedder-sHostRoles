@@ -8,7 +8,7 @@ using static BHR.Utils;
 namespace BHR;
 public abstract class CovenManager : RoleBase // NO, THIS IS NOT A ROLE
 {
-    public static byte necroHolder = byte.MaxValue;
+    public static byte NecroHolder {get; set;} = byte.MaxValue;
     [Obfuscation(Exclude = true)]
     public enum VisOptionList
     {
@@ -63,8 +63,8 @@ public abstract class CovenManager : RoleBase // NO, THIS IS NOT A ROLE
     public static void ReceiveNecroRPC(MessageReader reader)
     {
         byte NecroId = reader.ReadByte();
-        necroHolder = NecroId;
-        Logger.Info($"{necroHolder.GetPlayer()?.GetRealName()} now has Necronomicon", "ReceiveNecroRPC");
+        NecroHolder = NecroId;
+        Logger.Info($"{NecroHolder.GetPlayer()?.GetRealName()} now has Necronomicon", "ReceiveNecroRPC");
     }
     public override void ApplyGameOptions(IGameOptions opt, byte playerId)
     {
@@ -110,7 +110,7 @@ public abstract class CovenManager : RoleBase // NO, THIS IS NOT A ROLE
 
         if (candidates.Count == 0)
         {
-            necroHolder = byte.MaxValue;
+            NecroHolder = byte.MaxValue;
             Logger.Warn("No eligible living Coven player is available for the Necronomicon.", "Coven");
             return;
         }
@@ -129,18 +129,18 @@ public abstract class CovenManager : RoleBase // NO, THIS IS NOT A ROLE
         {
             Logger.Warn($"Rejected Necronomicon transfer to invalid player id {target?.PlayerId.ToString() ?? "null"}.", "Coven");
             // If the current holder has become invalid, immediately choose a valid replacement.
-            var currentHolder = GetPlayerById(necroHolder);
+            var currentHolder = GetPlayerById(NecroHolder);
             if (!CanReceiveNecronomicon(currentHolder))
                 GiveNecronomicon();
             return;
         }
 
-        if (necroHolder == target.PlayerId)
+        if (NecroHolder == target.PlayerId)
             return;
 
-        necroHolder = target.PlayerId;
+        NecroHolder = target.PlayerId;
         target.Notify(GetString("NecronomiconNotification"));
-        SendRPC(necroHolder);
+        SendRPC(NecroHolder);
         Logger.Info($"Necronomicon transferred to {target.GetRealName()} ({target.PlayerId}).", "Coven");
     }
 
@@ -186,11 +186,11 @@ public abstract class CovenManager : RoleBase // NO, THIS IS NOT A ROLE
 
     public static void NecronomiconCheck()
     {
-        var holder = GetPlayerById(necroHolder);
+        var holder = GetPlayerById(NecroHolder);
         if (!CanReceiveNecronomicon(holder))
             GiveNecronomicon();
     }
-    public static bool HasNecronomicon(PlayerControl pc) => necroHolder == pc.PlayerId;
-    public static bool HasNecronomicon(byte playerId) => necroHolder == playerId;
+    public static bool HasNecronomicon(PlayerControl pc) => NecroHolder == pc.PlayerId;
+    public static bool HasNecronomicon(byte playerId) => NecroHolder == playerId;
 
 }

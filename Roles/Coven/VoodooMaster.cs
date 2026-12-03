@@ -17,10 +17,10 @@ internal class VoodooMaster : CovenManager
     public override Custom_RoleType ThisRoleType => Custom_RoleType.CovenUtility;
     //==================================================================\\
 
-    private static OptionItem VoodooCooldown;
-    private static OptionItem VoodoosPerRound;
-    private static OptionItem CanDollCoven;
-    private static OptionItem NecroAbilityCanKillCov;
+    private static OptionItem VoodooCooldown {get; set;}
+    private static OptionItem VoodoosPerRound {get; set;}
+    private static OptionItem CanDollCoven {get; set;}
+    private static OptionItem NecroAbilityCanKillCov {get; set;}
 
     public static readonly Dictionary<byte, List<byte>> Dolls = [];
 
@@ -38,11 +38,11 @@ internal class VoodooMaster : CovenManager
     {
         Dolls.Clear();
     }
-    public override void Add(byte PlayerId)
+    public override void Add(byte playerId)
     {
-        Dolls[PlayerId] = [];
-        PlayerId.SetAbilityUseLimit(VoodoosPerRound.GetInt());
-        GetPlayerById(PlayerId)?.AddDoubleTrigger();
+        Dolls[playerId] = [];
+        playerId.SetAbilityUseLimit(VoodoosPerRound.GetInt());
+        GetPlayerById(playerId)?.AddDoubleTrigger();
     }
 
     private void SendRPC(PlayerControl player, PlayerControl target)
@@ -52,7 +52,7 @@ internal class VoodooMaster : CovenManager
         writer.Write(target.PlayerId);
         LegacyRpcSenders.SendSyncRoleSkill(PlayerControl.LocalPlayer.NetId, _Player.NetId, writer);
     }
-    public override void ReceiveRPC(MessageReader reader, PlayerControl NaN)
+    public override void ReceiveRPC(MessageReader reader, PlayerControl pc)
     {
         byte VMId = reader.ReadByte();
         byte DollId = reader.ReadByte();
@@ -63,12 +63,12 @@ internal class VoodooMaster : CovenManager
     public override void SetKillCooldown(byte id) => Main.AllPlayerKillCooldown[id] = VoodooCooldown.GetFloat();
     public override void SetAbilityButtonText(HudManager hud, byte playerId) =>
         hud.KillButton.OverrideText(GetString("ShamanButtonText"));
-    public override string GetMark(PlayerControl seer, PlayerControl seen = null, bool isForMeeting = false)
+    public override string GetMark(PlayerControl seer, PlayerControl seen, bool isForMeeting = false)
         => IsDoll(seer.PlayerId, seen.PlayerId) ? ColorString(GetRoleColor(CustomRoles.VoodooMaster), "✂") : string.Empty;
-    public override string GetMarkOthers(PlayerControl seer, PlayerControl target, bool isForMeeting = false)
+    public override string GetMarkOthers(PlayerControl seer, PlayerControl seen, bool isForMeeting = false)
     {
         if (_Player == null) return string.Empty;
-        if (IsDoll(_Player.PlayerId, target.PlayerId) && ((seer.GetCustomRole().IsCovenTeam() && seer.PlayerId != _Player.PlayerId) || !seer.IsAlive()))
+        if (IsDoll(_Player.PlayerId, seen.PlayerId) && ((seer.GetCustomRole().IsCovenTeam() && seer.PlayerId != _Player.PlayerId) || !seer.IsAlive()))
         {
             return ColorString(GetRoleColor(CustomRoles.VoodooMaster), "✂");
         }
@@ -83,17 +83,14 @@ internal class VoodooMaster : CovenManager
             SetDoll(killer, target);
             return false;
         }
-        if (killer.CheckDoubleTrigger(target, () => { SetDoll(killer, target); }))
+        if (killer.CheckDoubleTrigger(target, () => { SetDoll(killer, target); }) && HasNecronomicon(killer))
         {
-            if (HasNecronomicon(killer))
+            if (target.GetCustomRole().IsCovenTeam() && !(Main.PlayerStates[killer.PlayerId].IsRandomizer || Main.PlayerStates[target.PlayerId].IsRandomizer))
             {
-                if (target.GetCustomRole().IsCovenTeam() && !(Main.PlayerStates[killer.PlayerId].IsRandomizer || Main.PlayerStates[target.PlayerId].IsRandomizer))
-                {
-                    killer.Notify(GetString("CovenDontKillOtherCoven"));
-                    return false;
-                }
-                else return true;
+                killer.Notify(GetString("CovenDontKillOtherCoven"));
+                return false;
             }
+            else return true;
         }
         return false;
     }

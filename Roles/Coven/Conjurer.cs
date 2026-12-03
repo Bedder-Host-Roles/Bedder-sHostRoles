@@ -24,14 +24,14 @@ internal class Conjurer : CovenManager
     public override CustomRoles ThisRoleBase => CustomRoles.Shapeshifter;
     public override Custom_RoleType ThisRoleType => Custom_RoleType.CovenKilling;
     //==================================================================\\
-    private static OptionItem ConjureCooldown;
-    private static OptionItem ConjureRadius;
-    private static OptionItem NecroRadius;
-    private static OptionItem CovenDiesInBlast;
-    private static OptionItem KillCooldown;
-    private static OptionItem ResetTargetAfterMeeting;
+    private static OptionItem ConjureCooldown {get; set;}
+    private static OptionItem ConjureRadius {get; set;}
+    private static OptionItem NecroRadius {get; set;}
+    private static OptionItem CovenDiesInBlast {get; set;}
+    private static OptionItem KillCooldown {get; set;}
+    private static OptionItem ResetTargetAfterMeeting {get; set;}
 
-    public static byte NecroBombHolder = byte.MaxValue;
+    public static byte NecroBombHolder {get; set;} = byte.MaxValue;
     private static readonly Dictionary<byte, List<Vector3>> ConjPosition = [];
     private static readonly Dictionary<byte, ConjState> state = [];
 
@@ -76,6 +76,55 @@ internal class Conjurer : CovenManager
         killer.Notify(GetString("CovenDontKillOtherCoven"));
         return false;
     }
+
+    private static void DoNormalBomb(byte shapeshifterId, PlayerControl shapeshifter)
+    {
+        foreach (var player in Main.EnumerateAlivePlayerControls())
+        {
+            foreach (var pos in ConjPosition[shapeshifterId].ToArray())
+            {
+                var dis = GetDistance(pos, player.transform.position);
+                if (dis > ConjureRadius.GetFloat() || (player.GetCustomRole().IsCovenTeam() && !CovenDiesInBlast.GetBool())) continue;
+                if (!player.IsTransformedNeutralApocalypse())
+                {
+                    player.SetDeathReason(PlayerState.DeathReason.Bombed);
+                    player.RpcMurderPlayer(player);
+                    player.SetRealKiller(shapeshifter);
+                }
+            }
+        }
+        shapeshifter.Notify(GetString("ConjurerMeteor"));
+        state[shapeshifterId] = ConjState.NormalMark;
+        ConjPosition[shapeshifterId].Clear();
+        CustomSoundsManager.RPCPlayCustomSoundAll("Boom");
+    }
+
+    private static void DoNecroBomb(byte shapeshifterId, PlayerControl shapeshifter)
+    {
+        var necroBombHolder = NecroBombHolder.GetPlayer();
+        if (necroBombHolder == null)
+        {
+            Logger.Info("NecroBombHolder is null", "ConjState.NecroBomb");
+            return;
+        }
+
+        foreach (var player in Main.EnumerateAlivePlayerControls())
+        {
+            var dis = GetDistance(necroBombHolder.transform.position, player.transform.position);
+            if (dis > NecroRadius.GetFloat() || (player.GetCustomRole().IsCovenTeam() && !CovenDiesInBlast.GetBool())) continue;
+            if (!player.IsTransformedNeutralApocalypse())
+            {
+                player.SetDeathReason(PlayerState.DeathReason.Bombed);
+                player.RpcMurderPlayer(player);
+                player.SetRealKiller(shapeshifter);
+            }
+        }
+        shapeshifter.Notify(GetString("ConjurerMeteor"));
+        state[shapeshifterId] = ConjState.NecroMark;
+        NecroBombHolder = byte.MaxValue;
+        CustomSoundsManager.RPCPlayCustomSoundAll("Boom");
+    }
+
     public override bool OnCheckShapeshift(PlayerControl shapeshifter, PlayerControl target, ref bool resetCooldown, ref bool shouldAnimate)
     {
         resetCooldown = true;
@@ -96,26 +145,7 @@ internal class Conjurer : CovenManager
                 break;
 
             case ConjState.NormalBomb:
-                foreach (var player in Main.EnumerateAlivePlayerControls())
-                {
-                    foreach (var pos in ConjPosition[shapeshifterId].ToArray())
-                    {
-                        var dis = GetDistance(pos, player.transform.position);
-                        if (dis > ConjureRadius.GetFloat()) continue;
-                        if (player.GetCustomRole().IsCovenTeam() && !CovenDiesInBlast.GetBool()) continue;
-                        if (player.IsTransformedNeutralApocalypse()) continue;
-                        else
-                        {
-                            player.SetDeathReason(PlayerState.DeathReason.Bombed);
-                            player.RpcMurderPlayer(player);
-                            player.SetRealKiller(shapeshifter);
-                        }
-                    }
-                }
-                shapeshifter.Notify(GetString("ConjurerMeteor"));
-                state[shapeshifterId] = ConjState.NormalMark;
-                ConjPosition[shapeshifterId].Clear();
-                CustomSoundsManager.RPCPlayCustomSoundAll("Boom");
+                DoNormalBomb(shapeshifterId, shapeshifter);
                 break;
             case ConjState.NecroMark:
                 if (target == null)
@@ -128,31 +158,7 @@ internal class Conjurer : CovenManager
                 shapeshifter.Notify(GetString("ConjurerNecroMark"));
                 break;
             case ConjState.NecroBomb:
-                var necroBombHolder = NecroBombHolder.GetPlayer();
-                if (necroBombHolder == null)
-                {
-                    Logger.Info("NecroBombHolder is null", "ConjState.NecroBomb");
-                    return false;
-                }
-
-                foreach (var player in Main.EnumerateAlivePlayerControls())
-                {
-                    var dis = GetDistance(necroBombHolder.transform.position, player.transform.position);
-                    if (dis > NecroRadius.GetFloat()) continue;
-                    if (player.GetCustomRole().IsCovenTeam() && !CovenDiesInBlast.GetBool()) continue;
-                    if (player.IsTransformedNeutralApocalypse()) continue;
-                    else
-                    {
-                        player.SetDeathReason(PlayerState.DeathReason.Bombed);
-                        player.RpcMurderPlayer(player);
-                        player.SetRealKiller(shapeshifter);
-                    }
-
-                }
-                shapeshifter.Notify(GetString("ConjurerMeteor"));
-                state[shapeshifterId] = ConjState.NecroMark;
-                NecroBombHolder = byte.MaxValue;
-                CustomSoundsManager.RPCPlayCustomSoundAll("Boom");
+                DoNecroBomb(shapeshifterId, shapeshifter);
                 break;
         }
         return false;

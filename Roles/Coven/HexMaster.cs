@@ -19,23 +19,20 @@ internal class HexMaster : CovenManager
     public override Custom_RoleType ThisRoleType => Custom_RoleType.CovenKilling;
     //==================================================================\\
 
-    //private static OptionItem ModeSwitchAction;
-    private static OptionItem HexesLookLikeSpells;
-    //private static OptionItem HasImpostorVision;
-    private static OptionItem HexCooldown;
-    private static OptionItem CovenCanGetMovingHex;
-    private static OptionItem MovingHexPassCooldown;
-    private static OptionItem CanKillTNA;
+    private static OptionItem HexesLookLikeSpells {get; set;}
+    private static OptionItem HexCooldown {get; set;}
+    private static OptionItem CovenCanGetMovingHex {get; set;}
+    private static OptionItem MovingHexPassCooldown {get; set;}
+    private static OptionItem CanKillTNA {get; set;}
 
     private static readonly Dictionary<byte, List<byte>> HexedPlayer = [];
-    public static byte CurrentHexedPlayer = byte.MaxValue;
-    public static byte LastHexedPlayer = byte.MaxValue;
-    public static bool HasHexed = false;
-    public static long? CurrentHexedPlayerTime = new();
-    public static long? HexedTime = new();
+    public static byte CurrentHexedPlayer {get; private set;} = byte.MaxValue;
+    public static byte LastHexedPlayer {get; private set;} = byte.MaxValue;
+    public static bool HasHexed {get; private set;} = false;
+    public static long? CurrentHexedPlayerTime {get; private set;} = new();
 
-    private static readonly Color RoleColorHex = Utils.GetRoleColor(CustomRoles.HexMaster);
-    private static readonly Color RoleColorSpell = Utils.GetRoleColor(CustomRoles.Impostor);
+    private static readonly Color RoleColorHex = GetRoleColor(CustomRoles.HexMaster);
+    private static readonly Color RoleColorSpell = GetRoleColor(CustomRoles.Impostor);
 
     /*
     private enum SwitchTriggerList
@@ -151,11 +148,7 @@ internal class HexMaster : CovenManager
     */
     private static bool IsHexed(byte target)
     {
-        foreach (var hexmaster in HexedPlayer.Keys)
-        {
-            if (HexedPlayer[hexmaster].Contains(target)) return true;
-        }
-        return false;
+        return HexedPlayer.Any(h => h.Value.Contains(target));
     }
     private static void SetHexed(PlayerControl killer, PlayerControl target)
     {
@@ -163,12 +156,11 @@ internal class HexMaster : CovenManager
         {
             HexedPlayer[killer.PlayerId].Add(target.PlayerId);
             SendRPC(true, killer.PlayerId, target.PlayerId);
-            //キルクールの適正化
             killer.ResetKillCooldown();
             killer.SetKillCooldown();
         }
     }
-    private void PassHex(PlayerControl player, PlayerControl target)
+    private static void PassHex(PlayerControl player, PlayerControl target)
     {
         if (!HasHexed) return;
         if (!target.IsAlive()) return;
@@ -209,17 +201,17 @@ internal class HexMaster : CovenManager
             CurrentHexedPlayer = byte.MaxValue;
         }
     }
-    public override void OnReportDeadBody(PlayerControl reported, NetworkedPlayerInfo agitatergoatedrole)
+    public override void OnReportDeadBody(PlayerControl reporter, NetworkedPlayerInfo target)
     {
         if (CurrentHexedPlayer == byte.MaxValue) return;
-        var target = GetPlayerById(CurrentHexedPlayer);
+        var hexedTarget = GetPlayerById(CurrentHexedPlayer);
         var killer = _Player;
-        if (target == null || killer == null) return;
+        if (hexedTarget == null || killer == null) return;
 
-        HexedPlayer[killer.PlayerId].Add(target.PlayerId);
-        SendRPC(true, killer.PlayerId, target.PlayerId);
+        HexedPlayer[killer.PlayerId].Add(hexedTarget.PlayerId);
+        SendRPC(true, killer.PlayerId, hexedTarget.PlayerId);
         ResetHex();
-        Logger.Info($"Passing hex ended, {target.GetRealName()} ended with hex on report", "Hex Master");
+        Logger.Info($"Passing hex ended, {hexedTarget.GetRealName()} ended with hex on report", "Hex Master");
     }
     public override void AfterMeetingTasks()
     {
@@ -250,17 +242,14 @@ internal class HexMaster : CovenManager
             if (!target.GetCustomRole().IsCovenTeam()) SetHexed(killer, target);
             return false;
         }
-        if (killer.CheckDoubleTrigger(target, () => { SetHexedNecronomicon(killer, target); }))
+        if (killer.CheckDoubleTrigger(target, () => { SetHexedNecronomicon(killer, target); }) && HasNecronomicon(killer))
         {
-            if (HasNecronomicon(killer))
+            if (target.GetCustomRole().IsCovenTeam() && !(Main.PlayerStates[killer.PlayerId].IsRandomizer || Main.PlayerStates[target.PlayerId].IsRandomizer))
             {
-                if (target.GetCustomRole().IsCovenTeam() && !(Main.PlayerStates[killer.PlayerId].IsRandomizer || Main.PlayerStates[target.PlayerId].IsRandomizer))
-                {
-                    killer.Notify(GetString("CovenDontKillOtherCoven"));
-                    return false;
-                }
-                else return true;
+                killer.Notify(GetString("CovenDontKillOtherCoven"));
+                return false;
             }
+            else return true;
         }
         return false;
     }
@@ -282,7 +271,7 @@ internal class HexMaster : CovenManager
         killer.ResetKillCooldown();
         killer.SetKillCooldown();
     }
-    private void OnFixedUpdateOthers(PlayerControl player, bool lowLoad, long nowTime)
+    private static void OnFixedUpdateOthers(PlayerControl player, bool lowLoad, long nowTime)
     {
         if (lowLoad || !HasHexed || CurrentHexedPlayer != player.PlayerId) return;
 
@@ -319,11 +308,8 @@ internal class HexMaster : CovenManager
     }
     public override void OnCheckForEndVoting(PlayerState.DeathReason deathReason, params byte[] exileIds)
     {
-        foreach (var id in exileIds)
-        {
-            if (HexedPlayer.ContainsKey(id))
-                HexedPlayer[id].Clear();
-        }
+        HexedPlayer.DoIf(pc => exileIds.Contains(pc.Key), pc => pc.Value.Clear());
+
         var hexedIdList = new List<byte>();
         foreach (var pc in Main.EnumerateAlivePlayerControls())
         {
@@ -369,9 +355,9 @@ internal class HexMaster : CovenManager
         }
     }
     */
-    public override string GetMarkOthers(PlayerControl seer, PlayerControl target, bool isForMeeting = false)
+    public override string GetMarkOthers(PlayerControl seer, PlayerControl seen, bool isForMeeting = false)
     {
-        if (isForMeeting && IsHexed(target.PlayerId))
+        if (isForMeeting && IsHexed(seen.PlayerId))
         {
             if (!HexesLookLikeSpells.GetBool())
             {
@@ -411,7 +397,7 @@ internal class HexMaster : CovenManager
     }
     */
 
-    public override void SetAbilityButtonText(HudManager hud, byte playerid) => hud.KillButton.OverrideText($"{GetString("HexButtonText")}");
+    public override void SetAbilityButtonText(HudManager hud, byte playerId) => hud.KillButton.OverrideText($"{GetString("HexButtonText")}");
 
     public override void Remove(byte playerId)
     {

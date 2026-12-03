@@ -18,12 +18,12 @@ internal class Sorceress : CovenManager
     public override CustomRoles ThisRoleBase => CustomRoles.Shapeshifter;
     public override Custom_RoleType ThisRoleType => Custom_RoleType.CovenTrickery;
     //==================================================================\\
-    private static OptionItem MirageCooldown;
-    private static OptionItem MirageVision;
-    private static OptionItem MirageDuration;
-    private static OptionItem MirageCount;
-    private static OptionItem MirageRadius;
-    private static OptionItem MirageSpeed;
+    private static OptionItem MirageCooldown {get; set;}
+    private static OptionItem MirageVision {get; set;}
+    private static OptionItem MirageDuration {get; set;}
+    private static OptionItem MirageCount {get; set;}
+    private static OptionItem MirageRadius {get; set;}
+    private static OptionItem MirageSpeed {get; set;}
 
     private static readonly Dictionary<byte, DeathMirageData> Mirages = [];
 
@@ -47,7 +47,7 @@ internal class Sorceress : CovenManager
     }
     public override void Add(byte playerId)
     {
-        
+        Mirages[playerId] = null;
     }
     public override bool CanUseKillButton(PlayerControl pc) => false;
     public override void ApplyGameOptions(IGameOptions opt, byte playerId)
@@ -60,7 +60,7 @@ internal class Sorceress : CovenManager
         var shapeshifterId = shapeshifter.PlayerId;
         if (target != null && shapeshifterId == target.PlayerId) return false;
 
-        if (Mirages.TryGetValue(shapeshifterId, out var mirages))
+        if (Mirages.TryGetValue(shapeshifterId, out var _))
         {
             RemoveMirages();
         }
@@ -96,7 +96,6 @@ internal class Sorceress : CovenManager
         }
 
         Mirages.Add(_Player.PlayerId, new(mirages, TimeStamp, target.PlayerId));
-        SendCreateMiragesRPC();
     }
 
     private static List<Vector2> GetMiragePositions(Vector2 center)
@@ -133,17 +132,7 @@ internal class Sorceress : CovenManager
                 mirage.Despawn();
             }
             Mirages.Remove(id);
-            SendRemoveMiragesRPC();
         }
-    }
-
-    private void SendRemoveMiragesRPC()
-    {
-        
-    }
-    private void SendCreateMiragesRPC()
-    {
-        
     }
 
     public override void OnFixedUpdate(PlayerControl player, bool lowLoad, long nowTime, int timerLowLoad)

@@ -17,16 +17,13 @@ internal class Medusa : CovenManager
     public override Custom_RoleType ThisRoleType => Custom_RoleType.CovenUtility;
     //==================================================================\\
 
-    private static OptionItem StoneCooldown;
-    private static OptionItem StoneDuration;
-    private static OptionItem StoneVision;
-    //private static OptionItem KillCooldownAfterStoneGazing;
-    //private static OptionItem CanVent;
-    //private static OptionItem HasImpostorVision;
+    private static OptionItem StoneCooldown {get; set;}
+    private static OptionItem StoneDuration {get; set;}
+    private static OptionItem StoneVision {get; set;}
 
     private static readonly Dictionary<byte, List<byte>> StonedPlayers = [];
     private static readonly Dictionary<byte, float> originalSpeed = [];
-    private static bool isStoning;
+    private static bool IsStoning {get; set;}
 
 
 
@@ -54,7 +51,7 @@ internal class Medusa : CovenManager
     public override void Add(byte playerId)
     {
         StonedPlayers[playerId] = [];
-        isStoning = false;
+        IsStoning = false;
         GetPlayerById(playerId)?.AddDoubleTrigger();
     }
 
@@ -65,7 +62,7 @@ internal class Medusa : CovenManager
         writer.Write(target.PlayerId);
         LegacyRpcSenders.SendSyncRoleSkill(PlayerControl.LocalPlayer.NetId, _Player.NetId, writer);
     }
-    public override void ReceiveRPC(MessageReader reader, PlayerControl NaN)
+    public override void ReceiveRPC(MessageReader reader, PlayerControl pc)
     {
         byte playerId = reader.ReadByte();
         StonedPlayers[playerId].Add(reader.ReadByte());
@@ -116,44 +113,44 @@ internal class Medusa : CovenManager
         killer.SetKillCooldown();
         killer.Notify(string.Format(GetString("MedusaStonedPlayer"), target.GetRealName()));
     }
-    public override void UnShapeShiftButton(PlayerControl dusa)
+    public override void UnShapeShiftButton(PlayerControl shapeshifter)
     {
-        foreach (var player in StonedPlayers[dusa.PlayerId])
+        foreach (var player in StonedPlayers[shapeshifter.PlayerId])
         {
-            dusa.Notify(GetString("MedusaStoningStart"), StoneDuration.GetFloat());
-            isStoning = true;
+            shapeshifter.Notify(GetString("MedusaStoningStart"), StoneDuration.GetFloat());
+            IsStoning = true;
             originalSpeed.Add(player, Main.AllPlayerSpeed[player]);
             Main.AllPlayerSpeed[player] = 0f;
             ReportDeadBodyPatch.CanReport[player] = false;
             GetPlayerById(player).MarkDirtySettings();
             _ = new LateTask(() =>
             {
-                dusa.Notify(GetString("MedusaStoningEnd"));
-                isStoning = false;
+                shapeshifter.Notify(GetString("MedusaStoningEnd"));
+                IsStoning = false;
                 // sometimes it doesn't contain the player for some stupid reason
                 if (originalSpeed.ContainsKey(player)) Main.AllPlayerSpeed[player] = originalSpeed[player];
                 else Main.AllPlayerSpeed[player] = AURoleOptions.PlayerSpeedMod;
                 GetPlayerById(player).SyncSettings();
                 if (originalSpeed.ContainsKey(player)) originalSpeed.Remove(player);
-                StonedPlayers[dusa.PlayerId].Remove(player);
+                StonedPlayers[shapeshifter.PlayerId].Remove(player);
             }, StoneDuration.GetFloat(), "Medusa Revert Stone");
         }
     }
     public static void SetStoned(PlayerControl player, IGameOptions opt)
     {
         if (StonedPlayers.Any(a => a.Value.Contains(player.PlayerId) &&
-           Main.EnumerateAlivePlayerControls().Any(b => b.PlayerId == a.Key)) && isStoning)
+           Main.EnumerateAlivePlayerControls().Any(b => b.PlayerId == a.Key)) && IsStoning)
         {
             opt.SetVision(false);
             opt.SetFloat(FloatOptionNames.CrewLightMod, StoneVision.GetFloat());
             opt.SetFloat(FloatOptionNames.ImpostorLightMod, StoneVision.GetFloat());
         }
     }
-    public override string GetMark(PlayerControl seer, PlayerControl seen = null, bool isForMeeting = false) => IsStoned(seer.PlayerId, seen.PlayerId) ? ColorString(GetRoleColor(CustomRoles.Medusa), "♻") : string.Empty;
-    public override string GetMarkOthers(PlayerControl seer, PlayerControl target, bool isForMeeting = false)
+    public override string GetMark(PlayerControl seer, PlayerControl seen, bool isForMeeting = false) => IsStoned(seer.PlayerId, seen.PlayerId) ? ColorString(GetRoleColor(CustomRoles.Medusa), "♻") : string.Empty;
+    public override string GetMarkOthers(PlayerControl seer, PlayerControl seen, bool isForMeeting = false)
     {
         if (_Player == null) return string.Empty;
-        if (IsStoned(seer.PlayerId, target.PlayerId) && ((seer.GetCustomRole().IsCovenTeam() && seer.PlayerId != _Player.PlayerId) || !seer.IsAlive() && seer.PlayerId != _Player.PlayerId))
+        if (IsStoned(seer.PlayerId, seen.PlayerId) && ((seer.GetCustomRole().IsCovenTeam() && seer.PlayerId != _Player.PlayerId) || !seer.IsAlive() && seer.PlayerId != _Player.PlayerId))
         {
             return ColorString(GetRoleColor(CustomRoles.Medusa), "♻");
         }

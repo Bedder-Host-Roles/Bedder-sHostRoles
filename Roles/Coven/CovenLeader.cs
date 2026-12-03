@@ -19,9 +19,9 @@ internal class CovenLeader : CovenManager
     public override Custom_RoleType ThisRoleType => Custom_RoleType.CovenPower;
     //==================================================================\\
 
-    private static OptionItem RetrainCooldown;
-    public static OptionItem MaxRetrains;
-    public static OptionItem RetrainConvertsHelpers;
+    private static OptionItem RetrainCooldown {get; set;}
+    public static OptionItem MaxRetrains { get; private set; }
+    public static OptionItem RetrainConvertsHelpers { get; private set; }
 
     public static readonly HashSet<byte> List = [];
     public static readonly Dictionary<byte, CustomRoles> retrainPlayer = [];

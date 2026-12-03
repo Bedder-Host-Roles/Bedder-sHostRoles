@@ -16,13 +16,13 @@ internal class Harvester : CovenManager
     public override Custom_RoleType ThisRoleType => Custom_RoleType.CovenUtility;
     //==================================================================\\
 
-    private static OptionItem KillCooldown;
-    private static OptionItem SwapCooldown;
-    private static OptionItem AmountStolen;
-    private static OptionItem MaxAddonsCoven;
-    private static OptionItem MaxAddonsSelf;
-    private static OptionItem CanSwapRecruiting;
-    private static OptionItem CanStealRecruiting;
+    private static OptionItem KillCooldown {get; set;}
+    private static OptionItem SwapCooldown {get; set;}
+    private static OptionItem AmountStolen {get; set;}
+    private static OptionItem MaxAddonsCoven {get; set;}
+    private static OptionItem MaxAddonsSelf {get; set;}
+    private static OptionItem CanSwapRecruiting {get; set;}
+    private static OptionItem CanStealRecruiting {get; set;}
 
     private static readonly Dictionary<byte, List<byte>> SwapPlayers = [];
 
@@ -88,13 +88,21 @@ internal class Harvester : CovenManager
         shapeshifter.Notify(string.Format(GetString("Harvester.PlayerAdded"), target.GetRealName()));
         return false;
     }
-    private void OnPlayerDead(PlayerControl killer, PlayerControl deadPlayer, bool inMeeting)
+
+    private static bool SkipHarvest(PlayerControl killer, PlayerControl deadPlayer, out PlayerControl harvester)
     {
-        if (!CustomRoles.Harvester.RoleExist()) return;
-        if (killer == null || deadPlayer == null || deadPlayer.IsDisconnected()) return;
-        var harvester = GetPlayerById(SwapPlayers.Keys.First());
-        if (harvester == null) return;
-        if (!harvester.IsAlive()) return;
+        harvester = null;
+        if (!CustomRoles.Harvester.RoleExist()) return true;
+        if (killer == null || deadPlayer == null || deadPlayer.IsDisconnected()) return true;
+        harvester = GetPlayerById(SwapPlayers.Keys.First());
+        if (harvester == null) return true;
+        if (!harvester.IsAlive()) return true;
+        return false;
+    }
+
+    private static void OnPlayerDead(PlayerControl killer, PlayerControl deadPlayer, bool inMeeting)
+    {
+        if (SkipHarvest(killer, deadPlayer, out var harvester)) return;
         // this code is so bad, but it works
         bool stealRecruiting = CanStealRecruiting.GetBool();
         if (killer.IsPlayerCoven())

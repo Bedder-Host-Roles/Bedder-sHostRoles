@@ -17,12 +17,9 @@ internal class Jinx : CovenManager
     public override Custom_RoleType ThisRoleType => Custom_RoleType.CovenKilling;
     //==================================================================\\
 
-    private static OptionItem KillCooldown;
-    //private static OptionItem CanVent;
-    //private static OptionItem HasImpostorVision;
-    private static OptionItem JinxSpellTimes;
-    //private static OptionItem killAttacker;
-    private static OptionItem CovenCanDieToJinx;
+    private static OptionItem KillCooldown {get; set;}
+    private static OptionItem JinxSpellTimes {get; set;}
+    private static OptionItem CovenCanDieToJinx {get; set;}
 
 
     private static readonly Dictionary<byte, List<byte>> JinxedPlayers = [];
@@ -78,26 +75,19 @@ internal class Jinx : CovenManager
     private static bool IsJinxed(byte target)
     {
         if (JinxedPlayers.Count < 1) return false;
-        foreach (var player in JinxedPlayers.Keys)
-        {
-            if (JinxedPlayers[player].Contains(target)) return true;
-        }
-        return false;
+        return JinxedPlayers.Any(kv => kv.Value.Contains(target));
     }
     public override bool OnCheckMurderAsKiller(PlayerControl killer, PlayerControl target)
     {
         if (killer == null || target == null) return false;
-        if (killer.CheckDoubleTrigger(target, () => { JinxPlayer(killer, target); }))
+        if (killer.CheckDoubleTrigger(target, () => { JinxPlayer(killer, target); }) && HasNecronomicon(killer))
         {
-            if (HasNecronomicon(killer))
+            if (target.GetCustomRole().IsCovenTeam() && !(Main.PlayerStates[killer.PlayerId].IsRandomizer || Main.PlayerStates[target.PlayerId].IsRandomizer))
             {
-                if (target.GetCustomRole().IsCovenTeam() && !(Main.PlayerStates[killer.PlayerId].IsRandomizer || Main.PlayerStates[target.PlayerId].IsRandomizer))
-                {
-                    killer.Notify(GetString("CovenDontKillOtherCoven"));
-                    return false;
-                }
-                else return true;
+                killer.Notify(GetString("CovenDontKillOtherCoven"));
+                return false;
             }
+            else return true;
         }
         return false;
     }
@@ -171,12 +161,12 @@ internal class Jinx : CovenManager
 
         return false;
     }
-    public override string GetMark(PlayerControl seer, PlayerControl seen = null, bool isForMeeting = false)
+    public override string GetMark(PlayerControl seer, PlayerControl seen, bool isForMeeting = false)
         => IsJinxed(seen.PlayerId) ? ColorString(GetRoleColor(CustomRoles.Jinx), "⌘") : string.Empty;
-    public override string GetMarkOthers(PlayerControl seer, PlayerControl target, bool isForMeeting = false)
+    public override string GetMarkOthers(PlayerControl seer, PlayerControl seen, bool isForMeeting = false)
     {
         if (_Player == null) return string.Empty;
-        if (IsJinxed(target.PlayerId) && ((seer.GetCustomRole().IsCovenTeam() && seer.PlayerId != _Player.PlayerId) || !seer.IsAlive() && seer.PlayerId != _Player.PlayerId))
+        if (IsJinxed(seen.PlayerId) && ((seer.GetCustomRole().IsCovenTeam() && seer.PlayerId != _Player.PlayerId) || !seer.IsAlive() && seer.PlayerId != _Player.PlayerId))
         {
             return ColorString(GetRoleColor(CustomRoles.Jinx), "⌘");
         }

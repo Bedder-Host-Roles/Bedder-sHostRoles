@@ -20,9 +20,9 @@ internal class Dreamweaver : CovenManager
     public override Custom_RoleType ThisRoleType => Custom_RoleType.CovenTrickery;
     //==================================================================\\
 
-    private static OptionItem AbilityCooldown;
-    private static OptionItem NeutralsCanBeDreamwoven;
-    private static OptionItem ImpostorsCanBeDreamwoven;
+    private static OptionItem AbilityCooldown { get; set; }
+    private static OptionItem NeutralsCanBeDreamwoven { get; set; }
+    private static OptionItem ImpostorsCanBeDreamwoven { get; set; }
 
     private static readonly Dictionary<byte, HashSet<byte>> DreamwovenList = [];
     private static readonly Dictionary<byte, HashSet<byte>> InsomniaList = [];
@@ -56,7 +56,7 @@ internal class Dreamweaver : CovenManager
         writer.Write(target.PlayerId);
         LegacyRpcSenders.SendSyncRoleSkill(PlayerControl.LocalPlayer.NetId, player.NetId, writer);
     }
-    public override void ReceiveRPC(MessageReader reader, PlayerControl NaN)
+    public override void ReceiveRPC(MessageReader reader, PlayerControl pc)
     {
         byte typeId = reader.ReadByte();
         byte playerId = reader.ReadByte();
@@ -79,7 +79,7 @@ internal class Dreamweaver : CovenManager
     public override Sprite GetKillButtonSprite(PlayerControl player, bool shapeshifting) => CustomButton.Get("Dreamweave");
     // please someone make the sprite look better im begging you - Marg
 
-    public override string GetMark(PlayerControl seer, PlayerControl seen = null, bool isForMeeting = false)
+    public override string GetMark(PlayerControl seer, PlayerControl seen, bool isForMeeting = false)
     {
         if (IsInsomnia(seen.PlayerId))
         {
@@ -91,22 +91,21 @@ internal class Dreamweaver : CovenManager
         }
         return string.Empty;
     }
-    public override string GetMarkOthers(PlayerControl seer, PlayerControl target, bool isForMeeting = false)
+    public override string GetMarkOthers(PlayerControl seer, PlayerControl seen, bool isForMeeting = false)
     {
         if (!_Player) return string.Empty;
         if (seer.PlayerId == _Player.PlayerId) return string.Empty;
-        if (IsInsomnia(target.PlayerId) && (seer.IsPlayerCovenTeam() || target.PlayerId == seer.PlayerId || !seer.IsAlive()))
+        if (IsInsomnia(seen.PlayerId) && (seer.IsPlayerCovenTeam() || seen.PlayerId == seer.PlayerId || !seer.IsAlive()))
         {
             return ColorString(GetRoleColor(CustomRoles.Dreamweaver), "<u>☁</u>");
         }
-        if (IsDreamwoven(target.PlayerId) && (seer.IsPlayerCovenTeam() || target.PlayerId == seer.PlayerId || !seer.IsAlive()))
+        if (IsDreamwoven(seen.PlayerId) && (seer.IsPlayerCovenTeam() || seen.PlayerId == seer.PlayerId || !seer.IsAlive()) && isForMeeting)
         {
-            if (isForMeeting)
-                return ColorString(new Color32(255, 255, 255, 255), "☁");
+            return ColorString(new Color32(255, 255, 255, 255), "☁");
         }
         return string.Empty;
     }
-    private void OnPlayerDead(PlayerControl killer, PlayerControl deadPlayer, bool inMeeting)
+    private static void OnPlayerDead(PlayerControl killer, PlayerControl deadPlayer, bool inMeeting)
     {
         foreach (var player in DreamwovenList.Keys)
         {
@@ -117,7 +116,7 @@ internal class Dreamweaver : CovenManager
             if (deadPlayer.PlayerId == player) ResetInsomnia(player);
         }
     }
-    private void SetDreamwoven(PlayerControl killer, PlayerControl target)
+    private static void SetDreamwoven(PlayerControl killer, PlayerControl target)
     {
         if ((target.GetCustomRole().IsNeutral() && !NeutralsCanBeDreamwoven.GetBool()) || (target.GetCustomRole().IsImpostor() && !ImpostorsCanBeDreamwoven.GetBool()) || target.IsPlayerCovenTeam())
         {
@@ -136,7 +135,7 @@ internal class Dreamweaver : CovenManager
         killer.SetKillCooldown();
         killer.Notify(string.Format(GetString("Dreamweaver.DreamweaveSuccess"), target.GetRealName()));
     }
-    private void SetInsomnia(PlayerControl killer, PlayerControl target)
+    private static void SetInsomnia(PlayerControl killer, PlayerControl target)
     {
         InsomniaList[killer.PlayerId].Add(target.PlayerId);
         SendRPC(1, killer, target);
@@ -146,34 +145,27 @@ internal class Dreamweaver : CovenManager
     private static bool IsDreamwoven(byte target)
     {
         if (DreamwovenList.Count < 1) return false;
-        foreach (var player in DreamwovenList.Keys)
-        {
-            if (DreamwovenList[player].Contains(target)) return true;
-        }
+        if (DreamwovenList.Any(x => x.Value.Contains(target))) return true;
+
         return false;
     }
     public static bool IsInsomnia(byte target)
     {
         if (InsomniaList.Count < 1) return false;
-        foreach (var player in InsomniaList.Keys)
-        {
-            if (InsomniaList[player].Contains(target)) return true;
-        }
+        if (InsomniaList.Any(x => x.Value.Contains(target))) return true;
+
         return false;
     }
     public override bool OnCheckMurderAsKiller(PlayerControl killer, PlayerControl target)
     {
-        if (killer.CheckDoubleTrigger(target, () => { SetDreamwoven(killer, target); }))
+        if (killer.CheckDoubleTrigger(target, () => { SetDreamwoven(killer, target); }) && HasNecronomicon(killer))
         {
-            if (HasNecronomicon(killer))
+            if (target.IsPlayerCovenTeam() && !(Main.PlayerStates[killer.PlayerId].IsRandomizer || Main.PlayerStates[target.PlayerId].IsRandomizer))
             {
-                if (target.IsPlayerCovenTeam() && !(Main.PlayerStates[killer.PlayerId].IsRandomizer || Main.PlayerStates[target.PlayerId].IsRandomizer))
-                {
-                    killer.Notify(GetString("CovenDontKillOtherCoven"));
-                    return false;
-                }
-                else return true;
+                killer.Notify(GetString("CovenDontKillOtherCoven"));
+                return false;
             }
+            else return true;
         }
         return false;
     }
@@ -184,7 +176,6 @@ internal class Dreamweaver : CovenManager
             if (!GetPlayerById(player).IsAlive())
             {
                 ResetInsomnia(player);
-                continue;
             }
             else
             {
@@ -223,7 +214,7 @@ internal class Dreamweaver : CovenManager
             player.ResetKillCooldown();
         }
     }
-    private void ResetInsomnia(byte dreamweaver)
+    private static void ResetInsomnia(byte dreamweaver)
     {
         foreach (var player in InsomniaList[dreamweaver])
         {

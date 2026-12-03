@@ -7,7 +7,7 @@ namespace BHR.Roles.Coven;
 
 internal class Poisoner : CovenManager
 {
-    private class PoisonedInfo(byte poisonerId, float killTimer)
+    private sealed class PoisonedInfo(byte poisonerId, float killTimer)
     {
         public byte PoisonerId = poisonerId;
         public float KillTimer = killTimer;
@@ -21,16 +21,14 @@ internal class Poisoner : CovenManager
     public override Custom_RoleType ThisRoleType => Custom_RoleType.CovenTrickery;
     //==================================================================\\
 
-    private static OptionItem OptionKillDelay;
-    //private static OptionItem CanVent;
-    public static OptionItem KillCooldown;
-    //private static OptionItem HasImpostorVision;
+    private static OptionItem OptionKillDelay {get; set;}
+    public static OptionItem KillCooldown {get; private set;}
 
     private static readonly Dictionary<byte, PoisonedInfo> PoisonedPlayers = [];
     private static readonly Dictionary<byte, List<byte>> RoleblockedPlayers = [];
 
 
-    private static float KillDelay;
+    private static float KillDelay {get; set;}
 
     public override void SetupCustomOption()
     {
@@ -39,8 +37,6 @@ internal class Poisoner : CovenManager
             .SetValueFormat(OptionFormat.Seconds);
         OptionKillDelay = FloatOptionItem.Create(Id + 11, "PoisonerKillDelay", new(1f, 60f, 1f), 10f, TabGroup.CovenRoles, false).SetParent(Options.CustomRoleSpawnChances[CustomRoles.Poisoner])
             .SetValueFormat(OptionFormat.Seconds);
-        //CanVent = BooleanOptionItem.Create(Id + 12, GeneralOption.CanVent, true, TabGroup.CovenRoles, false).SetParent(Options.CustomRoleSpawnChances[CustomRoles.Poisoner]);
-        //HasImpostorVision = BooleanOptionItem.Create(Id + 13, GeneralOption.ImpostorVision, true, TabGroup.CovenRoles, false).SetParent(Options.CustomRoleSpawnChances[CustomRoles.Poisoner]);
     }
 
     public override void Init()
@@ -64,23 +60,20 @@ internal class Poisoner : CovenManager
 
     public override bool OnCheckMurderAsKiller(PlayerControl killer, PlayerControl target)
     {
-        if (killer.CheckDoubleTrigger(target, () => { SetPoisoned(killer, target); }))
+        if (killer.CheckDoubleTrigger(target, () => { SetPoisoned(killer, target); }) && HasNecronomicon(killer))
         {
-            if (HasNecronomicon(killer))
+            if (target.GetCustomRole().IsCovenTeam() && !(Main.PlayerStates[killer.PlayerId].IsRandomizer || Main.PlayerStates[target.PlayerId].IsRandomizer))
             {
-                if (target.GetCustomRole().IsCovenTeam() && !(Main.PlayerStates[killer.PlayerId].IsRandomizer || Main.PlayerStates[target.PlayerId].IsRandomizer))
-                {
-                    killer.Notify(GetString("CovenDontKillOtherCoven"));
-                    return false;
-                }
-                if (target.Is(CustomRoles.Bait)) return true;
+                killer.Notify(GetString("CovenDontKillOtherCoven"));
+                return false;
+            }
+            if (target.Is(CustomRoles.Bait)) return true;
 
-                killer.SetKillCooldown();
+            killer.SetKillCooldown();
 
-                if (!PoisonedPlayers.ContainsKey(target.PlayerId))
-                {
-                    PoisonedPlayers.Add(target.PlayerId, new(killer.PlayerId, 0f));
-                }
+            if (!PoisonedPlayers.ContainsKey(target.PlayerId))
+            {
+                PoisonedPlayers.Add(target.PlayerId, new(killer.PlayerId, 0f));
             }
         }
         return false;
@@ -93,10 +86,10 @@ internal class Poisoner : CovenManager
         killer.SetKillCooldown();
     }
 
-    public override void OnFixedUpdate(PlayerControl poisoner, bool lowLoad, long nowTime, int timerLowLoad)
+    public override void OnFixedUpdate(PlayerControl player, bool lowLoad, long nowTime, int timerLowLoad)
     {
-        var poisonerID = poisoner.PlayerId;
-        List<byte> targetList = new(PoisonedPlayers.Where(b => b.Value.PoisonerId == poisonerID).Select(b => b.Key));
+        var poisonerID = player.PlayerId;
+        List<byte> targetList = [.. PoisonedPlayers.Where(b => b.Value.PoisonerId == poisonerID).Select(b => b.Key)];
 
         foreach (var targetId in targetList)
         {
@@ -105,7 +98,7 @@ internal class Poisoner : CovenManager
             if (poisonedPoisoner.KillTimer >= KillDelay)
             {
                 var target = targetId.GetPlayer();
-                KillPoisoned(poisoner, target);
+                KillPoisoned(player, target);
                 PoisonedPlayers.Remove(targetId);
             }
             else
@@ -138,13 +131,13 @@ internal class Poisoner : CovenManager
             Logger.Info($"{target.GetRealName()} was in an unkillable state, poison was canceled", "Poisoner");
         }
     }
-    public override void OnReportDeadBody(PlayerControl sans, NetworkedPlayerInfo bateman)
+    public override void OnReportDeadBody(PlayerControl reporter, NetworkedPlayerInfo target)
     {
         foreach (var targetId in PoisonedPlayers.Keys)
         {
-            var target = GetPlayerById(targetId);
+            var tar = GetPlayerById(targetId);
             var poisoner = GetPlayerById(PoisonedPlayers[targetId].PoisonerId);
-            KillPoisoned(poisoner, target);
+            KillPoisoned(poisoner, tar);
         }
         PoisonedPlayers.Clear();
         foreach (var poisoner in RoleblockedPlayers.Keys)
@@ -155,18 +148,14 @@ internal class Poisoner : CovenManager
     public static bool IsRoleblocked(byte target)
     {
         if (RoleblockedPlayers.Count < 1) return false;
-        foreach (var player in RoleblockedPlayers.Keys)
-        {
-            if (RoleblockedPlayers[player].Contains(target)) return true;
-        }
-        return false;
+        return RoleblockedPlayers.Any(x => x.Value.Contains(target));
     }
-    public override bool CheckMurderOnOthersTarget(PlayerControl pc, PlayerControl _)  // Target of Pursuer attempt to murder someone
+    public override bool CheckMurderOnOthersTarget(PlayerControl killer, PlayerControl target)
     {
-        if (pc == null) return false;
-        if (IsRoleblocked(pc.PlayerId))
+        if (killer == null) return false;
+        if (IsRoleblocked(killer.PlayerId))
         {
-            if (pc.GetCustomRole() is
+            if (killer.GetCustomRole() is
                 CustomRoles.SerialKiller or
                 CustomRoles.Pursuer or
                 CustomRoles.Deputy or
@@ -174,10 +163,10 @@ internal class Poisoner : CovenManager
                 CustomRoles.Poisoner)
                 return false;
 
-            pc.ResetKillCooldown();
-            pc.SetKillCooldown();
+            killer.ResetKillCooldown();
+            killer.SetKillCooldown();
 
-            Logger.Info($"{pc.GetRealName()} fail ability because roleblocked", "Poisoner");
+            Logger.Info($"{killer.GetRealName()} fail ability because roleblocked", "Poisoner");
             return true;
         }
         return false;

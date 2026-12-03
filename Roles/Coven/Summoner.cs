@@ -24,19 +24,19 @@ internal class Summoner : CovenManager
     //================================================================\\
 
 
-    public static OptionItem SummonedKillRequirement;
-    private static OptionItem ReviveDelayOption;
-    public static OptionItem DeathTimerOption;
-    public static OptionItem KnowSummonedRoles;
-    public static OptionItem KillCooldownOption;
-    public static OptionItem NecroKillCooldownOption;
-    private static OptionItem RevealSummonedPlayer;
-    private static OptionItem AllowSummoningRevivedPlayers;
-    private static OptionItem ResummonTakesUse;
-    public static OptionItem SummonedKillsCountToSummoner;
-    public static OptionItem NoMeetingWhileSummoned;
-    private static OptionItem HasAbilityUses;
-    private static OptionItem MaxSummonsAllowed;
+    public static OptionItem SummonedKillRequirement {get; private set;}
+    private static OptionItem ReviveDelayOption {get; set;}
+    public static OptionItem DeathTimerOption {get; private set;}
+    public static OptionItem KnowSummonedRoles {get; private set;}
+    public static OptionItem KillCooldownOption {get; private set;}
+    public static OptionItem NecroKillCooldownOption {get; private set;}
+    private static OptionItem RevealSummonedPlayer {get; set;}
+    private static OptionItem AllowSummoningRevivedPlayers {get; set;}
+    private static OptionItem ResummonTakesUse {get; set;}
+    public static OptionItem SummonedKillsCountToSummoner {get; private set;}
+    public static OptionItem NoMeetingWhileSummoned {get; private set;}
+    private static OptionItem HasAbilityUses {get; set;}
+    private static OptionItem MaxSummonsAllowed {get; set;}
 
     private static readonly Dictionary<byte, RoleBase> SummonedOriginalRoles = [];
 
@@ -394,21 +394,18 @@ internal class Summoner : CovenManager
         }
     }
 
-    public override void OnReportDeadBody(PlayerControl reporter, NetworkedPlayerInfo bodyInfo)
+    public override void OnReportDeadBody(PlayerControl reporter, NetworkedPlayerInfo target)
     {
-        foreach (var player in Main.EnumeratePlayerControls())
+        foreach (var player in Main.EnumeratePlayerControls().Where(x => x.Is(CustomRoles.Summoned)))
         {
-            if (player.Is(CustomRoles.Summoned))
+            Logger.Info($"Meeting started, killing summoned player {player.GetRealName()}.", "Summoner");
+            Summoned.KillSummonedPlayer(player);
+            _ = new LateTask(() =>
             {
-                Logger.Info($"Meeting started, killing summoned player {player.GetRealName()}.", "Summoner");
-                Summoned.KillSummonedPlayer(player);
-                _ = new LateTask(() =>
-                {
-                    RestoreOriginalRole(player); // Restore their original role on report
-                }, .2f, "SummonerRestoreROle");
-                SummonedHealth.Remove(player.PlayerId); // Remove them from the timer list
-                LastUpdateTimes.Remove(player.PlayerId); // Remove the timestamp entry
-            }
+                RestoreOriginalRole(player); // Restore their original role on report
+            }, .2f, "SummonerRestoreROle");
+            SummonedHealth.Remove(player.PlayerId); // Remove them from the timer list
+            LastUpdateTimes.Remove(player.PlayerId); // Remove the timestamp entry
         }
     }
 
@@ -500,16 +497,16 @@ internal class Summoner : CovenManager
         }
     }
 
-    public override string GetLowerTextOthers(PlayerControl seer, PlayerControl target = null, bool isForMeeting = false, bool isForHud = false)
+    public override string GetLowerTextOthers(PlayerControl seer, PlayerControl seen = null, bool isForMeeting = false, bool isForHud = false)
     {
-        if (target == null || !isForHud) return string.Empty;
+        if (seen == null || !isForHud) return string.Empty;
 
         // Check if roles should be visible
-        if (KnowRole(seer, target))
+        if (KnowRole(seer, seen))
         {
-            if (target.Is(CustomRoles.Summoner))
+            if (seen.Is(CustomRoles.Summoner))
                 return CustomRoles.Summoner.ToColoredString();
-            if (target.Is(CustomRoles.Summoned))
+            if (seen.Is(CustomRoles.Summoned))
                 return CustomRoles.Summoned.ToColoredString();
         }
 
@@ -563,7 +560,7 @@ internal class Summoned : RoleBase
         var playerId = player.PlayerId;
 
         // Check if the player has a timer in SummonedHealth
-        if (Summoner.SummonedHealth.TryGetValue(playerId, out var remainingTime))
+        if (Summoner.SummonedHealth.TryGetValue(playerId, out var _))
         {
             // Get the last update time or initialize it
             if (!Summoner.LastUpdateTimes.TryGetValue(playerId, out long lastUpdateTime))
@@ -587,15 +584,12 @@ internal class Summoned : RoleBase
                     KillSummonedPlayer(player); // Kill the player                    
                     Summoner.SummonedHealth.Remove(playerId); // Remove them from the timer list
                     Summoner.LastUpdateTimes.Remove(playerId); // Remove the timestamp entry
-                    foreach (var pc in Main.EnumeratePlayerControls())
+                    foreach (var pc in Main.EnumeratePlayerControls().Where(p => p.Is(CustomRoles.Summoner)))
                     {
-                        if (pc.GetRoleClass() is Summoner summonerInstance)
+                        _ = new LateTask(() =>
                         {
-                            _ = new LateTask(() =>
-                            {
-                                Summoner.RestoreOriginalRole(player); // Restore their original role on report
-                            }, .2f, "SummonerRestoreROle");
-                        }
+                            Summoner.RestoreOriginalRole(player); // Restore their original role on report
+                        }, .2f, "SummonerRestoreROle");
                     }
                 }
             }
@@ -652,7 +646,7 @@ internal class Summoned : RoleBase
         int killRequirement = Summoner.SummonedKillRequirement.GetInt();
         if (killRequirement == 0) return string.Empty;
 
-        if (Main.PlayerStates[playerId].RoleClass is not Summoned summonedInstance) return string.Empty;
+        if (!playerId.GetPlayer().Is(CustomRoles.Summoned)) return string.Empty;
 
         int kills = Summoner.SummonedKillCounts[playerId];
         Color color = kills >= killRequirement ? Color.green : Color.red;
@@ -672,15 +666,12 @@ internal class Summoned : RoleBase
     }
     public override void OnMurderPlayerAsTarget(PlayerControl killer, PlayerControl target, bool inMeeting, bool isSuicide)
     {
-        foreach (var pc in Main.EnumeratePlayerControls())
+        foreach (var pc in Main.EnumeratePlayerControls().Where(p => p.Is(CustomRoles.Summoner)))
         {
-            if (pc.GetRoleClass() is Summoner summonerInstance)
+            _ = new LateTask(() =>
             {
-                _ = new LateTask(() =>
-                {
-                    Summoner.RestoreOriginalRole(pc); // Restore their original role on report
-                }, .2f, "SummonerRestoreROle");
-            }
+                Summoner.RestoreOriginalRole(pc); // Restore their original role on report
+            }, .2f, "SummonerRestoreROle");
         }
         Summoner.SummonedHealth.Remove(target.PlayerId); // Remove them from the timer list
         Summoner.LastUpdateTimes.Remove(target.PlayerId); // Remove the timestamp entry

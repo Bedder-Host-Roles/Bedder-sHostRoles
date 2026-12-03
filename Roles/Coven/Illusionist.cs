@@ -20,11 +20,11 @@ internal class Illusionist : CovenManager
     public override Custom_RoleType ThisRoleType => Custom_RoleType.CovenTrickery;
     //==================================================================\\
 
-    private static OptionItem IllusionCooldown;
-    private static OptionItem MaxIllusions;
-    public static OptionItem SnitchCanIllusioned;
-    private static OptionItem ResetIllusionsPerRound;
-    private static OptionItem ClearIllusionsWhenDead;
+    private static OptionItem IllusionCooldown {get; set;}
+    private static OptionItem MaxIllusions {get; set;}
+    public static OptionItem SnitchCanIllusioned {get; private set;}
+    private static OptionItem ResetIllusionsPerRound {get; set;}
+    private static OptionItem ClearIllusionsWhenDead {get; set;}
 
 
 
@@ -61,7 +61,7 @@ internal class Illusionist : CovenManager
         writer.Write(target.PlayerId);
         LegacyRpcSenders.SendSyncRoleSkill(PlayerControl.LocalPlayer.NetId, _Player.NetId, writer);
     }
-    public override void ReceiveRPC(MessageReader reader, PlayerControl NaN)
+    public override void ReceiveRPC(MessageReader reader, PlayerControl pc)
     {
         byte playerId = reader.ReadByte();
 
@@ -106,29 +106,21 @@ internal class Illusionist : CovenManager
     public static bool IsNonCovIllusioned(byte target)
     {
         if (IllusionedPlayers.Count < 1) return false;
-        bool result = false;
-        foreach (var player in IllusionedPlayers.Keys)
-        {
-            if (IllusionedPlayers[player].Contains(target) && !GetPlayerById(target).GetCustomRole().IsCovenTeam()) result = true;
-        }
-        return result;
+
+        return IllusionedPlayers.Any(kv => kv.Value.Contains(target) && !GetPlayerById(target).GetCustomRole().IsCovenTeam());
     }
     public static bool IsCovIllusioned(byte target)
     {
         if (IllusionedPlayers.Count < 1) return false;
-        bool result = false;
-        foreach (var player in IllusionedPlayers.Keys)
-        {
-            if (IllusionedPlayers[player].Contains(target) && GetPlayerById(target).GetCustomRole().IsCovenTeam()) result = true;
-        }
-        return result;
+
+        return IllusionedPlayers.Any(kv => kv.Value.Contains(target) && GetPlayerById(target).GetCustomRole().IsCovenTeam());
     }
     public override void AfterMeetingTasks()
     {
         if (ResetIllusionsPerRound.GetBool())
             IllusionedPlayers.Clear();
     }
-    private void OnPlayerDead(PlayerControl killer, PlayerControl deadPlayer, bool inMeeting)
+    private static void OnPlayerDead(PlayerControl killer, PlayerControl deadPlayer, bool inMeeting)
     {
         if (!ClearIllusionsWhenDead.GetBool()) return;
         foreach (var player in IllusionedPlayers.Keys)
@@ -138,11 +130,11 @@ internal class Illusionist : CovenManager
     }
 
 
-    public override string GetMark(PlayerControl seer, PlayerControl seen = null, bool isForMeeting = false) => (IllusionedPlayers.TryGetValue(seer.PlayerId, out var Targets) && Targets.Contains(seen.PlayerId)) ? ColorString(GetRoleColor(CustomRoles.Illusionist), "ø") : string.Empty;
-    public override string GetMarkOthers(PlayerControl seer, PlayerControl target, bool isForMeeting = false)
+    public override string GetMark(PlayerControl seer, PlayerControl seen, bool isForMeeting = false) => (IllusionedPlayers.TryGetValue(seer.PlayerId, out var Targets) && Targets.Contains(seen.PlayerId)) ? ColorString(GetRoleColor(CustomRoles.Illusionist), "ø") : string.Empty;
+    public override string GetMarkOthers(PlayerControl seer, PlayerControl seen, bool isForMeeting = false)
     {
         if (_Player == null) return string.Empty;
-        if ((IsCovIllusioned(target.PlayerId) || IsNonCovIllusioned(target.PlayerId)) && ((seer.GetCustomRole().IsCovenTeam() && seer.PlayerId != _Player.PlayerId) || !seer.IsAlive()))
+        if ((IsCovIllusioned(seen.PlayerId) || IsNonCovIllusioned(seen.PlayerId)) && ((seer.GetCustomRole().IsCovenTeam() && seer.PlayerId != _Player.PlayerId) || !seer.IsAlive()))
         {
             return ColorString(GetRoleColor(CustomRoles.Illusionist), "ø");
         }

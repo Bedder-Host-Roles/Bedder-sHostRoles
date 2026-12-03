@@ -21,9 +21,9 @@ internal class Ritualist : CovenManager
     public override Custom_RoleType ThisRoleType => Custom_RoleType.CovenPower;
     //==================================================================\\
 
-    private static OptionItem MaxRitsPerRound;
-    public static OptionItem EnchantedKnowsCoven;
-    public static OptionItem EnchantedKnowsEnchanted;
+    private static OptionItem MaxRitsPerRound {get; set;}
+    public static OptionItem EnchantedKnowsCoven {get; private set;}
+    public static OptionItem EnchantedKnowsEnchanted {get; private set;}
 
     private static readonly Dictionary<byte, int> RitualLimit = [];
     private static readonly Dictionary<byte, List<byte>> EnchantedPlayers = [];
@@ -42,13 +42,13 @@ internal class Ritualist : CovenManager
         RitualLimit.Clear();
         EnchantedPlayers.Clear();
     }
-    public override void Add(byte PlayerId)
+    public override void Add(byte playerId)
     {
-        EnchantedPlayers[PlayerId] = [];
-        RitualLimit.Add(PlayerId, MaxRitsPerRound.GetInt());
+        EnchantedPlayers[playerId] = [];
+        RitualLimit.Add(playerId, MaxRitsPerRound.GetInt());
     }
     public override bool CanUseKillButton(PlayerControl pc) => HasNecronomicon(pc);
-    public override void OnReportDeadBody(PlayerControl hatsune, NetworkedPlayerInfo miku)
+    public override void OnReportDeadBody(PlayerControl reporter, NetworkedPlayerInfo target)
     {
         foreach (var pid in RitualLimit.Keys)
         {
@@ -111,9 +111,6 @@ internal class Ritualist : CovenManager
         }
 
         bool isUI = player.IsModded();
-
-
-        var originMsg = text;
 
         if (!GameStates.IsMeeting || player == null || GameStates.IsExilling) return;
         if (!player.Is(CustomRoles.Ritualist)) return;
@@ -204,7 +201,7 @@ internal class Ritualist : CovenManager
         // Parse the ID and role separately; passing the full command to GetRoleByName
         // includes the command alias and prevents the role name from matching.
         var parts = msg.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        var idIndex = parts.Length > 0 && parts[0].StartsWith("/")
+        var idIndex = parts.Length > 0 && parts[0].StartsWith('/')
             ? 1
             : 0;
 

@@ -23,9 +23,9 @@ internal class MoonDancer : CovenManager
     public override Custom_RoleType ThisRoleType => Custom_RoleType.CovenUtility;
     //==================================================================\\
 
-    private static OptionItem BatonPassCooldown;
-    private static OptionItem BlastOffChance;
-    private static OptionItem BatonPassEnabledAddons;
+    private static OptionItem BatonPassCooldown {get; set;}
+    private static OptionItem BlastOffChance {get; set;}
+    private static OptionItem BatonPassEnabledAddons {get; set;}
 
     private static List<CustomRoles> addons = [];
     private static readonly Dictionary<byte, HashSet<byte>> BatonPassList = [];
@@ -73,7 +73,7 @@ internal class MoonDancer : CovenManager
         }
         LegacyRpcSenders.SendSyncRoleSkill(PlayerControl.LocalPlayer.NetId, _Player.NetId, writer);
     }
-    public override void ReceiveRPC(MessageReader reader, PlayerControl NaN)
+    public override void ReceiveRPC(MessageReader reader, PlayerControl pc)
     {
         byte playerId = reader.ReadByte();
         if (playerId == byte.MaxValue)
@@ -100,30 +100,22 @@ internal class MoonDancer : CovenManager
         var target = GetPlayerById(id);
 
         var penguins = GetRoleBasesByType<Penguin>()?.ToList();
-        if (penguins != null)
-        {
-            if (penguins.Any(pg => target.PlayerId == pg.AbductVictim?.PlayerId))
-            {
-                return false;
-            }
-        }
+        if (penguins != null && penguins.Any(pg => target.PlayerId == pg.AbductVictim?.PlayerId))
+            return false;
 
         return target != null && target.CanBeTeleported() && !target.IsTransformedNeutralApocalypse() && !Medic.IsProtected(target.PlayerId) && !target.Is(CustomRoles.GM) && !IsBlasted(pc, id) && !IsBlasted(id);
     }
     private static bool IsBlasted(PlayerControl pc, byte id) => BlastedOffList.ContainsKey(pc.PlayerId) && BlastedOffList[pc.PlayerId].Contains(id);
     public static bool IsBlasted(byte id)
     {
-        foreach (var bl in BlastedOffList)
-            if (bl.Value.Contains(id))
-                return true;
-        return false;
+        return BlastedOffList.Any(a => a.Value.Contains(id));
     }
     private void BlastPlayer(PlayerControl pc, PlayerControl target)
     {
         if (pc == null || target == null || !target.CanBeTeleported()) return;
         if (Mini.Age < 18 && (target.Is(CustomRoles.NiceMini) || target.Is(CustomRoles.EvilMini)))
         {
-            pc.Notify(Utils.ColorString(Utils.GetRoleColor(CustomRoles.NiceMini), GetString("CantEat")));
+            pc.Notify(ColorString(GetRoleColor(CustomRoles.NiceMini), GetString("CantEat")));
             return;
         }
 
@@ -149,43 +141,40 @@ internal class MoonDancer : CovenManager
     public override bool OnCheckMurderAsKiller(PlayerControl killer, PlayerControl target)
     {
         if (killer == null || target == null) return false;
-        if (killer.CheckDoubleTrigger(target, () => { SetBatonPass(killer, target); }))
+        if (killer.CheckDoubleTrigger(target, () => { SetBatonPass(killer, target); }) && HasNecronomicon(killer))
         {
-            if (HasNecronomicon(killer))
+            var rd = IRandom.Instance;
+            if (target.GetCustomRole().IsCovenTeam() && !(Main.PlayerStates[killer.PlayerId].IsRandomizer || Main.PlayerStates[target.PlayerId].IsRandomizer))
             {
-                var rd = IRandom.Instance;
-                if (target.GetCustomRole().IsCovenTeam() && !(Main.PlayerStates[killer.PlayerId].IsRandomizer || Main.PlayerStates[target.PlayerId].IsRandomizer))
+                killer.Notify(GetString("MoonDancerCantBlastOff"));
+                return false;
+            }
+            if (rd.Next(0, 101) < BlastOffChance.GetInt())
+            {
+                if (CanBlast(killer, target.PlayerId))
                 {
-                    killer.Notify(GetString("MoonDancerCantBlastOff"));
-                    return false;
-                }
-                if (rd.Next(0, 101) < BlastOffChance.GetInt())
-                {
-                    if (CanBlast(killer, target.PlayerId))
-                    {
-                        BlastPlayer(killer, target);
-                        if (!DisableShieldAnimations.GetBool()) killer.RpcGuardAndKill(killer);
-                        killer.ResetKillCooldown();
-                        killer.SetKillCooldown();
-                        killer.RPCPlayCustomSound("BlastOff");
-                        target.RPCPlayCustomSound("BlastOff");
-                    }
-                    else
-                    {
-                        killer.ResetKillCooldown();
-                        killer.SetKillCooldown();
-                        killer.Notify(GetString("MoonDancerCantBlastOff"));
-                    }
-                    return false;
+                    BlastPlayer(killer, target);
+                    if (!DisableShieldAnimations.GetBool()) killer.RpcGuardAndKill(killer);
+                    killer.ResetKillCooldown();
+                    killer.SetKillCooldown();
+                    killer.RPCPlayCustomSound("BlastOff");
+                    target.RPCPlayCustomSound("BlastOff");
                 }
                 else
                 {
-                    _ = new LateTask(() =>
-                    {
-                        killer.Notify(GetString("MoonDancerNormalKill"));
-                    }, target.Is(CustomRoles.Burst) ? Burst.BurstKillDelay.GetFloat() : 0f, "BurstKillCheck");
-                    return true;
+                    killer.ResetKillCooldown();
+                    killer.SetKillCooldown();
+                    killer.Notify(GetString("MoonDancerCantBlastOff"));
                 }
+                return false;
+            }
+            else
+            {
+                _ = new LateTask(() =>
+                {
+                    killer.Notify(GetString("MoonDancerNormalKill"));
+                }, target.Is(CustomRoles.Burst) ? Burst.BurstKillDelay.GetFloat() : 0f, "BurstKillCheck");
+                return true;
             }
         }
         
@@ -235,7 +224,6 @@ internal class MoonDancer : CovenManager
     }
     private static void DistributeAddOns(PlayerControl md)
     {
-        var rd = IRandom.Instance;
         foreach (var pc in BatonPassList[md.PlayerId])
         {
             var player = GetPlayerById(pc);
@@ -248,7 +236,7 @@ internal class MoonDancer : CovenManager
 
             player.CheckConflictedAddOnsFromList(ref addons);
 
-            var addon = addons.RandomElement();
+            CustomRoles addon;
             var helpful = GroupedAddons[AddonTypes.Helpful].Where(addons.Contains).ToList();
             var harmful = GroupedAddons[AddonTypes.Harmful].Where(addons.Contains).ToList();
             if (player.GetCustomRole().IsCovenTeam() || Lovers.AreLovers(player, md))
@@ -303,14 +291,14 @@ internal class MoonDancer : CovenManager
         }
         SyncBlastList();
     }
-    public override void OnMurderPlayerAsTarget(PlayerControl killer, PlayerControl moonDancer, bool inMeeting, bool isSuicide)
+    public override void OnMurderPlayerAsTarget(PlayerControl killer, PlayerControl target, bool inMeeting, bool isSuicide)
     {
-        if (inMeeting || !BlastedOffList.TryGetValue(moonDancer.PlayerId, out var blastedOff)) return;
+        if (inMeeting || !BlastedOffList.TryGetValue(target.PlayerId, out var blastedOff)) return;
 
         foreach (var bl in blastedOff)
         {
             var pc = GetPlayerById(bl);
-            pc.SetRealKiller(moonDancer);
+            pc.SetRealKiller(target);
             pc.RpcExileV2();
             pc.SetDeathReason(PlayerState.DeathReason.BlastedOff);
         }
