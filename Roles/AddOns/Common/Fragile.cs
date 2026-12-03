@@ -8,11 +8,11 @@ public class Fragile : IAddon
     private const int Id = 20600;
     public AddonTypes Type => AddonTypes.Harmful;
 
-    private static OptionItem ImpCanKillFragile;
-    private static OptionItem CrewCanKillFragile;
-    private static OptionItem NeutralCanKillFragile;
-    private static OptionItem CovenCanKillFragile;
-    private static OptionItem FragileKillerLunge;
+    private static OptionItem ImpCanKillFragile {get; set;}
+    private static OptionItem CrewCanKillFragile {get; set;}
+    private static OptionItem NeutralCanKillFragile {get; set;}
+    private static OptionItem CovenCanKillFragile {get; set;}
+    private static OptionItem FragileKillerLunge {get; set;}
 
     public void SetupCustomOption()
     {

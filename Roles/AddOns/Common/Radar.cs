@@ -22,25 +22,25 @@ public class Radar : IAddon
     { }
     public void Remove(byte playerId)
     { }
-    public void OnFixedUpdateLowLoad(PlayerControl seer)
+    public void OnFixedUpdateLowLoad(PlayerControl pc)
     {
-        if (!seer.Is(CustomRoles.Radar) || seer.inVent || !seer.IsAlive() || !GameStates.IsInTask) return;
+        if (!pc.Is(CustomRoles.Radar) || pc.inVent || !pc.IsAlive() || !GameStates.IsInTask) return;
         if (Main.AllAlivePlayerControls.Count <= 1) return;
 
-        PlayerControl closest = Main.EnumerateAlivePlayerControls().Where(x => x.PlayerId != seer.PlayerId).MinBy(x => Utils.GetDistance(seer.GetCustomPosition(), x.GetCustomPosition()));
-        if (ClosestPlayer.TryGetValue(seer.PlayerId, out var targetId))
+        PlayerControl closest = Main.EnumerateAlivePlayerControls().Where(x => x.PlayerId != pc.PlayerId).MinBy(x => Utils.GetDistance(pc.GetCustomPosition(), x.GetCustomPosition()));
+        if (ClosestPlayer.TryGetValue(pc.PlayerId, out var targetId))
         {
             if (targetId != closest.PlayerId)
             {
-                ClosestPlayer[seer.PlayerId] = closest.PlayerId;
-                TargetArrow.Remove(seer.PlayerId, targetId);
-                TargetArrow.Add(seer.PlayerId, closest.PlayerId);
+                ClosestPlayer[pc.PlayerId] = closest.PlayerId;
+                TargetArrow.Remove(pc.PlayerId, targetId);
+                TargetArrow.Add(pc.PlayerId, closest.PlayerId);
             }
         }
         else
         {
-            ClosestPlayer[seer.PlayerId] = closest.PlayerId;
-            TargetArrow.Add(seer.PlayerId, closest.PlayerId);
+            ClosestPlayer[pc.PlayerId] = closest.PlayerId;
+            TargetArrow.Add(pc.PlayerId, closest.PlayerId);
         }
     }
     public static string GetPlayerArrow(PlayerControl seer, PlayerControl target, bool isForMeeting = false)

@@ -675,7 +675,7 @@ class CheckForEndVotingPatch
             if (pc.Is(CustomRoles.Susceptible))
             {
                 Susceptible.CallEnabledAndChange(pc);
-                deathReason = Susceptible.randomReason;
+                deathReason = Susceptible.RandomReason;
             }
 
             if (Main.AfterMeetingDeathPlayers.TryAdd(playerId, deathReason))

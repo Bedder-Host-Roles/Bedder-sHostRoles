@@ -8,9 +8,9 @@ public class Loyal : IAddon
     private const int Id = 19400;
     public AddonTypes Type => AddonTypes.Helpful;
 
-    public static OptionItem ImpCanBeLoyal;
-    public static OptionItem CrewCanBeLoyal;
-    public static OptionItem CovenCanBeLoyal;
+    public static OptionItem ImpCanBeLoyal {get; private set;}
+    public static OptionItem CrewCanBeLoyal {get; private set;}
+    public static OptionItem CovenCanBeLoyal {get; private set;}
     public void SetupCustomOption()
     {
         SetupAdtRoleOptions(Id, CustomRoles.Loyal, canSetNum: true);

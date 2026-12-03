@@ -6,12 +6,12 @@ public class Antidote : IAddon
 {
     public CustomRoles Role => CustomRoles.Antidote;
     private const int Id = 21400;
-    public static bool IsEnable = false;
+    public static bool IsEnable {get; private set;} = false;
     public AddonTypes Type => AddonTypes.Mixed;
 
 
-    private static OptionItem AntidoteCDOpt;
-    private static OptionItem AntidoteCDReset;
+    private static OptionItem AntidoteCDOpt {get; set;}
+    private static OptionItem AntidoteCDReset {get; set;}
 
     private static readonly HashSet<byte> playerList = [];
     private static readonly Dictionary<byte, int> KilledAntidote = [];

@@ -9,7 +9,7 @@ public class Youtuber : IAddon
     private const int Id = 25500;
     public AddonTypes Type => AddonTypes.Misc;
 
-    public static OptionItem KillerWinsWithYouTuber;
+    public static OptionItem KillerWinsWithYouTuber {get; private set;}
 
     public void SetupCustomOption()
     {

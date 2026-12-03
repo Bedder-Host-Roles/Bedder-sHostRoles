@@ -11,11 +11,11 @@ public class Bait : IAddon
     private const int Id = 18700;
     public AddonTypes Type => AddonTypes.Helpful;
 
-    public static OptionItem BaitDelayMin;
-    public static OptionItem BaitDelayMax;
-    public static OptionItem BaitDelayNotify;
-    public static OptionItem BaitNotification;
-    public static OptionItem BaitCanBeReportedUnderAllConditions;
+    public static OptionItem BaitDelayMin {get; private set;}
+    public static OptionItem BaitDelayMax {get; private set;}
+    public static OptionItem BaitDelayNotify {get; private set;}
+    public static OptionItem BaitNotification {get; private set;}
+    public static OptionItem BaitCanBeReportedUnderAllConditions {get; private set;}
 
     public static readonly HashSet<byte> BaitAlive = [];
 
@@ -62,15 +62,26 @@ public class Bait : IAddon
             MeetingHudStartPatch.AddMsg(string.Format(GetString("BaitAdviceAlive"), string.Join(separator, baitAliveList)), 255, Utils.ColorString(Utils.GetRoleColor(CustomRoles.Bait), GetString("Bait").ToUpper()));
         }
     }
+
+    private static void DoBaitReport(PlayerControl killer, PlayerControl target)
+    {
+        killer.RPCPlayCustomSound("Congrats");
+        target.RPCPlayCustomSound("Congrats");
+        float delay;
+        if (BaitDelayMax.GetFloat() < BaitDelayMin.GetFloat()) delay = 0f;
+        else delay = IRandom.Instance.Next((int)BaitDelayMin.GetFloat(), (int)BaitDelayMax.GetFloat() + 1);
+        delay = Math.Max(delay, 0.15f);
+        if (delay > 0.15f && BaitDelayNotify.GetBool()) killer.Notify(Utils.ColorString(Utils.GetRoleColor(CustomRoles.Bait), string.Format(GetString("KillBaitNotify"), (int)delay)), delay);
+        Logger.Info($"{killer.GetNameWithRole()} 击杀诱饵 => {target.GetNameWithRole()}", "MurderPlayer");
+        _ = new LateTask(() => { if (GameStates.IsInTask && GameStates.IsInGame) killer?.CmdReportDeadBody(target.Data); }, delay, "Bait Self Report");
+    }
+
     public static void BaitAfterDeathTasks(PlayerControl killer, PlayerControl target)
     {
-        if (killer.PlayerId == target.PlayerId)
+        if (killer.PlayerId == target.PlayerId && target.GetRealKiller() != null)
         {
-            if (target.GetRealKiller() != null)
-            {
-                if (!target.GetRealKiller().IsAlive()) return;
-                killer = target.GetRealKiller();
-            }
+            if (!target.GetRealKiller().IsAlive()) return;
+            killer = target.GetRealKiller();
         }
 
         if (killer.PlayerId == target.PlayerId) return;
@@ -84,17 +95,7 @@ public class Bait : IAddon
             || (killer.Is(CustomRoles.Oblivious) && Oblivious.ObliviousBaitImmune.GetBool()))
             return;
 
-        {
-            killer.RPCPlayCustomSound("Congrats");
-            target.RPCPlayCustomSound("Congrats");
-            float delay;
-            if (BaitDelayMax.GetFloat() < BaitDelayMin.GetFloat()) delay = 0f;
-            else delay = IRandom.Instance.Next((int)BaitDelayMin.GetFloat(), (int)BaitDelayMax.GetFloat() + 1);
-            delay = Math.Max(delay, 0.15f);
-            if (delay > 0.15f && BaitDelayNotify.GetBool()) killer.Notify(Utils.ColorString(Utils.GetRoleColor(CustomRoles.Bait), string.Format(GetString("KillBaitNotify"), (int)delay)), delay);
-            Logger.Info($"{killer.GetNameWithRole()} 击杀诱饵 => {target.GetNameWithRole()}", "MurderPlayer");
-            _ = new LateTask(() => { if (GameStates.IsInTask && GameStates.IsInGame) killer?.CmdReportDeadBody(target.Data); }, delay, "Bait Self Report");
-        }
+        DoBaitReport(killer, target);
     }
 }
 

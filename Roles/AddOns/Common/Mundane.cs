@@ -8,8 +8,8 @@ public class Mundane : IAddon
     private const int Id = 26700;
     public AddonTypes Type => AddonTypes.Harmful;
 
-    public static OptionItem CanBeOnCrew;
-    public static OptionItem CanBeOnNeutral;
+    public static OptionItem CanBeOnCrew {get; private set;}
+    public static OptionItem CanBeOnNeutral {get; private set;}
 
     public void SetupCustomOption()
     {

@@ -8,10 +8,10 @@ public class Egoist : IAddon
     private const int Id = 23500;
     public AddonTypes Type => AddonTypes.Misc;
 
-    public static OptionItem CrewCanBeEgoist;
-    public static OptionItem ImpCanBeEgoist;
-    public static OptionItem ImpEgoistVisibalToAllies;
-    public static OptionItem EgoistCountAsConverted;
+    public static OptionItem CrewCanBeEgoist {get; private set;}
+    public static OptionItem ImpCanBeEgoist {get; private set;}
+    public static OptionItem ImpEgoistVisibalToAllies {get; private set;}
+    public static OptionItem EgoistCountAsConverted {get; private set;}
 
     public void SetupCustomOption()
     {

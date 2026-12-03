@@ -9,20 +9,17 @@ public class Aware : IAddon
 {
     public CustomRoles Role => CustomRoles.Aware;
     private const int Id = 21600;
-    public static bool IsEnable = false;
+    public static bool IsEnable {get; private set;} = false;
     public AddonTypes Type => AddonTypes.Mixed;
 
-    public static OptionItem ImpCanBeAware;
-    public static OptionItem CrewCanBeAware;
-    public static OptionItem NeutralCanBeAware;
-    private static OptionItem AwareknowRole;
+    private static OptionItem AwareKnowRole {get; set;}
 
     public static readonly Dictionary<byte, HashSet<string>> AwareInteracted = [];
 
     public void SetupCustomOption()
     {
         SetupAdtRoleOptions(21600, CustomRoles.Aware, canSetNum: true, teamSpawnOptions: true);
-        AwareknowRole = BooleanOptionItem.Create(Id + 13, "AwareKnowRole", true, TabGroup.Addons, false).SetParent(CustomRoleSpawnChances[CustomRoles.Aware]);
+        AwareKnowRole = BooleanOptionItem.Create(Id + 13, "AwareKnowRole", true, TabGroup.Addons, false).SetParent(CustomRoleSpawnChances[CustomRoles.Aware]);
     }
 
     public void Init()
@@ -77,7 +74,7 @@ public class Aware : IAddon
                 string rolelist = "Someone";
                 _ = new LateTask(() =>
                 {
-                    if (AwareknowRole.GetBool())
+                    if (AwareKnowRole.GetBool())
                         rolelist = string.Join(", ", list);
 
                     Utils.SendMessage(string.Format(GetString("AwareInteracted"), rolelist), pid, Utils.ColorString(Utils.GetRoleColor(CustomRoles.Aware), GetString("AwareTitle")));

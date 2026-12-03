@@ -8,7 +8,7 @@ public class Trapper : IAddon
     private const int Id = 18800;
     public AddonTypes Type => AddonTypes.Helpful;
 
-    public static OptionItem TrapperBlockMoveTime;
+    public static OptionItem TrapperBlockMoveTime {get; private set;}
 
     public void SetupCustomOption()
     {

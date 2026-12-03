@@ -11,12 +11,12 @@ public class Rainbow : IAddon
     private const int Id = 27700;
     public AddonTypes Type => AddonTypes.Misc;
 
-    private static OptionItem RainbowColorChangeCoolDown;
-    private static OptionItem ChangeInCamouflage;
+    private static OptionItem RainbowColorChangeCoolDown {get; set;}
+    private static OptionItem ChangeInCamouflage {get; set;}
 
     private static readonly HashSet<byte> playerList = [];
-    public static bool IsEnabled = false;
-    private static long LastColorChange;
+    public static bool IsEnabled {get; private set;} = false;
+    private static long LastColorChange {get; set;}
 
     public void SetupCustomOption()
     {
@@ -81,10 +81,5 @@ public class Rainbow : IAddon
         {
             ChangeColor(player);
         }
-    }
-    private static int PickRandomColor()
-    {
-        //make this function so we may extend it in the future
-        return IRandom.Instance.Next(0, 18);
     }
 }

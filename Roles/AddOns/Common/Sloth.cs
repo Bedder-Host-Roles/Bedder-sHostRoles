@@ -9,7 +9,7 @@ public class Sloth : IAddon
     private const int Id = 29700;
     public AddonTypes Type => AddonTypes.Harmful;
 
-    private static OptionItem OptionSpeed;
+    private static OptionItem OptionSpeed {get; set;}
 
     public void SetupCustomOption()
     {

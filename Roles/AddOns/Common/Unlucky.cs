@@ -8,11 +8,11 @@ public class Unlucky : IAddon
     private const int Id = 21000;
     public AddonTypes Type => AddonTypes.Harmful;
 
-    private static OptionItem UnluckyTaskSuicideChance;
-    private static OptionItem UnluckyKillSuicideChance;
-    private static OptionItem UnluckyVentSuicideChance;
-    private static OptionItem UnluckyReportSuicideChance;
-    private static OptionItem UnluckyOpenDoorSuicideChance;
+    private static OptionItem UnluckyTaskSuicideChance {get; set;}
+    private static OptionItem UnluckyKillSuicideChance {get; set;}
+    private static OptionItem UnluckyVentSuicideChance {get; set;}
+    private static OptionItem UnluckyReportSuicideChance {get; set;}
+    private static OptionItem UnluckyOpenDoorSuicideChance {get; set;}
 
     [Obfuscation(Exclude = true)]
     public enum StateSuicide

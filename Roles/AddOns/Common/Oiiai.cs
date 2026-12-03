@@ -12,13 +12,13 @@ public class Oiiai : IAddon
     public CustomRoles Role => CustomRoles.Oiiai;
     private const int Id = 25700;
     private readonly static List<byte> playerIdList = [];
-    public static bool IsEnable = false;
+    public static bool IsEnable {get; private set;} = false;
     public AddonTypes Type => AddonTypes.Mixed;
 
 
-    private static OptionItem CanPassOn;
-    private static OptionItem ShouldChangeRoleOnNeutral;
-    private static OptionItem ChangeNeutralRole;
+    private static OptionItem CanPassOn {get; set;}
+    private static OptionItem ShouldChangeRoleOnNeutral {get; set;}
+    private static OptionItem ChangeNeutralRole {get; set;}
 
     public static readonly List<string> ChangeRoles = [];
 
@@ -64,15 +64,22 @@ public class Oiiai : IAddon
             IsEnable = false;
     }
 
+    private static bool OiiaiValid(PlayerControl killer, PlayerControl target)
+    {
+        if (killer == null || target == null) return false;
+        if (killer.PlayerId == target.PlayerId) return false;
+        if (killer.Is(CustomRoles.KillingMachine) || killer.IsTransformedNeutralApocalypse()) return false;
+        if ((killer.Is(CustomRoles.Ghoul) || killer.Is(CustomRoles.Burst)) && !killer.IsAlive()) return false;
+        if (!target.Is(CustomRoles.Oiiai)) return false;
+        if (!CanGetOiiaied(killer)) return false;
+        if (!killer.IsAlive()) return false;
+
+        return true;
+    }
+
     public static void OnMurderPlayer(PlayerControl killer, PlayerControl target)
     {
-        if (killer == null || target == null) return;
-        if (killer.PlayerId == target.PlayerId) return;
-        if (killer.Is(CustomRoles.KillingMachine) || killer.IsTransformedNeutralApocalypse()) return;
-        if ((killer.Is(CustomRoles.Ghoul) || killer.Is(CustomRoles.Burst)) && !killer.IsAlive()) return;
-        if (!target.Is(CustomRoles.Oiiai)) return;
-        if (!CanGetOiiaied(killer)) return;
-        if (!killer.IsAlive()) return;
+        if (!OiiaiValid(killer, target)) return;
 
         if (CanPassOn.GetBool() && !playerIdList.Contains(killer.PlayerId))
         {
@@ -108,11 +115,11 @@ public class Oiiai : IAddon
             killer.RpcSetCustomRole(CustomRoles.Enchanted);
             Logger.Info($"Oiiai {killer.GetNameWithRole().RemoveHtmlTags()} with Coven without Necronomicon.", "Oiiai");
         }
-        else if (CovenManager.HasNecronomicon(killer))
-        {
-            // Necronomicon holder immune to Oiiai
-            Logger.Info($"Oiiai {killer.GetNameWithRole().RemoveHtmlTags()} with Coven with Necronomicon.", "Oiiai");
-        }
+        // else if (CovenManager.HasNecronomicon(killer))
+        // {
+        //     // Necronomicon holder immune to Oiiai
+        //     Logger.Info($"Oiiai {killer.GetNameWithRole().RemoveHtmlTags()} with Coven with Necronomicon.", "Oiiai");
+        // }
         else if (killerRole.IsMadmate())
         {
             killer.GetRoleClass().OnRemove(killer.PlayerId);

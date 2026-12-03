@@ -8,7 +8,7 @@ public class Overclocked : IAddon
     private const int Id = 19800;
     public AddonTypes Type => AddonTypes.Helpful;
 
-    public static OptionItem OverclockedReduction;
+    public static OptionItem OverclockedReduction {get; private set;}
 
     public void SetupCustomOption()
     {

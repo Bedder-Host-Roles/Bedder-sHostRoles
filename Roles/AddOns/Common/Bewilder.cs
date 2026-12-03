@@ -9,11 +9,11 @@ public class Bewilder : IAddon
     private const int Id = 18900;
     public AddonTypes Type => AddonTypes.Helpful;
 
-    private static OptionItem BewilderVision;
-    private static OptionItem KillerGetBewilderVision;
+    private static OptionItem BewilderVision {get; set;}
+    private static OptionItem KillerGetBewilderVision {get; set;}
 
     private static readonly HashSet<byte> playerList = [];
-    public static bool IsEnable;
+    public static bool IsEnable {get; private set;}
 
     public void SetupCustomOption()
     {

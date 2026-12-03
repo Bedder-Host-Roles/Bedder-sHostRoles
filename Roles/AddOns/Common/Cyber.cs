@@ -10,11 +10,11 @@ public class Cyber : IAddon
 
     public static readonly HashSet<byte> CyberDead = [];
 
-    public static OptionItem ImpKnowCyberDead;
-    public static OptionItem CrewKnowCyberDead;
-    public static OptionItem NeutralKnowCyberDead;
-    public static OptionItem CovenKnowCyberDead;
-    public static OptionItem CyberKnown;
+    public static OptionItem ImpKnowCyberDead {get; private set;}
+    public static OptionItem CrewKnowCyberDead {get; private set;}
+    public static OptionItem NeutralKnowCyberDead {get; private set;}
+    public static OptionItem CovenKnowCyberDead {get; private set;}
+    public static OptionItem CyberKnown {get; private set;}
 
     public void SetupCustomOption()
     {
@@ -40,16 +40,22 @@ public class Cyber : IAddon
         CyberDead.Clear();
     }
 
+    private static bool KnowsCyberDead(PlayerControl pc)
+    {
+        if (pc.GetCustomRole().IsImpostor() && ImpKnowCyberDead.GetBool()) return true;
+        if (pc.GetCustomRole().IsCrewmate() && CrewKnowCyberDead.GetBool()) return true;
+        if (pc.GetCustomRole().IsNeutral() && NeutralKnowCyberDead.GetBool()) return true;
+        if (pc.GetCustomRole().IsCoven() && CovenKnowCyberDead.GetBool()) return true;
+        return false;
+    }
+
     public static void AfterCyberDeadTask(PlayerControl target, bool inMeeting)
     {
         if (target.IsDisconnected()) return;
 
         foreach (var pc in Main.EnumeratePlayerControls())
         {
-            if (!ImpKnowCyberDead.GetBool() && pc.GetCustomRole().IsImpostor()) continue;
-            if (!NeutralKnowCyberDead.GetBool() && pc.GetCustomRole().IsNeutral()) continue;
-            if (!CrewKnowCyberDead.GetBool() && pc.GetCustomRole().IsCrewmate()) continue;
-            if (!CovenKnowCyberDead.GetBool() && pc.GetCustomRole().IsCoven()) continue;
+            if (!KnowsCyberDead(pc)) continue;
 
             if (inMeeting)
             {

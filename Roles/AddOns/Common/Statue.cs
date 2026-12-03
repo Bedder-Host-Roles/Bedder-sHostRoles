@@ -1,3 +1,4 @@
+using System;
 using AmongUs.GameOptions;
 
 namespace BHR.Roles.AddOns.Common;
@@ -7,12 +8,12 @@ public class Statue : IAddon
     public CustomRoles Role => CustomRoles.Statue;
     private const int Id = 13800;
     public AddonTypes Type => AddonTypes.Harmful;
-    public static bool IsEnable = false;
+    public static bool IsEnable {get; private set;} = false;
 
-    private static OptionItem SlowDown;
-    private static OptionItem PeopleAmount;
+    private static OptionItem SlowDown {get; set;}
+    private static OptionItem PeopleAmount {get; set;}
 
-    private static bool Active;
+    private static bool Active {get; set;}
     private static readonly HashSet<byte> CountNearplr = [];
     private static readonly Dictionary<byte, float> TempSpeed = [];
 
@@ -41,7 +42,7 @@ public class Statue : IAddon
     }
     public void Remove(byte playerId)
     {
-        if (Main.AllPlayerSpeed[playerId] == SlowDown.GetFloat())
+        if (Math.Abs(Main.AllPlayerSpeed[playerId] - SlowDown.GetFloat()) <= 0.01)
         {
             Main.AllPlayerSpeed[playerId] = Main.AllPlayerSpeed[playerId] - SlowDown.GetFloat() + TempSpeed[playerId];
             playerId.GetPlayer()?.MarkDirtySettings();
@@ -67,17 +68,43 @@ public class Statue : IAddon
         }, 6f);
     }
 
-    public void OnFixedUpdate(PlayerControl victim)
+    private static void DoSlowdown(PlayerControl pc)
     {
-        if (!victim.Is(CustomRoles.Statue)) return;
-        if (!victim.IsAlive() && victim != null)
+        if (Active)
         {
-            var currentSpeed = Main.AllPlayerSpeed[victim.PlayerId];
-            var normalSpeed = Main.RealOptionsData.GetFloat(FloatOptionNames.PlayerSpeedMod);
-            if (currentSpeed != normalSpeed)
+            foreach (var plr in Main.EnumerateAlivePlayerControls().Where(p => Utils.GetDistance(p.transform.position, pc.transform.position) < 2f && p != pc && !CountNearplr.Contains(p.PlayerId)))
             {
-                Main.AllPlayerSpeed[victim.PlayerId] = normalSpeed;
-                victim.MarkDirtySettings();
+                CountNearplr.Add(plr.PlayerId);
+            }
+
+            if (CountNearplr.Count >= PeopleAmount.GetInt())
+            {
+                if (Math.Abs(Main.AllPlayerSpeed[pc.PlayerId] - SlowDown.GetFloat()) > 0.01)
+                {
+                    Main.AllPlayerSpeed[pc.PlayerId] = SlowDown.GetFloat();
+                    pc.MarkDirtySettings();
+                }
+            }
+            else if (Math.Abs(Main.AllPlayerSpeed[pc.PlayerId] - SlowDown.GetFloat()) <= 0.01)
+            {
+                float tmpFloat = TempSpeed[pc.PlayerId];
+                Main.AllPlayerSpeed[pc.PlayerId] = Main.AllPlayerSpeed[pc.PlayerId] - SlowDown.GetFloat() + tmpFloat;
+                pc.MarkDirtySettings();
+            }
+        }
+    }
+
+    public void OnFixedUpdate(PlayerControl pc)
+    {
+        if (!pc.Is(CustomRoles.Statue)) return;
+        if (!pc.IsAlive() && pc != null)
+        {
+            var currentSpeed = Main.AllPlayerSpeed[pc.PlayerId];
+            var normalSpeed = Main.RealOptionsData.GetFloat(FloatOptionNames.PlayerSpeedMod);
+            if (Math.Abs(currentSpeed - normalSpeed) > 0.01)
+            {
+                Main.AllPlayerSpeed[pc.PlayerId] = normalSpeed;
+                pc.MarkDirtySettings();
             }
             return;
         }
@@ -88,37 +115,12 @@ public class Statue : IAddon
             {
                 CountNearplr.Remove(PVC.PlayerId);
             }
-            if (CountNearplr.Contains(PVC.PlayerId) && Utils.GetDistance(PVC.transform.position, victim.transform.position) > 2f)
+            if (CountNearplr.Contains(PVC.PlayerId) && Utils.GetDistance(PVC.transform.position, pc.transform.position) > 2f)
             {
                 CountNearplr.Remove(PVC.PlayerId);
             }
         }
 
-        if (Active)
-        {
-            foreach (var plr in Main.EnumerateAlivePlayerControls())
-            {
-                if (Utils.GetDistance(plr.transform.position, victim.transform.position) < 2f && plr != victim)
-                {
-                    if (!CountNearplr.Contains(plr.PlayerId)) CountNearplr.Add(plr.PlayerId);
-                }
-            }
-
-            if (CountNearplr.Count >= PeopleAmount.GetInt())
-            {
-                if (Main.AllPlayerSpeed[victim.PlayerId] != SlowDown.GetFloat())
-                {
-                    Main.AllPlayerSpeed[victim.PlayerId] = SlowDown.GetFloat();
-                    victim.MarkDirtySettings();
-                }
-                return;
-            }
-            else if (Main.AllPlayerSpeed[victim.PlayerId] == SlowDown.GetFloat())
-            {
-                float tmpFloat = TempSpeed[victim.PlayerId];
-                Main.AllPlayerSpeed[victim.PlayerId] = Main.AllPlayerSpeed[victim.PlayerId] - SlowDown.GetFloat() + tmpFloat;
-                victim.MarkDirtySettings();
-            }
-        }
+        DoSlowdown(pc);
     }
 }

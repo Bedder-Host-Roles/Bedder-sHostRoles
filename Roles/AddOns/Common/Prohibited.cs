@@ -9,13 +9,13 @@ public class Prohibited : IAddon
     private const int Id = 29900;
     public AddonTypes Type => AddonTypes.Harmful;
 
-    private static OptionItem CountBlockedVentsInSkeld;
-    private static OptionItem CountBlockedVentsInMira;
-    private static OptionItem CountBlockedVentsInPolus;
-    private static OptionItem CountBlockedVentsInDleks;
-    private static OptionItem CountBlockedVentsInAirship;
-    private static OptionItem CountBlockedVentsInFungle;
-    private static OptionItem OverrideBlockedVentsAfterMeeting;
+    private static OptionItem CountBlockedVentsInSkeld {get; set;}
+    private static OptionItem CountBlockedVentsInMira {get; set;}
+    private static OptionItem CountBlockedVentsInPolus {get; set;}
+    private static OptionItem CountBlockedVentsInDleks {get; set;}
+    private static OptionItem CountBlockedVentsInAirship {get; set;}
+    private static OptionItem CountBlockedVentsInFungle {get; set;}
+    private static OptionItem OverrideBlockedVentsAfterMeeting {get; set;}
 
     private static readonly Dictionary<byte, HashSet<int>> RememberBlokcedVents = [];
 

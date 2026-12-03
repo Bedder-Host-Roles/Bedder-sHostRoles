@@ -9,7 +9,7 @@ public class Flash : IAddon
     private const int Id = 26100;
     public AddonTypes Type => AddonTypes.Helpful;
 
-    private static OptionItem OptionSpeed;
+    private static OptionItem OptionSpeed {get; set;}
 
     public void SetupCustomOption()
     {

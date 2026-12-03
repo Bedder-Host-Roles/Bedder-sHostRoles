@@ -6,10 +6,10 @@ namespace BHR.Roles.AddOns.Common;
 internal class Spurt : IAddon
 {
     public CustomRoles Role => CustomRoles.Spurt;
-    private static OptionItem MinSpeed;
-    private static OptionItem Modulator;
-    private static OptionItem MaxSpeed;
-    private static OptionItem DisplaysCharge;
+    private static OptionItem MinSpeed {get; set;}
+    private static OptionItem Modulator {get; set;}
+    private static OptionItem MaxSpeed {get; set;}
+    private static OptionItem DisplaysCharge {get; set;}
 
     private static readonly Dictionary<byte, Vector2> LastPos = [];
     public static readonly Dictionary<byte, float> StartingSpeed = [];
@@ -87,40 +87,40 @@ internal class Spurt : IAddon
         return $"<size={fontsize}%>{string.Format(Translator.GetString("SpurtSuffix"), DetermineCharge(player))}</size>";
     }
 
-    public void OnFixedUpdate(PlayerControl player)
+    public void OnFixedUpdate(PlayerControl pc)
     {
-        if (!player.Is(CustomRoles.Spurt) || !player.IsAlive()) return;
+        if (!pc.Is(CustomRoles.Spurt) || !pc.IsAlive()) return;
 
-        var pos = player.GetCustomPosition();
-        bool moving = Utils.GetDistance(pos, LastPos[player.PlayerId]) > 1f || player.MyPhysics.Animations.IsPlayingRunAnimation();
-        LastPos[player.PlayerId] = pos;
+        var pos = pc.GetCustomPosition();
+        bool moving = Utils.GetDistance(pos, LastPos[pc.PlayerId]) > 1f || pc.MyPhysics.Animations.IsPlayingRunAnimation();
+        LastPos[pc.PlayerId] = pos;
 
         float modulator = Modulator.GetFloat();
         float ChargeBy = Mathf.Clamp(modulator / 20 * 1.5f, 0.05f, 0.6f);
         float Decreaseby = Mathf.Clamp(modulator / 20 * 0.5f, 0.01f, 0.3f);
 
-        int charge = DetermineCharge(player);
-        if (DisplaysCharge.GetBool() && !player.IsModded() && LastNum[player.PlayerId] != charge)
+        int charge = DetermineCharge(pc);
+        if (DisplaysCharge.GetBool() && !pc.IsModded() && LastNum[pc.PlayerId] != charge)
         {
-            LastNum[player.PlayerId] = charge;
+            LastNum[pc.PlayerId] = charge;
             long now = Utils.TimeStamp;
-            if (now != LastUpdate[player.PlayerId])
+            if (now != LastUpdate[pc.PlayerId])
             {
-                Utils.NotifyRoles(SpecifySeer: player, SpecifyTarget: player);
-                LastUpdate[player.PlayerId] = now;
+                Utils.NotifyRoles(SpecifySeer: pc, SpecifyTarget: pc);
+                LastUpdate[pc.PlayerId] = now;
             }
         }
 
         if (!moving)
         {
-            Main.AllPlayerSpeed[player.PlayerId] += Mathf.Clamp(ChargeBy, 0f, MaxSpeed.GetFloat() - Main.AllPlayerSpeed[player.PlayerId]);
+            Main.AllPlayerSpeed[pc.PlayerId] += Mathf.Clamp(ChargeBy, 0f, MaxSpeed.GetFloat() - Main.AllPlayerSpeed[pc.PlayerId]);
             return;
         }
 
         if (charge > 1)
         {
-            Main.AllPlayerSpeed[player.PlayerId] -= Mathf.Clamp(Decreaseby, 0f, Main.AllPlayerSpeed[player.PlayerId] - MinSpeed.GetFloat());
-            player.MarkDirtySettings();
+            Main.AllPlayerSpeed[pc.PlayerId] -= Mathf.Clamp(Decreaseby, 0f, Main.AllPlayerSpeed[pc.PlayerId] - MinSpeed.GetFloat());
+            pc.MarkDirtySettings();
         }
     }
 }

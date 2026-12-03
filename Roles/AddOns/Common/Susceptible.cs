@@ -5,9 +5,9 @@ public class Susceptible : IAddon
     public CustomRoles Role => CustomRoles.Susceptible;
     private const int Id = 27100;
     public AddonTypes Type => AddonTypes.Mixed;
-    private static OptionItem EnabledDeathReasons;
+    private static OptionItem EnabledDeathReasons {get; set;}
 
-    public static PlayerState.DeathReason randomReason;
+    public static PlayerState.DeathReason RandomReason {get; set;}
 
     public void SetupCustomOption()
     {
@@ -25,7 +25,7 @@ public class Susceptible : IAddon
         PlayerState.DeathReason[] deathReasons = EnumHelper.GetAllValues<PlayerState.DeathReason>();
         var random = IRandom.Instance;
         int randomIndex = random.Next(deathReasons.Length);
-        randomReason = deathReasons[randomIndex];
+        RandomReason = deathReasons[randomIndex];
     }
 
     public static void CallEnabledAndChange(PlayerControl victim)
@@ -33,12 +33,12 @@ public class Susceptible : IAddon
         ChangeRandomDeath();
         if (EnabledDeathReasons.GetBool())
         {
-            Logger.Info($"{victim.GetNameWithRole().RemoveHtmlTags()} had the death reason {randomReason}", "Susceptible");
-            Main.PlayerStates[victim.PlayerId].deathReason = randomReason.DeathReasonIsEnable() ? randomReason : Main.PlayerStates[victim.PlayerId].deathReason;
+            Logger.Info($"{victim.GetNameWithRole().RemoveHtmlTags()} had the death reason {RandomReason}", "Susceptible");
+            Main.PlayerStates[victim.PlayerId].deathReason = RandomReason.DeathReasonIsEnable() ? RandomReason : Main.PlayerStates[victim.PlayerId].deathReason;
         }
         else
         {
-            Main.PlayerStates[victim.PlayerId].deathReason = randomReason.DeathReasonIsEnable(true) ? randomReason : Main.PlayerStates[victim.PlayerId].deathReason;
+            Main.PlayerStates[victim.PlayerId].deathReason = RandomReason.DeathReasonIsEnable(true) ? RandomReason : Main.PlayerStates[victim.PlayerId].deathReason;
         }
     }
 }

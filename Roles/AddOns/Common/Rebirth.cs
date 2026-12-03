@@ -10,11 +10,11 @@ public class Rebirth : IAddon
     public CustomRoles Role => CustomRoles.Rebirth;
     private const int Id = 29500;
     public AddonTypes Type => AddonTypes.Helpful;
-    public static OptionItem RebirthUses;
-    public static OptionItem OnlyVoted;
+    public static OptionItem RebirthUses {get; private set;}
+    public static OptionItem OnlyVoted {get; private set;}
 
-    public static Dictionary<byte, int> Rebirths = [];
-    public static Dictionary<byte, List<byte>> VotedCount = [];
+    public static Dictionary<byte, int> Rebirths {get; private set;} = [];
+    public static Dictionary<byte, List<byte>> VotedCount {get; private set;} = [];
     public void SetupCustomOption()
     {
         SetupAdtRoleOptions(Id, CustomRoles.Rebirth, canSetNum: true, teamSpawnOptions: true);
@@ -32,9 +32,9 @@ public class Rebirth : IAddon
         Rebirths[playerId] = RebirthUses.GetInt();
         VotedCount[playerId] = [];
     }
-    public void Remove(byte Playerid)
+    public void Remove(byte playerId)
     {
-        Rebirths.Remove(Playerid);
+        Rebirths.Remove(playerId);
     }
     public static void CountVotes(byte playerid, byte voter)
     {

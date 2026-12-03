@@ -7,10 +7,10 @@ public class Eavesdropper : IAddon
     public CustomRoles Role => CustomRoles.Eavesdropper;
     private const int Id = 30100;
     private static readonly HashSet<byte> playerList = [];
-    public static bool IsEnable = false;
+    public static bool IsEnable {get; private set;} = false;
     public AddonTypes Type => AddonTypes.Helpful;
 
-    public static OptionItem EavesdropPercentChance;
+    public static OptionItem EavesdropPercentChance {get; private set;}
 
     public void SetupCustomOption()
     {

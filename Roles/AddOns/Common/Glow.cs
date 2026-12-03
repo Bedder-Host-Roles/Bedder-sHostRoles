@@ -7,12 +7,12 @@ public class Glow : IAddon
 {
     public CustomRoles Role => CustomRoles.Glow;
     private const int Id = 22000;
-    public static bool IsEnable = false;
+    public static bool IsEnable {get; private set;} = false;
     public AddonTypes Type => AddonTypes.Experimental;
 
-    private static OptionItem GlowRadius;
-    private static OptionItem GlowVisionOthers;
-    private static OptionItem GlowVisionSelf;
+    private static OptionItem GlowRadius {get; set;}
+    private static OptionItem GlowVisionOthers {get; set;}
+    private static OptionItem GlowVisionSelf {get; set;}
 
     private static readonly Dictionary<byte, HashSet<byte>> InRadius = [];
     private static readonly Dictionary<byte, bool> MarkedOnce = [];
@@ -75,25 +75,25 @@ public class Glow : IAddon
         opt.SetFloat(FloatOptionNames.CrewLightMod, setCrewVision);
     }
 
-    public void OnFixedUpdateLowLoad(PlayerControl player)
+    public void OnFixedUpdateLowLoad(PlayerControl pc)
     {
-        if (!IsEnable || player == null || !player.Is(CustomRoles.Glow)) return;
+        if (!IsEnable || pc == null || !pc.Is(CustomRoles.Glow)) return;
         if (!Utils.IsActive(SystemTypes.Electrical))
         {
-            InRadius[player.PlayerId].Clear();
-            MarkedOnce[player.PlayerId] = false;
+            InRadius[pc.PlayerId].Clear();
+            MarkedOnce[pc.PlayerId] = false;
             return;
         }
-        var prevList = InRadius.GetValueOrDefault(player.PlayerId);
-        InRadius[player.PlayerId] = [.. Main.EnumerateAlivePlayerControls()
+        var prevList = InRadius.GetValueOrDefault(pc.PlayerId);
+        InRadius[pc.PlayerId] = [.. Main.EnumerateAlivePlayerControls()
             .Where(target => target != null
                 && !target.Is(CustomRoles.Glow)
-                && Utils.GetDistance(player.GetCustomPosition(), target.GetCustomPosition()) <= GlowRadius.GetFloat())
+                && Utils.GetDistance(pc.GetCustomPosition(), target.GetCustomPosition()) <= GlowRadius.GetFloat())
             .Select(target => target.PlayerId)];
 
-        if (!MarkedOnce.GetValueOrDefault(player.PlayerId) || (!prevList.SetEquals(InRadius.GetValueOrDefault(player.PlayerId, []))))
+        if (!MarkedOnce.GetValueOrDefault(pc.PlayerId) || (!prevList.SetEquals(InRadius.GetValueOrDefault(pc.PlayerId, []))))
         {
-            MarkedOnce[player.PlayerId] = true;
+            MarkedOnce[pc.PlayerId] = true;
             Utils.MarkEveryoneDirtySettings();
         }
     }

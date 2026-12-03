@@ -9,10 +9,10 @@ public class DoubleShot : IAddon
     public AddonTypes Type => AddonTypes.Guesser;
 
 
-    public static OptionItem ImpCanBeDoubleShot;
-    public static OptionItem CrewCanBeDoubleShot;
-    public static OptionItem NeutralCanBeDoubleShot;
-    public static OptionItem CovenCanBeDoubleShot;
+    public static OptionItem ImpCanBeDoubleShot {get; private set;}
+    public static OptionItem CrewCanBeDoubleShot {get; private set;}
+    public static OptionItem NeutralCanBeDoubleShot {get; private set;}
+    public static OptionItem CovenCanBeDoubleShot {get; private set;}
 
     public void SetupCustomOption()
     {

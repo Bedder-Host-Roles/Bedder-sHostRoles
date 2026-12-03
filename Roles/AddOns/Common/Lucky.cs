@@ -8,7 +8,7 @@ public class Lucky : IAddon
     private const int Id = 19500;
     public AddonTypes Type => AddonTypes.Helpful;
 
-    private static OptionItem LuckyProbability;
+    private static OptionItem LuckyProbability {get; set;}
 
     private static readonly Dictionary<byte, bool> LuckyAvoid = [];
 
@@ -27,9 +27,9 @@ public class Lucky : IAddon
     {
         LuckyAvoid[playerId] = false;
     }
-    public void Remove(byte player)
+    public void Remove(byte playerId)
     {
-        LuckyAvoid.Remove(player);
+        LuckyAvoid.Remove(playerId);
     }
 
     private static void AvoidDeathChance(PlayerControl killer, PlayerControl target)

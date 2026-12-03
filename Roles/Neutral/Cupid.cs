@@ -172,9 +172,9 @@ internal class Cupid : RoleBase
             firstArrow[cupid.PlayerId] = target.PlayerId;
             Logger.Info($"{target.GetRealName()} is Lover1", "Cupid");
 
-            if (Lovers.loverless != byte.MaxValue)
+            if (Lovers.LoverlessId != byte.MaxValue)
             {
-                var newTarget = Lovers.loverless;
+                var newTarget = Lovers.LoverlessId;
                 Lovers.loverless = byte.MaxValue;
                 AddTarget(cupid, newTarget.GetPlayer());
             }

@@ -12,11 +12,11 @@ public class Lovers : IAddon
     public AddonTypes Type => AddonTypes.Misc;
     private static readonly List<(byte, byte)> loverPairs = [];
     private static readonly Dictionary<(byte, byte), bool> hasHeartbreak = [];
-    public static byte loverless = byte.MaxValue;
+    public static byte LoverlessId {get; private set;} = byte.MaxValue;
     public static bool IsEnable => loverPairs.Any();
 
-    public static OptionItem LoverKnowRoles;
-    public static OptionItem LoverSuicide;
+    public static OptionItem LoverKnowRoles {get; private set;}
+    public static OptionItem LoverSuicide {get; private set;}
     public void SetupCustomOption()
     {
         var spawnOption = StringOptionItem.Create(Id, "Lovers", EnumHelper.GetAllNames<RatesZeroOne>(), 0, TabGroup.Addons, false).SetColor(Utils.GetRoleColor(CustomRoles.Lovers))
@@ -71,29 +71,29 @@ public class Lovers : IAddon
     public void Init()
     {
         loverPairs.Clear();
-        loverless = byte.MaxValue;
+        LoverlessId = byte.MaxValue;
     }
     public void Add(byte playerId, bool gameIsLoading = true)
     {
-        if (loverless == byte.MaxValue)
+        if (LoverlessId == byte.MaxValue)
         {
-            loverless = playerId;
+            LoverlessId = playerId;
             SendRPC();
             return;
         }
 
-        loverPairs.Add((loverless, playerId));
-        hasHeartbreak.Add((loverless, playerId), false);
+        loverPairs.Add((LoverlessId, playerId));
+        hasHeartbreak.Add((LoverlessId, playerId), false);
 
-        loverless = byte.MaxValue;
+        LoverlessId = byte.MaxValue;
 
         SendRPC();
     }
     public void Remove(byte playerId)
     {
-        if (loverless == playerId)
+        if (LoverlessId == playerId)
         {
-            loverless = byte.MaxValue;
+            LoverlessId = byte.MaxValue;
             return;
         }
 
@@ -105,29 +105,27 @@ public class Lovers : IAddon
         loverPairs.Remove(pair);
         hasHeartbreak.Remove(pair);
 
-        if (loverless == byte.MaxValue)
+        if (LoverlessId == byte.MaxValue)
         {
-            loverless = loverId;
+            LoverlessId = loverId;
             SendRPC();
             return;
         }
 
         // Two broken people will find each other, because lovers crave companionship
-        loverPairs.Add((loverless, playerId));
-        hasHeartbreak.Add((loverless, playerId), hadHeartbreak);
+        loverPairs.Add((LoverlessId, playerId));
+        hasHeartbreak.Add((LoverlessId, playerId), hadHeartbreak);
 
-        loverless = byte.MaxValue;
+        LoverlessId = byte.MaxValue;
 
         SendRPC();
     }
     public static byte GetLoverId(PlayerControl player) => GetLoverId(player.PlayerId);
     public static byte GetLoverId(byte playerId)
     {
-        // if (loverless == playerId) return byte.MaxValue;
-
         foreach (var pair in loverPairs)
         {
-            if (loverless == pair.Item1 || loverless == pair.Item2) Logger.Warn("Lover is also loverless?", "Lovers");
+            if (LoverlessId == pair.Item1 || LoverlessId == pair.Item2) Logger.Warn("Lover is also loverless?", "Lovers");
             if (pair.Item1 == playerId) return pair.Item2;
             if (pair.Item2 == playerId) return pair.Item1;
         }
@@ -159,15 +157,34 @@ public class Lovers : IAddon
             if (exileIds.Contains(pair.Item2) && !exileIds.Contains(pair.Item1)) toKill.Add(pair.Item1);
         }
 
-        foreach (var playerId in toKill)
+        foreach (var playerId in toKill.Where(LoverIsAlive))
         {
-            if (LoverIsAlive(playerId))
-                LoversSuicide(playerId, true);
+            LoversSuicide(playerId, true);
         }
     }
     public static void OnFixedUpdate(PlayerControl player, bool lowLoad, long nowTime, int timerLowLoad)
     {
         LoversSuicide();
+    }
+
+    private static void LoversPoliticide(PlayerControl p2, byte deathId = 0x7f)
+    {
+        if (Main.PlayersDiedInMeeting.Contains(deathId))
+        {
+            p2.Data.IsDead = true;
+            p2.RpcExileV2();
+            Main.PlayerStates[p2.PlayerId].SetDead();
+            if (MeetingHud.Instance?.state is MeetingHud.MeetingStates.Discussion or MeetingHud.MeetingStates.NotVoted or MeetingHud.MeetingStates.Voted)
+            {
+                MeetingHud.Instance?.CheckForEndVoting();
+            }
+            MurderPlayerPatch.AfterPlayerDeathTasks(p2, p2, true);
+            _ = new LateTask(() => HudManager.Instance?.SetHudActive(false), 0.3f, "SetHudActive in LoversSuicide", shoudLog: false);
+        }
+        else
+        {
+            CheckForEndVotingPatch.TryAddAfterMeetingDeathPlayers(PlayerState.DeathReason.FollowingSuicide, p2.PlayerId);
+        }
     }
     public static void LoversSuicide(byte deathId = 0x7f, bool isExiled = false)
     {
@@ -194,22 +211,7 @@ public class Lovers : IAddon
 
             if (isExiled)
             {
-                if (Main.PlayersDiedInMeeting.Contains(deathId))
-                {
-                    p2.Data.IsDead = true;
-                    p2.RpcExileV2();
-                    Main.PlayerStates[p2.PlayerId].SetDead();
-                    if (MeetingHud.Instance?.state is MeetingHud.MeetingStates.Discussion or MeetingHud.MeetingStates.NotVoted or MeetingHud.MeetingStates.Voted)
-                    {
-                        MeetingHud.Instance?.CheckForEndVoting();
-                    }
-                    MurderPlayerPatch.AfterPlayerDeathTasks(p2, p2, true);
-                    _ = new LateTask(() => HudManager.Instance?.SetHudActive(false), 0.3f, "SetHudActive in LoversSuicide", shoudLog: false);
-                }
-                else
-                {
-                    CheckForEndVotingPatch.TryAddAfterMeetingDeathPlayers(PlayerState.DeathReason.FollowingSuicide, p2.PlayerId);
-                }
+                LoversPoliticide(p2, deathId);
             }
             else
             {
@@ -239,12 +241,12 @@ public class Lovers : IAddon
     {
         if (!AmongUsClient.Instance.AmHost) return;
 
-        Logger.Info($"loverless: {loverless.GetPlayerName()}", "Lovers.SendRPC");
+        Logger.Info($"loverless: {LoverlessId.GetPlayerName()}", "Lovers.SendRPC");
         foreach (var pair in loverPairs)
         {
             Logger.Info($"{pair.Item1.GetPlayerName()} loves {pair.Item2.GetPlayerName()}", "Lovers.SendRPC");
         }
-        RoleRpcs.SendSetLoverPairs(PlayerControl.LocalPlayer.NetId, loverPairs.Count, loverPairs, loverless);
+        RoleRpcs.SendSetLoverPairs(PlayerControl.LocalPlayer.NetId, loverPairs.Count, loverPairs, LoverlessId);
     }
     public static void ReceiveRPC(MessageReader reader)
     {
@@ -259,9 +261,9 @@ public class Lovers : IAddon
             Logger.Info($"{pair.Item1.GetPlayer().GetRealName()} ♥ {pair.Item2.GetPlayer().GetRealName()}", "Lovers.ReceiveRPC");
         }
 
-        loverless = reader.ReadByte();
+        LoverlessId = reader.ReadByte();
 
-        Logger.Info($"{loverless.GetPlayer().GetRealName()} has no lover, how sad.", "Lovers.ReceiveRPC");
+        Logger.Info($"{LoverlessId.GetPlayer().GetRealName()} has no lover, how sad.", "Lovers.ReceiveRPC");
     }
 
     public static void CheckWin()
@@ -303,14 +305,14 @@ public class Lovers : IAddon
         var pair = loverPairs.First(x => x.Item1 == playerId || x.Item2 == loverId);
         loverPairs.Remove(pair);
 
-        if (loverless != byte.MaxValue)
+        if (LoverlessId != byte.MaxValue)
         {
-            loverPairs.Add((loverId, loverless));
-            loverless = byte.MaxValue;
+            loverPairs.Add((loverId, LoverlessId));
+            LoverlessId = byte.MaxValue;
         }
         else
         {
-            loverless = loverId;
+            LoverlessId = loverId;
         }
     }
 }

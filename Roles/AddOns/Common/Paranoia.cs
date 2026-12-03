@@ -7,11 +7,11 @@ public class Paranoia : IAddon
     public CustomRoles Role => CustomRoles.Paranoia;
     private const int Id = 22400;
 
-    public static OptionItem CanBeImp;
-    public static OptionItem CanBeCrew;
-    public static OptionItem CanBeCov;
-    public static OptionItem DualVotes;
-    private static OptionItem HideAdditionalVotes;
+    public static OptionItem CanBeImp {get; private set;}
+    public static OptionItem CanBeCrew {get; private set;}
+    public static OptionItem CanBeCov {get; private set;}
+    public static OptionItem DualVotes {get; private set;}
+    private static OptionItem HideAdditionalVotes {get; set;}
     public AddonTypes Type => AddonTypes.Mixed;
 
     public void SetupCustomOption()

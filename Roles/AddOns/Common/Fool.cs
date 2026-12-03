@@ -6,7 +6,7 @@ public class Fool : IAddon
 {
     public CustomRoles Role => CustomRoles.Fool;
     private const int Id = 25600;
-    public static bool IsEnable = false;
+    public static bool IsEnable {get; private set;} = false;
     public AddonTypes Type => AddonTypes.Harmful;
 
     private static readonly HashSet<byte> playerList = [];

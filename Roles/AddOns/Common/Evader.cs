@@ -7,8 +7,8 @@ public class Evader : IAddon
     private const int Id = 29600;
     public AddonTypes Type => AddonTypes.Helpful;
 
-    private static OptionItem SkillLimitTimes;
-    private static OptionItem ChanceNotExiled;
+    private static OptionItem SkillLimitTimes {get; set;}
+    private static OptionItem ChanceNotExiled {get; set;}
 
     private static readonly Dictionary<byte, bool> AlredyCheck = [];
     private static readonly Dictionary<byte, int> SkillLimit = [];

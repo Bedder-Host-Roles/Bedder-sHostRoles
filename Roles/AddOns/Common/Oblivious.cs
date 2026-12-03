@@ -8,7 +8,7 @@ public class Oblivious : IAddon
     private const int Id = 20700;
     public AddonTypes Type => AddonTypes.Harmful;
 
-    public static OptionItem ObliviousBaitImmune;
+    public static OptionItem ObliviousBaitImmune {get; private set;}
 
     public void SetupCustomOption()
     {

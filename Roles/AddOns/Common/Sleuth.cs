@@ -6,7 +6,7 @@ public class Sleuth : IAddon
     private const int Id = 20100;
     public AddonTypes Type => AddonTypes.Helpful;
 
-    public static OptionItem SleuthCanKnowKillerRole;
+    public static OptionItem SleuthCanKnowKillerRole {get; private set;}
 
     public static readonly Dictionary<byte, string> SleuthNotify = [];
 
@@ -33,8 +33,7 @@ public class Sleuth : IAddon
     {
         if (reporter.Is(CustomRoles.Sleuth) && deadBody != null && deadBody.Object != null && !deadBody.Object.IsAlive() && reporter.PlayerId != deadBody.PlayerId)
         {
-            string msg;
-            msg = string.Format(Translator.GetString("SleuthNoticeVictim"), deadBody.Object.GetRealName(), deadBody.Object.GetDisplayRoleAndSubName(deadBody.Object, false, false));
+            string msg = string.Format(Translator.GetString("SleuthNoticeVictim"), deadBody.Object.GetRealName(), deadBody.Object.GetDisplayRoleAndSubName(deadBody.Object, false, false));
             if (SleuthCanKnowKillerRole.GetBool())
             {
                 var realKiller = deadBody.Object.GetRealKiller();

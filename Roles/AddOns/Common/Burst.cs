@@ -7,10 +7,10 @@ public class Burst : IAddon
 {
     public CustomRoles Role => CustomRoles.Burst;
     private const int Id = 19000;
-    public static bool IsEnable = false;
+    public static bool IsEnable {get; private set;} = false;
     public AddonTypes Type => AddonTypes.Helpful;
 
-    public static OptionItem BurstKillDelay;
+    public static OptionItem BurstKillDelay {get; private set;}
 
     private static readonly HashSet<byte> BurstBodies = [];
     private static readonly HashSet<byte> playerList = [];

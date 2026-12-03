@@ -11,9 +11,9 @@ public class Tired : IAddon
     public AddonTypes Type => AddonTypes.Harmful;
     private static readonly Dictionary<byte, bool> playerIdList = []; // Target Action player for Vision
 
-    private static OptionItem SetVision;
-    private static OptionItem SetSpeed;
-    private static OptionItem TiredDuration;
+    private static OptionItem SetVision {get; set;}
+    private static OptionItem SetSpeed {get; set;}
+    private static OptionItem TiredDuration {get; set;}
 
     public void SetupCustomOption()
     {

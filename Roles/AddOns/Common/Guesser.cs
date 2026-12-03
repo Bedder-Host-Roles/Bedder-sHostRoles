@@ -9,12 +9,12 @@ public class Guesser : IAddon
     private const int Id = 22200;
     public AddonTypes Type => AddonTypes.Guesser;
 
-    public static OptionItem ImpCanBeGuesser;
-    public static OptionItem CrewCanBeGuesser;
-    public static OptionItem NeutralCanBeGuesser;
-    public static OptionItem CovenCanBeGuesser;
-    public static OptionItem GCanGuessAdt;
-    public static OptionItem GCanGuessTaskDoneSnitch;
+    public static OptionItem ImpCanBeGuesser {get; private set;}
+    public static OptionItem CrewCanBeGuesser {get; private set;}
+    public static OptionItem NeutralCanBeGuesser {get; private set;}
+    public static OptionItem CovenCanBeGuesser {get; private set;}
+    public static OptionItem GCanGuessAdt {get; private set;}
+    public static OptionItem GCanGuessTaskDoneSnitch {get; private set;}
 
     public void SetupCustomOption()
     {

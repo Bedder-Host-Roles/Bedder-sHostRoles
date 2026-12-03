@@ -6,11 +6,11 @@ public class Diseased : IAddon
 {
     public CustomRoles Role => CustomRoles.Diseased;
     private const int Id = 21800;
-    public static bool IsEnable = false;
+    public static bool IsEnable {get; private set;} = false;
     public AddonTypes Type => AddonTypes.Mixed;
 
-    private static OptionItem DiseasedCDOpt;
-    private static OptionItem DiseasedCDReset;
+    private static OptionItem DiseasedCDOpt {get; set;}
+    private static OptionItem DiseasedCDReset {get; set;}
 
     private static readonly HashSet<byte> playerList = [];
     private static readonly Dictionary<byte, int> KilledDiseased = [];
