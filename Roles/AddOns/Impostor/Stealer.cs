@@ -9,8 +9,8 @@ public class Stealer : IAddon
     private const int Id = 23200;
     public AddonTypes Type => AddonTypes.Impostor;
 
-    private static OptionItem TicketsPerKill;
-    private static OptionItem HideAdditionalVotes;
+    private static OptionItem TicketsPerKill {get; set;}
+    private static OptionItem HideAdditionalVotes {get; set;}
 
     public void SetupCustomOption()
     {

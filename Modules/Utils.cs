@@ -491,7 +491,7 @@ public static class Utils
 
     private static void PrependLastImpostor(ref StringBuilder roleText, string oldRoleText, byte targetId)
     {
-        if (LastImpostor.currentId == targetId)
+        if (LastImpostor.CurrentId == targetId)
         {
             roleText.Clear().Append(GetRoleString("Last-") + oldRoleText);
         }

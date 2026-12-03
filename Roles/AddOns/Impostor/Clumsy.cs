@@ -8,7 +8,7 @@ public class Clumsy : IAddon
     private const int Id = 22700;
     public AddonTypes Type => AddonTypes.Impostor;
 
-    private static OptionItem ChanceToMiss;
+    private static OptionItem ChanceToMiss {get; set;}
 
     private static readonly Dictionary<byte, bool> HasMissed = [];
 

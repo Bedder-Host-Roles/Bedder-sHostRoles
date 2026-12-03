@@ -90,11 +90,11 @@ internal class Crewpostor : RoleBase
     {
         var color = comms ? Color.gray : Color.red;
         string TaskCompleted = comms ? "?" : $"{TasksDone[playerId]}";
-        string DisplayTaskProgress = LastImpostor.currentId == playerId ?
+        string DisplayTaskProgress = LastImpostor.CurrentId == playerId ?
                                 string.Empty : Utils.ColorString(color, $" ({TaskCompleted}/{KillAfterTask.GetInt()})");
 
         int NumKillsLeft = KillsPerRound.GetInt() - Main.MurderedThisRound.Count(ded => ded.GetRealKillerById() == playerId.GetPlayer());
-        string DisplayKillsLeft = Utils.ColorString(Color.red, LastImpostor.currentId == playerId ? $"({Main.AllAlivePlayerControls.Count})" : $"({NumKillsLeft})");
+        string DisplayKillsLeft = Utils.ColorString(Color.red, LastImpostor.CurrentId == playerId ? $"({Main.AllAlivePlayerControls.Count})" : $"({NumKillsLeft})");
 
         return DisplayTaskProgress + " - " + DisplayKillsLeft;
     }
@@ -102,7 +102,7 @@ internal class Crewpostor : RoleBase
     public override bool OnTaskComplete(PlayerControl player, int completedTaskCount, int totalTaskCount)
     {
         if (!player.IsAlive()) return true;
-        int TaskNeededToKill = LastImpostor.currentId == player.PlayerId ? 1 : KillAfterTask.GetInt();
+        int TaskNeededToKill = LastImpostor.CurrentId == player.PlayerId ? 1 : KillAfterTask.GetInt();
 
         if (TasksDone.ContainsKey(player.PlayerId))
             TasksDone[player.PlayerId]++;

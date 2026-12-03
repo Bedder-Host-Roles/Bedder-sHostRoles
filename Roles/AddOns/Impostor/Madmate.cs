@@ -11,24 +11,24 @@ public static class Madmate
     private static readonly int Id1 = 60003;
     private static readonly int Id2 = 22900;
 
-    public static OptionItem MadmateSpawnMode;
-    public static OptionItem MadmateCountMode;
-    public static OptionItem SheriffCanBeMadmate;
-    public static OptionItem MayorCanBeMadmate;
-    public static OptionItem NGuesserCanBeMadmate;
-    public static OptionItem MarshallCanBeMadmate;
-    public static OptionItem OverseerCanBeMadmate;
-    public static OptionItem SnitchCanBeMadmate;
-    public static OptionItem MadSnitchTasks;
-    public static OptionItem RetributionistCanBeMadmate;
-    public static OptionItem ProsecutorCanBeMadmate;
+    public static OptionItem MadmateSpawnMode {get; private set;}
+    public static OptionItem MadmateCountMode {get; private set;}
+    public static OptionItem SheriffCanBeMadmate {get; private set;}
+    public static OptionItem MayorCanBeMadmate {get; private set;}
+    public static OptionItem NGuesserCanBeMadmate {get; private set;}
+    public static OptionItem MarshallCanBeMadmate {get; private set;}
+    public static OptionItem OverseerCanBeMadmate {get; private set;}
+    public static OptionItem SnitchCanBeMadmate {get; private set;}
+    public static OptionItem MadSnitchTasks {get; private set;}
+    public static OptionItem RetributionistCanBeMadmate {get; private set;}
+    public static OptionItem ProsecutorCanBeMadmate {get; private set;}
 
-    public static OptionItem ImpKnowWhosMadmate;
-    public static OptionItem ImpCanKillMadmate;
-    public static OptionItem MadmateKnowWhosMadmate;
-    public static OptionItem MadmateKnowWhosImp;
-    public static OptionItem MadmateCanKillImp;
-    private static OptionItem MadmateHasImpostorVision;
+    public static OptionItem ImpKnowWhosMadmate {get; private set;}
+    public static OptionItem ImpCanKillMadmate {get; private set;}
+    public static OptionItem MadmateKnowWhosMadmate {get; private set;}
+    public static OptionItem MadmateKnowWhosImp {get; private set;}
+    public static OptionItem MadmateCanKillImp {get; private set;}
+    private static OptionItem MadmateHasImpostorVision {get; set;}
 
     public static void SetupMenuOptions()
     {

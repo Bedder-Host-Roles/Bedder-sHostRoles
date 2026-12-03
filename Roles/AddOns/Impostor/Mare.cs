@@ -10,8 +10,8 @@ public class Mare : IAddon
     public AddonTypes Type => AddonTypes.Impostor;
     public static readonly HashSet<byte> playerIdList = [];
 
-    public static OptionItem KillCooldownInLightsOut;
-    private static OptionItem SpeedInLightsOut;
+    public static OptionItem KillCooldownInLightsOut {get; private set;}
+    private static OptionItem SpeedInLightsOut {get; set;}
     private static bool idAccelerated = false;
 
     public void SetupCustomOption()

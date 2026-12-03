@@ -1340,7 +1340,7 @@ public static class ExtendedPlayerControl
             {
                 switch (subRole)
                 {
-                    case CustomRoles.LastImpostor when player.PlayerId == LastImpostor.currentId:
+                    case CustomRoles.LastImpostor when player.PlayerId == LastImpostor.CurrentId:
                         LastImpostor.SetKillCooldown();
                         break;
 
