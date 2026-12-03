@@ -56,13 +56,13 @@ static class PlayerOutfitExtension
 }
 public static class Camouflage
 {
-    public static bool IsCamouflage;
+    public static bool IsCamouflage {get; set;}
 
     static NetworkedPlayerInfo.PlayerOutfit CamouflageOutfit = new NetworkedPlayerInfo.PlayerOutfit().Set("", 15, "", "", "", "", ""); // Default
 
-    public static List<byte> ResetSkinAfterDeathPlayers = [];
-    public static Dictionary<byte, NetworkedPlayerInfo.PlayerOutfit> PlayerSkins = [];
-    public static bool IsActive;
+    public static List<byte> ResetSkinAfterDeathPlayers {get; set;} = [];
+    public static Dictionary<byte, NetworkedPlayerInfo.PlayerOutfit> PlayerSkins {get; set;} = [];
+    public static bool IsActive {get; set;}
 
     public static void Init()
     {

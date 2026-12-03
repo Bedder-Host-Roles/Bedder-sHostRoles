@@ -8,10 +8,10 @@ namespace BHR;
 //来源：https://github.com/tukasa0001/TownOfHost/pull/1265
 public class ClientOptionItem
 {
-    public ConfigEntry<bool> Config;
-    public ToggleButtonBehaviour ToggleButton;
+    public ConfigEntry<bool> Config {get; set;}
+    public ToggleButtonBehaviour ToggleButton {get; set;}
 
-    public static SpriteRenderer CustomBackground;
+    public static SpriteRenderer CustomBackground {get; set;}
     private static List<ToggleButtonBehaviour> OptionButtons;
 
     private ClientOptionItem(

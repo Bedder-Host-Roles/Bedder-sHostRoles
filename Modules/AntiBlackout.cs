@@ -17,8 +17,8 @@ public static class AntiBlackout
     public static bool BlackOutIsActive => false; /*!Options.DisableAntiBlackoutProtects.GetBool() && CheckBlackOut();*/
 
     //this is simply just called in less places, because antiblackout with role-basis changing is OP
-    public static int ExilePlayerId = -1;
-    public static bool SkipTasks = false;
+    public static int ExilePlayerId {get; set;} = -1;
+    public static bool SkipTasks {get; set;} = false;
 
     ///<summary>
     /// Count alive players and check black out 
@@ -406,6 +406,6 @@ public static class AntiBlackout
         SkipTasks = false;
     }
 
-    public static bool ShowExiledInfo = false;
-    public static string StoreExiledMessage = "";
+    public static bool ShowExiledInfo {get; set;} = false;
+    public static string StoreExiledMessage {get; set;} = "";
 }

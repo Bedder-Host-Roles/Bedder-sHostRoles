@@ -10,13 +10,13 @@ using static BHR.Translator;
 
 namespace BHR.Modules.ChatManager
 {
-    public class ChatManager
+    public static class ChatManager
     {
-        public static bool cancel = false;
+        public static bool Cancel {get; set;} = false;
         private static readonly List<(byte, string)> chatHistory = [];
         private static readonly Dictionary<byte, List<string>> LastSystemChatMsgs = [];
         private const int maxHistorySize = 20;
-        public static List<string> ChatSentBySystem = [];
+        public static List<string> ChatSentBySystem {get; set;} = [];
         public static void ResetHistory()
         {
             chatHistory.Clear();
@@ -93,8 +93,6 @@ namespace BHR.Modules.ChatManager
         {
             int operate = 0; // 1:ID 2:猜测
             string msg = message;
-            string playername = player.GetNameWithRole();
-            message = message.ToLower().TrimStart().TrimEnd();
 
             if (GameStates.IsInGame) operate = 3;
             if (CheckCommond(ref msg, "id|guesslist|gl编号|玩家编号|玩家id|id列表|玩家列表|列表|所有id|全部id|編號|玩家編號")) operate = 1;
@@ -104,26 +102,22 @@ namespace BHR.Modules.ChatManager
             if ((operate == 1 || Blackmailer.CheckBlackmaile(player)) && player.IsAlive())
             {
                 Logger.Info($"包含特殊信息，不记录", "ChatManager");
-                message = msg;
-                cancel = true;
+                Cancel = true;
             }
             else if (operate == 2)
             {
                 Logger.Info($"指令{msg}，不记录", "ChatManager");
-                message = msg;
-                cancel = false;
+                Cancel = false;
             }
             else if (operate == 4)
             {
                 Logger.Info($"指令{msg}，不记录", "ChatManager");
-                message = msg;
                 SendPreviousMessagesToAll();
             }
             else if (operate == 5)
             {
                 Logger.Info($"system message{msg}，不记录", "ChatManager");
-                message = msg;
-                cancel = true;
+                Cancel = true;
             }
             else if (operate == 3)
             {
@@ -146,7 +140,7 @@ namespace BHR.Modules.ChatManager
                 {
                     chatHistory.RemoveAt(0);
                 }
-                cancel = false;
+                Cancel = false;
             }
         }
 

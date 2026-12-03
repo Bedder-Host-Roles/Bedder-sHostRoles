@@ -16,8 +16,8 @@ public static class BanManager
     private static readonly string VIPListPath = OperatingSystem.IsAndroid() ? Path.Combine(UnityEngine.Application.persistentDataPath, "BHR-DATA", "VIP-List.txt") : "./BHR-DATA/VIP-List.txt";
     private static readonly string WhiteListListPath = OperatingSystem.IsAndroid() ? Path.Combine(UnityEngine.Application.persistentDataPath, "BHR-DATA", "WhiteList.txt") : "./BHR-DATA/WhiteList.txt";
     //private static List<string> EACList = []; // Don't make it read-only
-    public static List<string> TempBanWhiteList = []; //To prevent writing to ban list
-    public static List<Dictionary<string, System.Text.Json.JsonElement>> EACDict = [];
+    public static List<string> TempBanWhiteList {get; set;} = []; //To prevent writing to ban list
+    public static List<Dictionary<string, System.Text.Json.JsonElement>> EACDict {get; set;} = [];
     public static void Init()
     {
         try
@@ -173,7 +173,6 @@ public static class BanManager
             AmongUsClient.Instance.KickPlayer(player.Id, true);
             //This should not happen
             Logger.Info($"{player.PlayerName} was in temp ban list", "BAN");
-            return;
         }
     }
     public static bool CheckBanList(string code, string hashedpuid = "")
@@ -248,7 +247,7 @@ public static class BanManager
     }
 }
 [HarmonyPatch(typeof(BanMenu), nameof(BanMenu.Select))]
-class BanMenuSelectPatch
+static class BanMenuSelectPatch
 {
     public static void Postfix(BanMenu __instance, int clientId)
     {

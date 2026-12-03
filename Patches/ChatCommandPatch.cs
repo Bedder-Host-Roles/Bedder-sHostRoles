@@ -484,7 +484,7 @@ internal class ChatCommands
         {
             Logger.Info($"This player (id {player.PlayerId}) was Blackmailed", "OnReceiveChat");
             ChatManager.SendPreviousMessagesToAll();
-            ChatManager.cancel = false;
+            ChatManager.Cancel = false;
             canceled = true;
             return;
         }

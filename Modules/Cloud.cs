@@ -114,7 +114,7 @@ internal class Cloud
         EacClientSocket.Send(Encoding.Default.GetBytes(msg));
     }
     [HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.FixedUpdate))]
-    class EACConnectTimeOut
+    public static class EACConnectTimeOut
     {
         public static void Postfix(PlayerControl __instance)
         {

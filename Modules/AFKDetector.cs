@@ -9,13 +9,13 @@ public static class AFKDetector
     private static OptionItem EnableDetector;
     private static OptionItem ConsequenceOption;
     private static OptionItem MinPlayersToActivate;
-    public static OptionItem ActivateOnStart;
+    public static OptionItem ActivateOnStart {get; set;}
 
     public static readonly Dictionary<byte, Data> PlayerData = [];
     public static readonly HashSet<byte> ExemptedPlayers = [];
     public static readonly HashSet<byte> ShieldedPlayers = [];
     public static readonly HashSet<byte> TempIgnoredPlayers = [];
-    public static int NumAFK;
+    public static int NumAFK {get; set;}
 
     public static void SetupCustomOption()
     {
