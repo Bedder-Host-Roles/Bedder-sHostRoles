@@ -250,11 +250,11 @@ public static class DraftAssign
         {
             if (!allPlayerIds.Contains((byte)id))
             {
-                if (GetSlot(SlotLookup, id).IsEvil == RoleSlot.Evil.ALWAYS) slotsToReassignFrom.Add((byte)id);
+                if (GetSlot(SlotLookup, id).IsEvil() == RoleSlot.Evil.ALWAYS) slotsToReassignFrom.Add((byte)id);
             }
             else
             {
-                if (GetSlot(SlotLookup, id).IsEvil != RoleSlot.Evil.ALWAYS) slotsToReassignTo.Add((byte)id);
+                if (GetSlot(SlotLookup, id).IsEvil() != RoleSlot.Evil.ALWAYS) slotsToReassignTo.Add((byte)id);
             }
         }
 
@@ -475,7 +475,9 @@ public static class DraftAssign
         PoolLookup = new List<CustomRoles>[poolCount];
         DraftPools.Do(x => PoolLookup[x.Key] = x.Value);
         int pL = 0;
-        PoolLookup = [.. PoolLookup.Select(x => (x != null && x.Any()) ? x : (pL < UnassignedDraftPools.Count ? UnassignedDraftPools[pL++].Value : []))];
+        PoolLookup = [.. PoolLookup.Select(x => (x != null && x.Any()) ? x : GetNextUnassignedPool())];
+
+        List<CustomRoles> GetNextUnassignedPool() => pL < UnassignedDraftPools.Count ? UnassignedDraftPools[pL++].Value : [];
 
         RoleSlot[] SlotLookup = new RoleSlot[poolCount];
         AssignedSlots.Do(x => SlotLookup[x.Key] = x.Value);
@@ -954,6 +956,11 @@ public class RoleSlot(HashSet<RoleBucket> buckets, HashSet<CustomRoles> roles)
         NEVER
     }
 
-    public Evil IsEvil => !Types.Contains(RoleAssign.RoleAssignType.Crewmate) ? Evil.ALWAYS :
-        Types.Any(x => x != RoleAssign.RoleAssignType.Crewmate) ? Evil.SOMETIMES : Evil.NEVER;
+    public Evil IsEvil()
+    {
+        if (!Types.Contains(RoleAssign.RoleAssignType.Crewmate))
+            return Evil.ALWAYS;
+
+        return Types.Any(x => x != RoleAssign.RoleAssignType.Crewmate) ? Evil.SOMETIMES : Evil.NEVER;
+    } 
 }

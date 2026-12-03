@@ -46,46 +46,9 @@ public static class AddonAssign
             AddonRolesList.Add(role);
         }
     }
-    public static void StartSortAndAssign()
+
+    private static void PickRandomAddons(List<CustomRoles> addonsList, List<CustomRoles> addonsIsEnableList)
     {
-        if (Options.CurrentGameMode != CustomGameMode.Standard) return;
-
-        var rd = IRandom.Instance;
-        List<CustomRoles> addonsList = [];
-        List<CustomRoles> addonsIsEnableList = [];
-
-        // Sort Add-ons by spawn rate
-        var sortAddOns = Options.CustomAdtRoleSpawnRate.OrderByDescending(role => role.Value.GetFloat());
-        var dictionarSortAddOns = sortAddOns.ToDictionary(x => x.Key, x => x.Value);
-
-        // Add only enabled add-ons
-        foreach (var addonKVP in dictionarSortAddOns.Where(a => a.Key.IsEnable()).ToArray())
-        {
-            if (!NotAssignAddOnInGameStarted(addonKVP.Key))
-            {
-                addonsIsEnableList.Add(addonKVP.Key);
-            }
-        }
-
-        Logger.Info($"Number enabled of add-ons (before priority): {addonsIsEnableList.Count}", "Check Add-ons Count");
-
-        // Add addons which have a percentage greater than 90
-        foreach (var addonKVP in dictionarSortAddOns.Where(a => a.Key.IsEnable() && a.Value.GetFloat() >= 90).ToArray())
-        {
-            var addon = addonKVP.Key;
-
-            if (AddonRolesList.Contains(addon))
-            {
-                addonsList.Add(addon);
-                addonsIsEnableList.Remove(addon);
-            }
-        }
-
-        if (addonsList.Count > 2)
-            addonsList = addonsList.Shuffle(rd).ToList();
-
-        Logger.Info($"Number enabled of add-ons (after priority): {addonsIsEnableList.Count}", "Check Add-ons Count");
-
         // Add addons randomly
         while (addonsIsEnableList.Any())
         {
@@ -100,6 +63,41 @@ public static class AddonAssign
             // To prevent the game from freezing
             addonsIsEnableList.Remove(randomAddOn);
         }
+    }
+
+    public static void StartSortAndAssign()
+    {
+        if (Options.CurrentGameMode != CustomGameMode.Standard) return;
+
+        var rd = IRandom.Instance;
+        List<CustomRoles> addonsList = [];
+        List<CustomRoles> addonsIsEnableList = [];
+
+        // Sort Add-ons by spawn rate
+        var sortAddOns = Options.CustomAdtRoleSpawnRate.OrderByDescending(role => role.Value.GetFloat());
+        var dictionarSortAddOns = sortAddOns.ToDictionary(x => x.Key, x => x.Value);
+
+        // Add only enabled add-ons
+        foreach (var addonKVP in dictionarSortAddOns.Where(a => a.Key.IsEnable() && !NotAssignAddOnInGameStarted(a.Key)))
+        {
+            addonsIsEnableList.Add(addonKVP.Key);
+        }
+
+        Logger.Info($"Number enabled of add-ons (before priority): {addonsIsEnableList.Count}", "Check Add-ons Count");
+
+        // Add addons which have a percentage greater than 90
+        foreach (var addon in dictionarSortAddOns.Where(a => a.Key.IsEnable() && a.Value.GetFloat() >= 90 && AddonRolesList.Contains(a.Key)).Select(a => a.Key))
+        {
+            addonsList.Add(addon);
+            addonsIsEnableList.Remove(addon);
+        }
+
+        if (addonsList.Count > 2)
+            addonsList = [.. addonsList.Shuffle(rd)];
+
+        Logger.Info($"Number enabled of add-ons (after priority): {addonsIsEnableList.Count}", "Check Add-ons Count");
+
+        PickRandomAddons(addonsList, addonsIsEnableList);
 
         Logger.Info($" Is Started", "Assign Add-ons");
 
