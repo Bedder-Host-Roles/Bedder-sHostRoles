@@ -15,7 +15,7 @@ false;
     // これが有効の時、通常のゲームを破壊する可能性のある強力なデバッグ機能(テレポートなど)が有効化される。
     public static bool IsDebugMode => AmDebugger && EnableDebugMode != null && EnableDebugMode.GetBool();
 
-    public static OptionItem EnableDebugMode;
+    public static OptionItem EnableDebugMode {get; private set;}
 
     public static void Auth(HashAuth auth, string input)
     {

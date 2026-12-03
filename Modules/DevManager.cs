@@ -32,8 +32,7 @@ public class DevUser(string code = "", string color = "null", string userType = 
             var ColorCode = File.ReadAllText(tagColorFilePath);
             if (Utils.CheckColorHex(ColorCode)) startColor = ColorCode;
         }
-        string t1;
-        t1 = Tag == "#Dev" ? Translator.GetString("Developer") : Tag;
+        string t1 = Tag == "#Dev" ? Translator.GetString("Developer") : Tag;
         return $"<size=1.2><color=#{startColor}>{t1}</color></size>\r\r\n";
     }
     //public string GetTag() 

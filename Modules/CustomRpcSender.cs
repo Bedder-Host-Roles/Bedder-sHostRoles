@@ -17,13 +17,13 @@ namespace BHR;
 public class CustomRpcSender
 {
     private int messages;
-    public MessageWriter stream;
+    public MessageWriter stream {get; set;}
     public readonly string name;
     public readonly SendOption sendOption;
-    public bool isUnsafe;
-    public bool shouldLog;
+    public bool isUnsafe {get; set;}
+    public bool shouldLog {get; set;}
     public delegate void onSendDelegateType();
-    public onSendDelegateType onSendDelegate;
+    public onSendDelegateType onSendDelegate {get; set;}
 
     private readonly List<MessageWriter> doneStreams = [];
 

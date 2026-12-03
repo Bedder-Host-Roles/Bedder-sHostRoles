@@ -75,7 +75,7 @@ public static class CustomSoundsManager
 
         if (clip != null)
         {
-            SoundManager.Instance.PlaySoundImmediate(clip, false, volume);
+            SoundManager.Instance.PlaySoundImmediate(clip, false, volume, pitch);
         }
     }
 
