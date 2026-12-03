@@ -15,7 +15,7 @@ internal class Mole : RoleBase
     public override bool BlockMoveInVent(PlayerControl pc) => true;
     //==================================================================\\
 
-    private static OptionItem VentCooldown;
+    private static OptionItem VentCooldown { get; set; }
 
     public override void SetupCustomOption()
     {
@@ -35,7 +35,6 @@ internal class Mole : RoleBase
         _ = new LateTask(() =>
         {
             var vents = ShipStatus.Instance.AllVents.Where(x => x.Id != ventId).ToArray();
-            var rand = IRandom.Instance;
             var vent = vents.RandomElement();
 
             Logger.Info($" {vent.transform.position}", "Mole vent teleport");

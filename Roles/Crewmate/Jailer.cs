@@ -19,16 +19,16 @@ internal class Jailer : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.CrewmateKilling;
     //==================================================================\\
 
-    private static OptionItem JailCooldown;
-    private static OptionItem MaxExecution;
-    private static OptionItem NBCanBeExe;
-    private static OptionItem NCCanBeExe;
-    private static OptionItem NECanBeExe;
-    private static OptionItem NKCanBeExe;
-    private static OptionItem NACanBeExe;
-    private static OptionItem CovenCanBeExe;
-    private static OptionItem CKCanBeExe;
-    private static OptionItem NotifyJailedOnMeetingOpt;
+    private static OptionItem JailCooldown {get; set;}
+    private static OptionItem MaxExecution {get; set;}
+    private static OptionItem NBCanBeExe {get; set;}
+    private static OptionItem NCCanBeExe {get; set;}
+    private static OptionItem NECanBeExe {get; set;}
+    private static OptionItem NKCanBeExe {get; set;}
+    private static OptionItem NACanBeExe {get; set;}
+    private static OptionItem CovenCanBeExe {get; set;}
+    private static OptionItem CKCanBeExe {get; set;}
+    private static OptionItem NotifyJailedOnMeetingOpt {get; set;}
 
     private static readonly Dictionary<byte, int> JailerTarget = [];
     private static readonly Dictionary<byte, bool> JailerHasExe = [];
@@ -160,7 +160,7 @@ internal class Jailer : RoleBase
         return true;
     }
 
-    public override string GetMark(PlayerControl seer, PlayerControl seen, bool isForMeeting)
+    public override string GetMark(PlayerControl seer, PlayerControl seen, bool isForMeeting = false)
     {
         return seer.PlayerId != seen.PlayerId && JailerTarget.TryGetValue(seer.PlayerId, out var targetID) && seen.PlayerId == targetID ? ColorString(GetRoleColor(CustomRoles.Jailer), "⊠") : string.Empty;
     }
@@ -204,7 +204,7 @@ internal class Jailer : RoleBase
         JailerDidVote[playerId] = false;
         SendRPC(playerId);
     }
-    public override void SetAbilityButtonText(HudManager hud, byte id)
+    public override void SetAbilityButtonText(HudManager hud, byte playerId)
     {
         hud.ReportButton.OverrideText(GetString("ReportButtonText"));
         hud.KillButton.OverrideText(GetString("JailorKillButtonText"));

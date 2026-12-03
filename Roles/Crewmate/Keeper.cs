@@ -20,7 +20,7 @@ internal class Keeper : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.CrewmateSupport;
     //==================================================================\\
 
-    private static OptionItem KeeperUsesOpt;
+    private static OptionItem KeeperUsesOpt {get; set;}
 
     private static readonly HashSet<byte> keeperTarget = [];
     private static readonly Dictionary<byte, bool> DidVote = [];

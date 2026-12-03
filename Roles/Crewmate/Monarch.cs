@@ -18,9 +18,9 @@ internal class Monarch : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.CrewmatePower;
     //==================================================================\\
 
-    private static OptionItem KnightCooldown;
-    private static OptionItem KnightMax;
-    public static OptionItem HideAdditionalVotesForKnighted;
+    private static OptionItem KnightCooldown { get; set; }
+    private static OptionItem KnightMax { get; set; }
+    public static OptionItem HideAdditionalVotesForKnighted { get; private set; }
 
     public override void SetupCustomOption()
     {
@@ -40,7 +40,7 @@ internal class Monarch : RoleBase
     }
     public override void ApplyGameOptions(IGameOptions opt, byte playerId) => opt.SetVision(false);
     public override void SetKillCooldown(byte id) => Main.AllPlayerKillCooldown[id] = id.GetAbilityUseLimit() > 0 ? KnightCooldown.GetFloat() : 300f;
-    public override bool CanUseKillButton(PlayerControl player) => player.GetAbilityUseLimit() > 0;
+    public override bool CanUseKillButton(PlayerControl pc) => pc.GetAbilityUseLimit() > 0;
 
     public override bool OnCheckMurderAsTarget(PlayerControl killer, PlayerControl target)
     {

@@ -25,12 +25,12 @@ internal class Inspector : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.CrewmateSupport;
     //==================================================================\\
 
-    private static OptionItem InspectCheckLimitMax;
-    private static OptionItem InspectCheckLimitPerMeeting;
-    private static OptionItem InspectCheckTargetKnow;
-    private static OptionItem InspectCheckOtherTargetKnow;
-    private static OptionItem InspectCheckBaitCountTypeOpt;
-    private static OptionItem InspectCheckRevealTargetTeam;
+    private static OptionItem InspectCheckLimitMax {get; set;}
+    private static OptionItem InspectCheckLimitPerMeeting {get; set;}
+    private static OptionItem InspectCheckTargetKnow {get; set;}
+    private static OptionItem InspectCheckOtherTargetKnow {get; set;}
+    private static OptionItem InspectCheckBaitCountTypeOpt {get; set;}
+    private static OptionItem InspectCheckRevealTargetTeam {get; set;}
 
     private static readonly Dictionary<byte, int> RoundCheckLimit = [];
 
@@ -77,13 +77,40 @@ internal class Inspector : RoleBase
     }
 
     public static bool CheckBaitCountType => InspectCheckBaitCountTypeOpt.GetBool();
-    public override void OnReportDeadBody(PlayerControl reported, NetworkedPlayerInfo target)
+    public override void OnReportDeadBody(PlayerControl reporter, NetworkedPlayerInfo target)
     {
         foreach (var pid in RoundCheckLimit.Keys)
         {
             RoundCheckLimit[pid] = InspectCheckLimitPerMeeting.GetInt();
             SendRPC(pid);
         }
+    }
+
+    private static bool InspectCheck(PlayerControl target1, PlayerControl target2)
+    {
+        return (
+            (target1.IsPlayerCoven() || target1.Is(CustomRoles.Enchanted) || Illusionist.IsNonCovIllusioned(target1.PlayerId)) && !Lich.IsCursed(target1)
+            &&
+            (target2.IsPlayerCoven() || target2.Is(CustomRoles.Enchanted) || Illusionist.IsNonCovIllusioned(target2.PlayerId)) && !Lich.IsCursed(target2)
+            )
+            ||
+            (
+            (Illusionist.IsCovIllusioned(target1.PlayerId) || (target1.GetCustomRole().IsCrewmateTeamV2() && (target1.GetCustomSubRoles().All(role => role.IsCrewmateTeamV2()) || target1.GetCustomSubRoles().Count == 0)) || target1.Is(CustomRoles.Admired)) && !Lich.IsCursed(target1)
+            &&
+            (Illusionist.IsCovIllusioned(target2.PlayerId) || (target2.GetCustomRole().IsCrewmateTeamV2() && (target2.GetCustomSubRoles().All(role => role.IsCrewmateTeamV2()) || target2.GetCustomSubRoles().Count == 0)) || target2.Is(CustomRoles.Admired)) && !Lich.IsCursed(target2)
+            )
+            ||
+            (
+            (target1.GetCustomRole().IsImpostorTeamV2() || target1.IsAnySubRole(role => role.IsImpostorTeamV2())) && !target1.Is(CustomRoles.Admired) && !Lich.IsCursed(target1)
+            &&
+            (target2.GetCustomRole().IsImpostorTeamV2() || target2.IsAnySubRole(role => role.IsImpostorTeamV2())) && !target2.Is(CustomRoles.Admired) && !Lich.IsCursed(target2)
+            )
+            ||
+            (
+            (target1.GetCustomRole().IsNeutralTeamV2() || target1.IsAnySubRole(role => role.IsNeutralTeamV2()) || Lich.IsCursed(target1)) && !target1.Is(CustomRoles.Admired)
+            &&
+            (target2.GetCustomRole().IsNeutralTeamV2() || target2.IsAnySubRole(role => role.IsNeutralTeamV2()) || Lich.IsCursed(target2)) && !target2.Is(CustomRoles.Admired)
+        );
     }
 
     public static void InspectCommand(PlayerControl player, string commandKey, string text, string[] args)
@@ -93,8 +120,6 @@ internal class Inspector : RoleBase
             ChatCommands.RequestCommandProcessingFromHost(text, commandKey);
             return;
         }
-
-        var originMsg = text;
 
         if (!GameStates.IsMeeting || player == null || GameStates.IsExilling) return;
         if (!player.Is(CustomRoles.Inspector)) return;
@@ -116,11 +141,11 @@ internal class Inspector : RoleBase
         if (target1.Is(CustomRoles.VoodooMaster) && VoodooMaster.Dolls[target1.PlayerId].Count > 0)
         {
             target1 = GetPlayerById(VoodooMaster.Dolls[target1.PlayerId].Where(x => GetPlayerById(x).IsAlive()).ToList().RandomElement());
-            SendMessage(string.Format(GetString("VoodooMasterTargetInMeeting"), target1.GetRealName()), CustomRoles.VoodooMaster.GetPlayerListByRole().First().PlayerId);
+            SendMessage(string.Format(GetString("VoodooMasterTargetInMeeting"), target1.GetRealName()), CustomRoles.VoodooMaster.GetPlayerListByRole()[0].PlayerId);
             target1IsVM = true;
         }
         var target1Name = target1.GetRealName();
-        if (target1IsVM) target1Name = CustomRoles.VoodooMaster.GetPlayerListByRole().First().GetRealName();
+        if (target1IsVM) target1Name = CustomRoles.VoodooMaster.GetPlayerListByRole()[0].GetRealName();
 
         var target2 = GetPlayerById(targetId2);
         // Voodoo Master Check 1
@@ -128,11 +153,11 @@ internal class Inspector : RoleBase
         if (target2.Is(CustomRoles.VoodooMaster) && VoodooMaster.Dolls[target1.PlayerId].Count > 0)
         {
             target2 = GetPlayerById(VoodooMaster.Dolls[target2.PlayerId].Where(x => GetPlayerById(x).IsAlive()).ToList().RandomElement());
-            SendMessage(string.Format(GetString("VoodooMasterTargetInMeeting"), target2.GetRealName()), CustomRoles.VoodooMaster.GetPlayerListByRole().First().PlayerId);
+            SendMessage(string.Format(GetString("VoodooMasterTargetInMeeting"), target2.GetRealName()), CustomRoles.VoodooMaster.GetPlayerListByRole()[0].PlayerId);
             target2IsVM = true;
         }
         var target2Name = target2.GetRealName();
-        if (target2IsVM) target2Name = Utils.GetPlayerListByRole(CustomRoles.VoodooMaster).First().GetRealName();
+        if (target2IsVM) target2Name = Utils.GetPlayerListByRole(CustomRoles.VoodooMaster)[0].GetRealName();
 
         if (target1 != null && target2 != null)
         {
@@ -166,7 +191,6 @@ internal class Inspector : RoleBase
                     player.ShowInfoMessage(false, GetString("InspectCheckSelf"), ColorString(GetRoleColor(CustomRoles.Inspector), GetString("Inspector").ToUpper()));
                     Logger.Msg("Check attempted on self", "Inspector");
                 }, 0.2f, "Inspector Msg 3");
-                return;
             }
             else if (target1.GetCustomRole().IsRevealingRole(target1) || target1.IsAnySubRole(role => role.IsRevealingRole(target1)) || target2.GetCustomRole().IsRevealingRole(target2) || target2.IsAnySubRole(role => role.IsRevealingRole(target2)))
             {
@@ -175,36 +199,10 @@ internal class Inspector : RoleBase
                     player.ShowInfoMessage(false, GetString("InspectCheckReveal"), ColorString(GetRoleColor(CustomRoles.Inspector), GetString("Inspector").ToUpper()));
                     Logger.Msg("Check attempted on revealed role", "Inspector");
                 }, 0.2f, "Inspector Msg 4");
-                return;
             }
             else
             {
-                if
-                (
-                    (
-                    (target1.IsPlayerCoven() || target1.Is(CustomRoles.Enchanted) || Illusionist.IsNonCovIllusioned(target1.PlayerId)) && !Lich.IsCursed(target1)
-                    &&
-                    (target2.IsPlayerCoven() || target2.Is(CustomRoles.Enchanted) || Illusionist.IsNonCovIllusioned(target2.PlayerId)) && !Lich.IsCursed(target2)
-                    )
-                    ||
-                    (
-                    (Illusionist.IsCovIllusioned(target1.PlayerId) || (target1.GetCustomRole().IsCrewmateTeamV2() && (target1.GetCustomSubRoles().All(role => role.IsCrewmateTeamV2()) || target1.GetCustomSubRoles().Count == 0)) || target1.Is(CustomRoles.Admired)) && !Lich.IsCursed(target1)
-                    &&
-                    (Illusionist.IsCovIllusioned(target2.PlayerId) || (target2.GetCustomRole().IsCrewmateTeamV2() && (target2.GetCustomSubRoles().All(role => role.IsCrewmateTeamV2()) || target2.GetCustomSubRoles().Count == 0)) || target2.Is(CustomRoles.Admired)) && !Lich.IsCursed(target2)
-                    )
-                    ||
-                    (
-                    (target1.GetCustomRole().IsImpostorTeamV2() || target1.IsAnySubRole(role => role.IsImpostorTeamV2())) && !target1.Is(CustomRoles.Admired) && !Lich.IsCursed(target1)
-                    &&
-                    (target2.GetCustomRole().IsImpostorTeamV2() || target2.IsAnySubRole(role => role.IsImpostorTeamV2())) && !target2.Is(CustomRoles.Admired) && !Lich.IsCursed(target2)
-                    )
-                    ||
-                    (
-                    (target1.GetCustomRole().IsNeutralTeamV2() || target1.IsAnySubRole(role => role.IsNeutralTeamV2()) || Lich.IsCursed(target1)) && !target1.Is(CustomRoles.Admired)
-                    &&
-                    (target2.GetCustomRole().IsNeutralTeamV2() || target2.IsAnySubRole(role => role.IsNeutralTeamV2()) || Lich.IsCursed(target2)) && !target2.Is(CustomRoles.Admired)
-                    )
-                )
+                if (InspectCheck(target1, target2))
                 {
                     _ = new LateTask(() =>
                     {
@@ -283,7 +281,7 @@ internal class Inspector : RoleBase
 
     private static bool GetIdsFromCommand(string msg, out byte id1, out byte id2, out string error)
     {
-        if (msg.StartsWith("/")) msg = msg.Replace("/", string.Empty);
+        if (msg.StartsWith('/')) msg = msg.Replace("/", string.Empty);
         msg = msg.TrimStart().TrimEnd();
         Logger.Msg(msg, "Inspector");
 

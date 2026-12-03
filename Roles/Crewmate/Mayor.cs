@@ -15,11 +15,11 @@ internal partial class Mayor : RoleBase
     public override bool BlockMoveInVent(PlayerControl pc) => true;
     //==================================================================\\
 
-    private static OptionItem MayorAdditionalVote;
-    private static OptionItem MayorHasPortableButton;
-    private static OptionItem MayorNumOfUseButton;
-    private static OptionItem MayorHideVote;
-    public static OptionItem MayorRevealWhenDoneTasks;
+    private static OptionItem MayorAdditionalVote {get; set;}
+    private static OptionItem MayorHasPortableButton {get; set;}
+    private static OptionItem MayorNumOfUseButton {get; set;}
+    private static OptionItem MayorHideVote {get; set;}
+    public static OptionItem MayorRevealWhenDoneTasks {get; private set;}
 
     private static readonly Dictionary<byte, int> MayorUsedButtonCount = [];
 
@@ -80,14 +80,11 @@ internal partial class Mayor : RoleBase
     }
     public override void OnEnterVent(PlayerControl pc, Vent vent)
     {
-        if (MayorHasPortableButton.GetBool())
+        if (MayorHasPortableButton.GetBool() &&MayorUsedButtonCount.TryGetValue(pc.PlayerId, out var count) && count < MayorNumOfUseButton.GetInt())
         {
-            if (MayorUsedButtonCount.TryGetValue(pc.PlayerId, out var count) && count < MayorNumOfUseButton.GetInt())
-            {
-                MayorUsedButtonCount[pc.PlayerId] += 1;
-                pc?.MyPhysics?.RpcBootFromVent(vent.Id);
-                pc?.NoCheckStartMeeting(null);
-            }
+            MayorUsedButtonCount[pc.PlayerId] += 1;
+            pc?.MyPhysics?.RpcBootFromVent(vent.Id);
+            pc?.NoCheckStartMeeting(null);
         }
     }
     public override bool CheckBootFromVent(PlayerPhysics physics, int ventId)
@@ -109,7 +106,7 @@ internal partial class Mayor : RoleBase
     public override bool KnowRoleTarget(PlayerControl seer, PlayerControl target) => VisibleToEveryone(target);
     public override bool OthersKnowTargetRoleColor(PlayerControl seer, PlayerControl target) => VisibleToEveryone(target);
 
-    public override void SetAbilityButtonText(HudManager hud, byte id)
+    public override void SetAbilityButtonText(HudManager hud, byte playerId)
     {
         hud.AbilityButton.buttonLabelText.text = GetString("MayorVentButtonText");
     }

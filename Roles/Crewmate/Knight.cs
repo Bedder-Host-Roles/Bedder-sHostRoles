@@ -17,10 +17,10 @@ internal class Knight : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.CrewmateKilling;
     //==================================================================\\
 
-    public static OptionItem CanVent;
-    public static OptionItem KillCooldown;
-    public static OptionItem RequiterChance;
-    public static OptionItem RequiterIgnoresShields;
+    public static OptionItem CanVent {get; private set;}
+    public static OptionItem KillCooldown {get; private set;}
+    public static OptionItem RequiterChance {get; private set;}
+    public static OptionItem RequiterIgnoresShields {get; private set;}
 
     public override void SetupCustomOption()
     {
@@ -50,7 +50,7 @@ internal class Knight : RoleBase
         => !IsKilled(pc.PlayerId);
 
     private static bool IsKilled(byte playerId) => playerId.GetAbilityUseLimit() <= 0;
-    public override bool OnCheckMurderAsKiller(PlayerControl killer, PlayerControl banana)
+    public override bool OnCheckMurderAsKiller(PlayerControl killer, PlayerControl target)
     {
         killer.RpcRemoveAbilityUse();
         Logger.Info($"{killer.GetNameWithRole()} : " + "Kill chance used", "Knight");

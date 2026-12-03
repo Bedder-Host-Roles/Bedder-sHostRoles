@@ -16,14 +16,14 @@ internal class Mechanic : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.CrewmateSupport;
     //==================================================================\\
 
-    private static OptionItem SkillLimit;
-    private static OptionItem FixesDoors;
-    private static OptionItem FixesReactors;
-    private static OptionItem FixesOxygens;
-    private static OptionItem FixesComms;
-    private static OptionItem FixesElectrical;
-    private static OptionItem UsesUsedWhenFixingReactorOrO2;
-    private static OptionItem UsesUsedWhenFixingLightsOrComms;
+    private static OptionItem SkillLimit {get; set;}
+    private static OptionItem FixesDoors {get; set;}
+    private static OptionItem FixesReactors {get; set;}
+    private static OptionItem FixesOxygens {get; set;}
+    private static OptionItem FixesComms {get; set;}
+    private static OptionItem FixesElectrical {get; set;}
+    private static OptionItem UsesUsedWhenFixingReactorOrO2 {get; set;}
+    private static OptionItem UsesUsedWhenFixingLightsOrComms {get; set;}
 
     private bool DoorsProgressing = false;
 
@@ -103,7 +103,7 @@ internal class Mechanic : RoleBase
                 break;
             case SystemTypes.Doors:
                 if (!FixesDoors.GetBool()) break;
-                if (DoorsProgressing == true) break;
+                if (DoorsProgressing) break;
 
                 int mapId = GetActiveMapId();
                 if (AmongUsClient.Instance.NetworkMode == NetworkModes.FreePlay) mapId = AmongUsClient.Instance.TutorialMapId;

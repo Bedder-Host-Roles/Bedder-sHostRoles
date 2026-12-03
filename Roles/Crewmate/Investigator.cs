@@ -18,9 +18,9 @@ internal class Investigator : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.CrewmateInvestigative;
     //==================================================================\\
 
-    private static OptionItem InvestigateCooldown;
-    private static OptionItem InvestigateMax;
-    private static OptionItem InvestigateRoundMax;
+    private static OptionItem InvestigateCooldown {get; set;}
+    private static OptionItem InvestigateMax {get; set;}
+    private static OptionItem InvestigateRoundMax {get; set;}
 
     private static readonly Dictionary<byte, int> RoundInvestigateLimit = [];
     private static readonly Dictionary<byte, HashSet<byte>> InvestigatedList = [];
@@ -76,9 +76,9 @@ internal class Investigator : RoleBase
     }
 
     public override void SetKillCooldown(byte id) => Main.AllPlayerKillCooldown[id] = InvestigateCooldown.GetFloat();
-    public override bool CanUseKillButton(PlayerControl player)
+    public override bool CanUseKillButton(PlayerControl pc)
     {
-        byte pid = player.PlayerId;
+        byte pid = pc.PlayerId;
         return pid.GetAbilityUseLimit() >= 1 && RoundInvestigateLimit[pid] >= 1;
     }
     public override bool ForcedCheckMurderAsKiller(PlayerControl killer, PlayerControl target)

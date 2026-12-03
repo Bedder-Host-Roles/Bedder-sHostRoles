@@ -20,15 +20,15 @@ internal class Medic : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.CrewmateSupport;
     //==================================================================\\
 
-    private static OptionItem WhoCanSeeProtectOpt;
-    private static OptionItem KnowShieldBrokenOpt;
-    private static OptionItem ShieldDeactivatesWhenMedicDies;
-    private static OptionItem ShieldDeactivationIsVisibleOpt;
-    private static OptionItem ResetCooldown;
-    public static OptionItem GuesserIgnoreShield;
-    private static OptionItem MedicPortableVitals;
-    private static OptionItem VitalsCooldown;
-    private static OptionItem VitalsDuration;
+    private static OptionItem WhoCanSeeProtectOpt {get; set;}
+    private static OptionItem KnowShieldBrokenOpt {get; set;}
+    private static OptionItem ShieldDeactivatesWhenMedicDies {get; set;}
+    private static OptionItem ShieldDeactivationIsVisibleOpt {get; set;}
+    private static OptionItem ResetCooldown {get; set;}
+    public static OptionItem GuesserIgnoreShield {get; private set;}
+    private static OptionItem MedicPortableVitals {get; set;}
+    private static OptionItem VitalsCooldown {get; set;}
+    private static OptionItem VitalsDuration {get; set;}
 
     private static readonly HashSet<byte> GlobalProtectedList = [];
     private static readonly Dictionary<byte, HashSet<byte>> ProtectedPlayers = [];
@@ -211,7 +211,7 @@ internal class Medic : RoleBase
         Logger.Info($"{target.GetNameWithRole()} : Shield Shatter from the Medic", "Medic");
         return true;
     }
-    public override bool OnRoleGuess(bool isUI, PlayerControl target, PlayerControl pc, CustomRoles role, ref bool guesserSuicide)
+    public override bool OnRoleGuess(bool isUI, PlayerControl target, PlayerControl guesser, CustomRoles role, ref bool guesserSuicide)
     {
         if (role != CustomRoles.Medic) return false;
         if (target.Is(CustomRoles.Onbound) || target.Is(CustomRoles.Rebound)) return false;
@@ -280,22 +280,22 @@ internal class Medic : RoleBase
     }
 
     public override bool HasTasks(NetworkedPlayerInfo player, CustomRoles role, bool ForRecompute) => GiveTasks;
-    public override void ApplyGameOptions(IGameOptions opt, byte playerid)
+    public override void ApplyGameOptions(IGameOptions opt, byte playerId)
     {
         opt.SetVision(false);
         AURoleOptions.ScientistCooldown = VitalsCooldown.GetFloat();
         AURoleOptions.ScientistBatteryCharge = VitalsDuration.GetFloat();
     }
 
-    public override string GetMark(PlayerControl seer, PlayerControl target = null, bool isForMeeting = false)
+    public override string GetMark(PlayerControl seer, PlayerControl seen, bool isForMeeting = false)
     {
         if (WhoCanSeeProtectOpt.GetInt() is 0 or 1)
         {
-            if (seer.PlayerId == target.PlayerId && (IsProtect(seer.PlayerId) || TempMarkProtected.Contains(seer.PlayerId)))
+            if (seer.PlayerId == seen.PlayerId && (IsProtect(seer.PlayerId) || TempMarkProtected.Contains(seer.PlayerId)))
             {
                 return ColorString(GetRoleColor(CustomRoles.Medic), "✚");
             }
-            else if (seer.PlayerId != target.PlayerId && (IsProtect(target.PlayerId) || TempMarkProtected.Contains(target.PlayerId)))
+            else if (seer.PlayerId != seen.PlayerId && (IsProtect(seen.PlayerId) || TempMarkProtected.Contains(seen.PlayerId)))
             {
                 return ColorString(GetRoleColor(CustomRoles.Medic), "✚");
             }
@@ -303,16 +303,16 @@ internal class Medic : RoleBase
         return string.Empty;
     }
 
-    public override string GetMarkOthers(PlayerControl seer, PlayerControl target, bool isForMeeting = false)
+    public override string GetMarkOthers(PlayerControl seer, PlayerControl seen, bool isForMeeting = false)
     {
         if (!seer.Is(CustomRoles.Medic))
         {
             // The seer sees protect on himself
-            if (seer.PlayerId == target.PlayerId && (IsProtect(seer.PlayerId) || TempMarkProtected.Contains(seer.PlayerId)) && (WhoCanSeeProtectOpt.GetInt() is 0 or 2))
+            if (seer.PlayerId == seen.PlayerId && (IsProtect(seer.PlayerId) || TempMarkProtected.Contains(seer.PlayerId)) && (WhoCanSeeProtectOpt.GetInt() is 0 or 2))
             {
                 return ColorString(GetRoleColor(CustomRoles.Medic), "✚");
             }
-            else if (seer.PlayerId != target.PlayerId && !seer.IsAlive() && (IsProtect(target.PlayerId) || TempMarkProtected.Contains(target.PlayerId)))
+            else if (seer.PlayerId != seen.PlayerId && !seer.IsAlive() && (IsProtect(seen.PlayerId) || TempMarkProtected.Contains(seen.PlayerId)))
             {
                 // Dead players see protect
                 return ColorString(GetRoleColor(CustomRoles.Medic), "✚");
@@ -320,7 +320,7 @@ internal class Medic : RoleBase
         }
         return string.Empty;
     }
-    public override void SetAbilityButtonText(HudManager hud, byte id)
+    public override void SetAbilityButtonText(HudManager hud, byte playerId)
     {
         hud.ReportButton?.OverrideText(GetString("ReportButtonText"));
         hud.KillButton?.OverrideText(GetString("MedicalerButtonText"));

@@ -13,24 +13,22 @@ internal class Merchant : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.CrewmateSupport;
     //==================================================================\\
 
-    private static List<CustomRoles> addons = [];
+    private static List<CustomRoles> Addons {get; set;} = [];
     private static readonly Dictionary<byte, int> addonsSold = [];
     private static readonly Dictionary<byte, HashSet<byte>> bribedKiller = [];
 
-    private static OptionItem OptionMaxSell;
-    private static OptionItem OptionMoneyPerSell;
-    private static OptionItem OptionMoneyRequiredToBribe;
-    private static OptionItem OptionNotifyBribery;
-    private static OptionItem OptionCanTargetCrew;
-    private static OptionItem OptionCanTargetImpostor;
-    private static OptionItem OptionCanTargetNeutral;
-    private static OptionItem OptionCanTargetCoven;
-    private static OptionItem OptionCanSellHelpful;
-    private static OptionItem OptionCanSellHarmful;
-    private static OptionItem OptionCanSellNeutral;
-    private static OptionItem OptionSellOnlyHarmfulToEvil;
-    private static OptionItem OptionSellOnlyHelpfulToCrew;
-    private static OptionItem OptionSellOnlyEnabledAddons;
+    private static OptionItem OptionMaxSell { get; set; }
+    private static OptionItem OptionMoneyPerSell { get; set; }
+    private static OptionItem OptionMoneyRequiredToBribe { get; set; }
+    private static OptionItem OptionNotifyBribery { get; set; }
+    private static OptionItem OptionCanTargetCrew { get; set; }
+    private static OptionItem OptionCanTargetImpostor { get; set; }
+    private static OptionItem OptionCanTargetNeutral { get; set; }
+    private static OptionItem OptionCanTargetCoven { get; set; }
+    private static OptionItem OptionCanSellHelpful { get; set; }
+    private static OptionItem OptionCanSellHarmful { get; set; }
+    private static OptionItem OptionCanSellNeutral { get; set; }
+    private static OptionItem OptionSellOnlyEnabledAddons { get; set; }
 
     private static int GetCurrentAmountOfMoney(byte playerId)
     {
@@ -51,35 +49,33 @@ internal class Merchant : RoleBase
         OptionCanSellHelpful = BooleanOptionItem.Create(Id + 9, "MerchantSellHelpful", true, TabGroup.CrewmateRoles, false).SetParent(CustomRoleSpawnChances[CustomRoles.Merchant]);
         OptionCanSellHarmful = BooleanOptionItem.Create(Id + 10, "MerchantSellHarmful", true, TabGroup.CrewmateRoles, false).SetParent(CustomRoleSpawnChances[CustomRoles.Merchant]);
         OptionCanSellNeutral = BooleanOptionItem.Create(Id + 11, "MerchantSellMixed", true, TabGroup.CrewmateRoles, false).SetParent(CustomRoleSpawnChances[CustomRoles.Merchant]);
-        OptionSellOnlyHarmfulToEvil = BooleanOptionItem.Create(Id + 13, "MerchantSellHarmfulToEvil", false, TabGroup.CrewmateRoles, false).SetParent(CustomRoleSpawnChances[CustomRoles.Merchant]);
-        OptionSellOnlyHelpfulToCrew = BooleanOptionItem.Create(Id + 14, "MerchantSellHelpfulToCrew", false, TabGroup.CrewmateRoles, false).SetParent(CustomRoleSpawnChances[CustomRoles.Merchant]);
         OptionSellOnlyEnabledAddons = BooleanOptionItem.Create(Id + 15, "MerchantSellOnlyEnabledAddons", false, TabGroup.CrewmateRoles, false).SetParent(CustomRoleSpawnChances[CustomRoles.Merchant]);
 
         OverrideTasksData.Create(Id + 17, TabGroup.CrewmateRoles, CustomRoles.Merchant);
     }
     public override void Init()
     {
-        addons.Clear();
+        Addons.Clear();
         addonsSold.Clear();
         bribedKiller.Clear();
 
         if (OptionCanSellHelpful.GetBool())
         {
-            addons.AddRange(GroupedAddons[AddonTypes.Helpful]);
+            Addons.AddRange(GroupedAddons[AddonTypes.Helpful]);
         }
 
         if (OptionCanSellHarmful.GetBool())
         {
-            addons.AddRange(GroupedAddons[AddonTypes.Harmful]);
+            Addons.AddRange(GroupedAddons[AddonTypes.Harmful]);
         }
 
         if (OptionCanSellNeutral.GetBool())
         {
-            addons.AddRange(GroupedAddons[AddonTypes.Mixed]);
+            Addons.AddRange(GroupedAddons[AddonTypes.Mixed]);
         }
         if (OptionSellOnlyEnabledAddons.GetBool())
         {
-            addons = addons.Where(role => role.GetMode() != 0).ToList();
+            Addons = Addons.Where(role => role.GetMode() != 0).ToList();
         }
     }
 
@@ -106,21 +102,18 @@ internal class Merchant : RoleBase
             return true;
         }
 
-        if (addons.Count == 0)
+        if (Addons.Count == 0)
         {
             player.Notify(Utils.ColorString(Utils.GetRoleColor(CustomRoles.Merchant), GetString("MerchantAddonSellFail")));
             Logger.Info("No addons to sell.", "Merchant");
             return true;
         }
 
-        var rd = IRandom.Instance;
-        // CustomRoles addon = addons.RandomElement();
-
         var AllAlivePlayer =
             Main.EnumerateAlivePlayerControls()
                 .Where(x => x.PlayerId != player.PlayerId)
                 .ToList()
-                .GetAssignableAddons(addons, OptionCanTargetCrew.GetBool(), OptionCanTargetImpostor.GetBool(), OptionCanTargetNeutral.GetBool(), OptionCanTargetCoven.GetBool())
+                .GetAssignableAddons(Addons, OptionCanTargetCrew.GetBool(), OptionCanTargetImpostor.GetBool(), OptionCanTargetNeutral.GetBool(), OptionCanTargetCoven.GetBool())
                 .Where(x => x.Value.Any())
                 .ToDictionary(x => x.Key, x => x.Value);
 
@@ -152,12 +145,12 @@ internal class Merchant : RoleBase
 
         return true;
     }
-    public override bool OnRoleGuess(bool isUI, PlayerControl target, PlayerControl pc, CustomRoles role, ref bool guesserSuicide)
+    public override bool OnRoleGuess(bool isUI, PlayerControl target, PlayerControl guesser, CustomRoles role, ref bool guesserSuicide)
     {
         if (role != CustomRoles.Merchant) return false;
-        if (IsBribedKiller(pc, target))
+        if (IsBribedKiller(guesser, target))
         {
-            pc.ShowInfoMessage(isUI, GetString("BribedByMerchant2"));
+            guesser.ShowInfoMessage(isUI, GetString("BribedByMerchant2"));
             return true;
         }
         return false;

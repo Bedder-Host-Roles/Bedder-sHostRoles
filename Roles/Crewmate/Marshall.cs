@@ -28,23 +28,23 @@ internal class Marshall : RoleBase
         return pc.Is(CustomRoles.Marshall) && pc.GetPlayerTaskState().IsTaskFinished;
     }
     private static bool IsMarshallTarget(PlayerControl seer) => CustomRoles.Marshall.HasEnabled() && (seer.Is(Custom_Team.Crewmate) || seer.Is(CustomRoles.Narc));
-    public override string GetMark(PlayerControl seer, PlayerControl target = null, bool isForMeeting = false)
+    public override string GetMark(PlayerControl seer, PlayerControl seen, bool isForMeeting = false)
     {
-        target ??= seer;
+        seen ??= seer;
 
-        return IsMarshallTarget(seer) && GetExpose(target) ? Utils.ColorString(RoleColor, "★") : string.Empty;
+        return IsMarshallTarget(seer) && GetExpose(seen) ? Utils.ColorString(RoleColor, "★") : string.Empty;
     }
 
     private static bool VisibleToCrewmate(PlayerControl seer, PlayerControl target) => target.GetPlayerTaskState().IsTaskFinished && target.Is(CustomRoles.Marshall) && (seer.Is(Custom_Team.Crewmate) || seer.Is(CustomRoles.Narc));
     public override bool KnowRoleTarget(PlayerControl seer, PlayerControl target) => VisibleToCrewmate(seer, target);
     public override bool OthersKnowTargetRoleColor(PlayerControl seer, PlayerControl target) => VisibleToCrewmate(seer, target);
 
-    public override bool OnRoleGuess(bool isUI, PlayerControl target, PlayerControl pc, CustomRoles role, ref bool guesserSuicide)
+    public override bool OnRoleGuess(bool isUI, PlayerControl target, PlayerControl guesser, CustomRoles role, ref bool guesserSuicide)
     {
         if (role != CustomRoles.Marshall) return false;
         if (target.GetPlayerTaskState().IsTaskFinished)
         {
-            pc.ShowInfoMessage(isUI, GetString("GuessMarshallTask"));
+            guesser.ShowInfoMessage(isUI, GetString("GuessMarshallTask"));
             return true;
         }
         return false;

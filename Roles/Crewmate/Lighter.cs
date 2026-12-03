@@ -18,11 +18,11 @@ internal class Lighter : RoleBase
     public override bool BlockMoveInVent(PlayerControl pc) => true;
     //==================================================================\\
 
-    private static OptionItem LighterVisionNormal;
-    private static OptionItem LighterVisionOnLightsOut;
-    private static OptionItem LighterSkillCooldown;
-    private static OptionItem LighterSkillDuration;
-    private static OptionItem LighterSkillMaxOfUseage;
+    private static OptionItem LighterVisionNormal {get; set;}
+    private static OptionItem LighterVisionOnLightsOut {get; set;}
+    private static OptionItem LighterSkillCooldown {get; set;}
+    private static OptionItem LighterSkillDuration {get; set;}
+    private static OptionItem LighterSkillMaxOfUseage {get; set;}
 
     private long Timer;
 
@@ -101,7 +101,7 @@ internal class Lighter : RoleBase
             else opt.SetFloat(FloatOptionNames.CrewLightMod, LighterVisionNormal.GetFloat());
         }
     }
-    public override void SetAbilityButtonText(HudManager hud, byte id)
+    public override void SetAbilityButtonText(HudManager hud, byte playerId)
     {
         hud.ReportButton.OverrideText(GetString("ReportButtonText"));
         hud.AbilityButton.buttonLabelText.text = GetString("LighterVentButtonText");

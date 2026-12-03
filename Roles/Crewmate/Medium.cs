@@ -20,8 +20,8 @@ internal class Medium : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.CrewmateInvestigative;
     //==================================================================\\
 
-    private static OptionItem ContactLimitOpt;
-    private static OptionItem OnlyReceiveMsgFromCrew;
+    private static OptionItem ContactLimitOpt { get; set; }
+    private static OptionItem OnlyReceiveMsgFromCrew { get; set; }
 
     private static readonly Dictionary<byte, byte> ContactPlayer = [];
 
@@ -52,7 +52,7 @@ internal class Medium : RoleBase
         writer.Write(targetId);
         LegacyRpcSenders.SendSyncRoleSkill(PlayerControl.LocalPlayer.NetId, _Player.NetId, writer);
     }
-    public override void ReceiveRPC(MessageReader reader, PlayerControl NaN)
+    public override void ReceiveRPC(MessageReader reader, PlayerControl pc)
     {
         byte pid = reader.ReadByte();
         byte targetId = reader.ReadByte();
@@ -60,7 +60,7 @@ internal class Medium : RoleBase
         ContactPlayer.Clear();
         ContactPlayer.TryAdd(targetId, pid);
     }
-    public override void OnReportDeadBody(PlayerControl reported, NetworkedPlayerInfo target)
+    public override void OnReportDeadBody(PlayerControl reporter, NetworkedPlayerInfo target)
     {
         ContactPlayer.Clear();
         if (target == null || target.Object == null || _Player == null) return;
@@ -110,7 +110,7 @@ internal class Medium : RoleBase
 
         //Self 
         if (ContactPlayer.ContainsValue(pc.PlayerId))
-            AddMsg(string.Format(GetString("MediumNotifySelf"), Main.AllPlayerNames[ContactPlayer.Where(x => x.Value == pc.PlayerId).FirstOrDefault().Key], _Player.GetAbilityUseLimit()), pc.PlayerId, ColorString(GetRoleColor(CustomRoles.Medium), GetString("Medium").ToUpper()));
+            AddMsg(string.Format(GetString("MediumNotifySelf"), Main.AllPlayerNames[ContactPlayer.FirstOrDefault(x => x.Value == pc.PlayerId).Key], _Player.GetAbilityUseLimit()), pc.PlayerId, ColorString(GetRoleColor(CustomRoles.Medium), GetString("Medium").ToUpper()));
 
         //For target
         if (ContactPlayer.ContainsKey(pc.PlayerId) && (!OnlyReceiveMsgFromCrew.GetBool() || pc.GetCustomRole().IsCrewmate()))

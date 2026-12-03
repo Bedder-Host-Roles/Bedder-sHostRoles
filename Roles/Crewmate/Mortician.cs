@@ -14,8 +14,7 @@ internal class Mortician : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.CrewmateInvestigative;
     //==================================================================\\
 
-    private static OptionItem ShowArrows;
-
+    private static OptionItem ShowArrows { get; set; }
     private static readonly Dictionary<byte, string> msgToSend = [];
 
     public override void SetupCustomOption()
@@ -43,12 +42,12 @@ internal class Mortician : RoleBase
         if (player == null || !player.IsAlive()) return;
         LocateArrow.Add(player.PlayerId, target.Data.GetDeadBody().transform.position);
     }
-    public override void OnReportDeadBody(PlayerControl pc, NetworkedPlayerInfo target)
+    public override void OnReportDeadBody(PlayerControl reporter, NetworkedPlayerInfo target)
     {
         if (_Player)
             LocateArrow.RemoveAllTarget(_Player.PlayerId);
 
-        if (pc == null || target == null || !pc.Is(CustomRoles.Mortician) || pc.PlayerId == target.PlayerId) return;
+        if (reporter == null || target == null || !reporter.Is(CustomRoles.Mortician) || reporter.PlayerId == target.PlayerId) return;
 
         string name = string.Empty;
         var killer = target.PlayerId.GetRealKillerById();
@@ -57,8 +56,8 @@ internal class Mortician : RoleBase
             name = killer.GetRealName();
         }
 
-        if (name == string.Empty) msgToSend.TryAdd(pc.PlayerId, string.Format(GetString("MorticianGetNoInfo"), target.PlayerName));
-        else msgToSend.TryAdd(pc.PlayerId, string.Format(GetString("MorticianGetInfo"), target.PlayerName, name));
+        if (name == string.Empty) msgToSend.TryAdd(reporter.PlayerId, string.Format(GetString("MorticianGetNoInfo"), target.PlayerName));
+        else msgToSend.TryAdd(reporter.PlayerId, string.Format(GetString("MorticianGetInfo"), target.PlayerName, name));
     }
     public override string GetSuffix(PlayerControl seer, PlayerControl seen, bool isForMeeting = false)
     {

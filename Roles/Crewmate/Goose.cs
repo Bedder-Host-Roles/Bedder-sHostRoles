@@ -25,11 +25,11 @@ internal class Goose : RoleBase
     public override Custom_RoleType ThisRoleType =>
         Custom_RoleType.CrewmatePower;
 
-    public static OptionItem OptionAbductTimerLimit;
-    public static OptionItem OptionSpeedDuringDrag;
-    public static OptionItem OptionVictimCanUseAbilities;
-    public static OptionItem CanBeGuessed;
-    public static OptionItem Cooldown;
+    public static OptionItem OptionAbductTimerLimit { get; private set; }
+    public static OptionItem OptionSpeedDuringDrag { get; private set; }
+    public static OptionItem OptionVictimCanUseAbilities { get; private set; }
+    public static OptionItem CanBeGuessed { get; private set; }
+    public static OptionItem Cooldown { get; private set; }
 
     public PlayerControl AbductVictim;
 
@@ -404,7 +404,7 @@ internal class Goose : RoleBase
     }
 
     public override void OnFixedUpdate(
-        PlayerControl goose,
+        PlayerControl player,
         bool lowLoad,
         long nowTime,
         int timerLowLoad)
@@ -417,7 +417,7 @@ internal class Goose : RoleBase
 
         if (AbductVictim != null)
         {
-            if (!goose.IsAlive() ||
+            if (!player.IsAlive() ||
                 !AbductVictim.IsAlive() ||
                 Pelican.IsEaten(AbductVictim.PlayerId))
             {
@@ -426,9 +426,9 @@ internal class Goose : RoleBase
             }
 
             if (AbductTimer <= 0f &&
-                !goose.MyPhysics.Animations.IsPlayingAnyLadderAnimation() &&
-                !goose.inMovingPlat &&
-                !goose.onLadder)
+                !player.MyPhysics.Animations.IsPlayingAnyLadderAnimation() &&
+                !player.inMovingPlat &&
+                !player.onLadder)
             {
                 RemoveVictim();
                 return;
@@ -438,9 +438,9 @@ internal class Goose : RoleBase
                 !AbductVictim.inMovingPlat &&
                 !AbductVictim.onLadder)
             {
-                Vector2 position = goose.transform.position;
+                Vector2 position = player.transform.position;
 
-                if (!goose.IsHost())
+                if (!player.IsHost())
                 {
                     AbductVictim.RpcTeleport(
                         position,
@@ -466,18 +466,18 @@ internal class Goose : RoleBase
         else if (AbductTimer <= 100f)
         {
             AbductTimer = 255f;
-            goose.RpcResetAbilityCooldown();
+            player.RpcResetAbilityCooldown();
         }
     }
 
     public override string GetSuffix(
         PlayerControl seer,
-        PlayerControl target,
+        PlayerControl seen,
         bool isForMeeting = false)
     {
         if (GoosePlayer == null ||
             seer.PlayerId != GoosePlayer.PlayerId ||
-            target.PlayerId != GoosePlayer.PlayerId ||
+            seen.PlayerId != GoosePlayer.PlayerId ||
             AbductTimer > AbductTimerLimit)
         {
             return string.Empty;

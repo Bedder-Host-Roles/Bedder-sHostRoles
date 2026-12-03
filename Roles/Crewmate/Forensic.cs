@@ -16,7 +16,7 @@ internal class Forensic : RoleBase
    public override Custom_RoleType ThisRoleType => Custom_RoleType.CrewmateInvestigative;
    //==================================================================\\
 
-   private static OptionItem ForensicCanknowKiller;
+   private static OptionItem ForensicCanknowKiller { get; set; }
 
    private string Notify;
    private readonly Dictionary<byte, string> InfoAboutDeadPlayerAndKiller = [];
@@ -50,23 +50,23 @@ internal class Forensic : RoleBase
        if (Lich.IsCursed(target))
            InfoAboutDeadPlayerAndKiller[target.PlayerId] = Utils.GetRoleName(CustomRoles.Lich);
    }
-   public override void OnReportDeadBody(PlayerControl player, NetworkedPlayerInfo deadBody)
+   public override void OnReportDeadBody(PlayerControl reporter, NetworkedPlayerInfo target)
    {
-       if (deadBody == null) return;
+       if (target == null) return;
 
-       if (player != null && player.Is(CustomRoles.Forensic) && player.PlayerId != deadBody.PlayerId)
+       if (reporter != null && reporter.Is(CustomRoles.Forensic) && reporter.PlayerId != target.PlayerId)
        {
            var msg = new StringBuilder();
-           var RoleDeadBodyInfo = InfoAboutDeadPlayerAndKiller.GetValueOrDefault(deadBody.PlayerId);
-           msg.Append(string.Format(GetString("ForensicNoticeVictim"), deadBody.PlayerName, RoleDeadBodyInfo));
+           var RoleDeadBodyInfo = InfoAboutDeadPlayerAndKiller.GetValueOrDefault(target.PlayerId);
+           msg.Append(string.Format(GetString("ForensicNoticeVictim"), target.PlayerName, RoleDeadBodyInfo));
 
            if (ForensicCanknowKiller.GetBool())
            {
-               var realKiller = deadBody.PlayerId.GetRealKillerById();
+               var realKiller = target.PlayerId.GetRealKillerById();
 
                if (realKiller == null
                    || realKiller.Data == null
-                   || deadBody.PlayerId == realKiller.Data.PlayerId)
+                   || target.PlayerId == realKiller.Data.PlayerId)
                    msg.Append($"；\n{GetString("ForensicNoticeKillerNotFound")}");
 
                else
@@ -96,7 +96,6 @@ internal class Forensic : RoleBase
    }
    public override void MeetingHudClear()
    {
-       Notify = string.Empty;
-       InfoAboutDeadPlayerAndKiller.Clear();
+       Init();
    }
 }

@@ -19,10 +19,10 @@ internal class FortuneTeller : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.CrewmateInvestigative;
     //==================================================================\\
 
-    private static OptionItem CheckLimitOpt;
-    private static OptionItem AccurateCheckMode;
-    private static OptionItem ShowSpecificRole;
-    private static OptionItem RandomActiveRoles;
+    private static OptionItem CheckLimitOpt {get; set;}
+    private static OptionItem AccurateCheckMode {get; set;}
+    private static OptionItem ShowSpecificRole {get; set;}
+    private static OptionItem RandomActiveRoles {get; set;}
 
     private readonly HashSet<byte> didVote = [];
     private readonly HashSet<byte> targetList = [];
@@ -55,45 +55,42 @@ internal class FortuneTeller : RoleBase
         return OnJudge(voter, target);
     }
 
-    public override bool OnJudge(PlayerControl player, PlayerControl target)
+    public override bool OnJudge(PlayerControl voter, PlayerControl target)
     {
-        if (player == null || target == null) return true;
-        if (didVote.Contains(player.PlayerId)) return true;
-        didVote.Add(player.PlayerId);
+        if (voter == null || target == null) return true;
+        if (didVote.Contains(voter.PlayerId)) return true;
+        didVote.Add(voter.PlayerId);
 
-        var abilityUse = player.GetAbilityUseLimit();
+        var abilityUse = voter.GetAbilityUseLimit();
         if (abilityUse < 1)
         {
-            SendMessage(GetString("FortuneTellerCheckReachLimit"), player.PlayerId, ColorString(GetRoleColor(CustomRoles.FortuneTeller), GetString("FortuneTeller").ToUpper()));
+            SendMessage(GetString("FortuneTellerCheckReachLimit"), voter.PlayerId, ColorString(GetRoleColor(CustomRoles.FortuneTeller), GetString("FortuneTeller").ToUpper()));
             return true;
         }
 
-        if (RandomActiveRoles.GetBool())
+        if (RandomActiveRoles.GetBool() && targetList.Contains(target.PlayerId))
         {
-            if (targetList.Contains(target.PlayerId))
-            {
-                SendMessage(GetString("FortuneTellerAlreadyCheckedMsg") + "\n\n" + string.Format(GetString("FortuneTellerCheckLimit"), abilityUse), player.PlayerId, ColorString(GetRoleColor(CustomRoles.FortuneTeller), GetString("FortuneTeller").ToUpper()));
-                return true;
-            }
+            SendMessage(GetString("FortuneTellerAlreadyCheckedMsg") + "\n\n" + string.Format(GetString("FortuneTellerCheckLimit"), abilityUse), voter.PlayerId, ColorString(GetRoleColor(CustomRoles.FortuneTeller), GetString("FortuneTeller").ToUpper()));
+            return true;
         }
 
-        player.RpcRemoveAbilityUse();
+        voter.RpcRemoveAbilityUse();
 
-        abilityUse = player.GetAbilityUseLimit();
-        if (player.PlayerId == target.PlayerId)
+        abilityUse = voter.GetAbilityUseLimit();
+        if (voter.PlayerId == target.PlayerId)
         {
-            SendMessage(GetString("FortuneTellerCheckSelfMsg") + "\n\n" + string.Format(GetString("FortuneTellerCheckLimit"), abilityUse), player.PlayerId, ColorString(GetRoleColor(CustomRoles.FortuneTeller), GetString("FortuneTeller").ToUpper()));
+            SendMessage(GetString("FortuneTellerCheckSelfMsg") + "\n\n" + string.Format(GetString("FortuneTellerCheckLimit"), abilityUse), voter.PlayerId, ColorString(GetRoleColor(CustomRoles.FortuneTeller), GetString("FortuneTeller").ToUpper()));
             return true;
         }
 
         string msg;
 
-        if ((player.AllTasksCompleted() || AccurateCheckMode.GetBool()) && ShowSpecificRole.GetBool())
+        if ((voter.AllTasksCompleted() || AccurateCheckMode.GetBool()) && ShowSpecificRole.GetBool())
         {
             if (target.Is(CustomRoles.VoodooMaster) && VoodooMaster.Dolls[target.PlayerId].Count > 0)
             {
                 var realTarget = GetPlayerById(VoodooMaster.Dolls[target.PlayerId].Where(x => GetPlayerById(x).IsAlive()).ToList().RandomElement());
-                SendMessage(string.Format(GetString("VoodooMasterTargetInMeeting"), realTarget.GetRealName()), Utils.GetPlayerListByRole(CustomRoles.VoodooMaster).First().PlayerId);
+                SendMessage(string.Format(GetString("VoodooMasterTargetInMeeting"), realTarget.GetRealName()), Utils.GetPlayerListByRole(CustomRoles.VoodooMaster)[0].PlayerId);
                 msg = string.Format(GetString("FortuneTellerCheck.TaskDone"), target.GetRealName(), GetString(realTarget.GetCustomRole().GetActualRoleName()));
             }
             else if (target.IsDisguised())
@@ -119,7 +116,7 @@ internal class FortuneTeller : RoleBase
             if (target.Is(CustomRoles.VoodooMaster) && VoodooMaster.Dolls[target.PlayerId].Count > 0)
             {
                 target = GetPlayerById(VoodooMaster.Dolls[target.PlayerId].Where(x => GetPlayerById(x).IsAlive()).ToList().RandomElement());
-                SendMessage(string.Format(GetString("VoodooMasterTargetInMeeting"), target.GetRealName()), Utils.GetPlayerListByRole(CustomRoles.VoodooMaster).First().PlayerId);
+                SendMessage(string.Format(GetString("VoodooMasterTargetInMeeting"), target.GetRealName()), Utils.GetPlayerListByRole(CustomRoles.VoodooMaster)[0].PlayerId);
                 targetIsVM = true;
             }
             targetList.Add(target.PlayerId);
@@ -147,8 +144,8 @@ internal class FortuneTeller : RoleBase
             }
             var text = GetTargetRoleList([.. roleList]);
             var targetName = target.GetRealName();
-            if (targetIsVM) targetName = Utils.GetPlayerListByRole(CustomRoles.VoodooMaster).First().GetRealName();
-            msg = string.Format(GetString("FortuneTellerCheck.Result"), target.GetRealName(), text);
+            if (targetIsVM) targetName = Utils.GetPlayerListByRole(CustomRoles.VoodooMaster)[0].GetRealName();
+            msg = string.Format(GetString("FortuneTellerCheck.Result"), targetName, text);
         }
         else
         {
@@ -175,8 +172,8 @@ internal class FortuneTeller : RoleBase
             }
         }
 
-        SendMessage(GetString("FortuneTellerCheck") + "\n" + msg + "\n\n" + string.Format(GetString("FortuneTellerCheckLimit"), abilityUse), player.PlayerId, ColorString(GetRoleColor(CustomRoles.FortuneTeller), GetString("FortuneTeller").ToUpper()));
-        SendMessage(GetString("VoteHasReturned"), player.PlayerId, title: ColorString(GetRoleColor(CustomRoles.FortuneTeller), string.Format(GetString("VoteAbilityUsed"), GetString("FortuneTeller"))), addToHistory: false);
+        SendMessage(GetString("FortuneTellerCheck") + "\n" + msg + "\n\n" + string.Format(GetString("FortuneTellerCheckLimit"), abilityUse), voter.PlayerId, ColorString(GetRoleColor(CustomRoles.FortuneTeller), GetString("FortuneTeller").ToUpper()));
+        SendMessage(GetString("VoteHasReturned"), voter.PlayerId, title: ColorString(GetRoleColor(CustomRoles.FortuneTeller), string.Format(GetString("VoteAbilityUsed"), GetString("FortuneTeller"))), addToHistory: false);
         return false;
     }
     public override void OnReportDeadBody(PlayerControl reporter, NetworkedPlayerInfo target)

@@ -21,12 +21,12 @@ internal class Grenadier : RoleBase
     private static readonly Dictionary<byte, long> GrenadierBlinding = [];
     private static readonly Dictionary<byte, long> MadGrenadierBlinding = [];
 
-    private static OptionItem GrenadierSkillCooldown;
-    private static OptionItem GrenadierSkillDuration;
-    private static OptionItem GrenadierCauseVision;
-    private static OptionItem GrenadierCanAffectNeutral;
-    private static OptionItem GrenadierCanAffectCoven;
-    private static OptionItem GrenadierSkillMaxOfUseage;
+    private static OptionItem GrenadierSkillCooldown {get; set;}
+    private static OptionItem GrenadierSkillDuration {get; set;}
+    private static OptionItem GrenadierCauseVision {get; set;}
+    private static OptionItem GrenadierCanAffectNeutral {get; set;}
+    private static OptionItem GrenadierCanAffectCoven {get; set;}
+    private static OptionItem GrenadierSkillMaxOfUseage {get; set;}
 
     public override void SetupCustomOption()
     {
@@ -122,8 +122,8 @@ internal class Grenadier : RoleBase
         }
     }
 
-    public static bool stopGrenadierSkill = false;
-    public static bool stopMadGrenadierSkill = false;
+    public static bool StopGrenadierSkill {get; private set;} = false;
+    public static bool StopMadGrenadierSkill {get; private set;} = false;
     public override void OnFixedUpdate(PlayerControl player, bool lowLoad, long nowTime, int timerLowLoad)
     {
         if (lowLoad) return;
@@ -133,14 +133,14 @@ internal class Grenadier : RoleBase
         if (GrenadierBlinding.TryGetValue(player.PlayerId, out var grenadierTime) && grenadierTime + GrenadierSkillDuration.GetInt() < nowStamp)
         {
             GrenadierBlinding.Remove(player.PlayerId);
-            stopGrenadierSkill = true;
+            StopGrenadierSkill = true;
         }
         if (MadGrenadierBlinding.TryGetValue(player.PlayerId, out var madGrenadierTime) && madGrenadierTime + GrenadierSkillDuration.GetInt() < nowStamp)
         {
             MadGrenadierBlinding.Remove(player.PlayerId);
-            stopMadGrenadierSkill = true;
+            StopMadGrenadierSkill = true;
         }
-        if (stopGrenadierSkill || stopMadGrenadierSkill)
+        if (StopGrenadierSkill || StopMadGrenadierSkill)
         {
             if (!DisableShieldAnimations.GetBool())
             {
@@ -153,11 +153,11 @@ internal class Grenadier : RoleBase
             RPC.PlaySoundRPC(Sounds.TaskComplete, byte.MaxValue);
             player.Notify(string.Format(GetString("AbilityExpired"), player.GetAbilityUseLimit()));
             MarkEveryoneDirtySettings();
-            stopGrenadierSkill = false;
-            stopMadGrenadierSkill = false;
+            StopGrenadierSkill = false;
+            StopMadGrenadierSkill = false;
         }
     }
-    public override void SetAbilityButtonText(HudManager hud, byte id)
+    public override void SetAbilityButtonText(HudManager hud, byte playerId)
     {
         hud.AbilityButton.buttonLabelText.text = GetString("GrenadierVentButtonText");
     }
