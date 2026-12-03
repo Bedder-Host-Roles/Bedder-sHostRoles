@@ -175,7 +175,7 @@ internal class Cupid : RoleBase
             if (Lovers.LoverlessId != byte.MaxValue)
             {
                 var newTarget = Lovers.LoverlessId;
-                Lovers.loverless = byte.MaxValue;
+                Lovers.LoverlessId = byte.MaxValue;
                 AddTarget(cupid, newTarget.GetPlayer());
             }
 

@@ -12,7 +12,7 @@ public class Lovers : IAddon
     public AddonTypes Type => AddonTypes.Misc;
     private static readonly List<(byte, byte)> loverPairs = [];
     private static readonly Dictionary<(byte, byte), bool> hasHeartbreak = [];
-    public static byte LoverlessId {get; private set;} = byte.MaxValue;
+    public static byte LoverlessId {get; set;} = byte.MaxValue;
     public static bool IsEnable => loverPairs.Any();
 
     public static OptionItem LoverKnowRoles {get; private set;}
