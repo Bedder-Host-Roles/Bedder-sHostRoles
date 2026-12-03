@@ -96,21 +96,16 @@ public static class CustomRoleManager
     /// </summary>
     public static bool OnCheckMurderAsTargetOnOthers(PlayerControl killer, PlayerControl target)
     {
-        foreach (var roleClass in AllEnabledRoles.ToArray())
+        var roleClass = AllEnabledRoles.FirstOrDefault(rc => rc.CheckMurderOnOthersTarget(killer, target));
+        if (roleClass != null)
         {
-            if (roleClass.CheckMurderOnOthersTarget(killer, target) == true)
-            {
-                Logger.Info($"Role class cancels kill: {roleClass}", "OnCheckMurderAsTargetOnOthers");
-                return false;
-            }
+            Logger.Info($"Role class cancels kill: {roleClass}", "OnCheckMurderAsTargetOnOthers");
+            return false;
         }
         return true;
     }
 
-    /// <summary>
-    /// Builds Modified GameOptions
-    /// </summary>
-    public static void BuildCustomGameOptions(this PlayerControl player, ref IGameOptions opt)
+    private static bool ApplyRolesGameOptions(PlayerControl player, ref IGameOptions opt)
     {
         if (player.IsAnySubRole(x => x is CustomRoles.EvilSpirit))
         {
@@ -124,7 +119,7 @@ public static class CustomRoleManager
         if (DollMaster.HasEnabled && DollMaster.IsDoll(player.PlayerId))
         {
             DollMaster.ApplySettingsToDoll(opt);
-            return;
+            return false;
         }
 
         if (Grenadier.HasEnabled) Grenadier.ApplyGameOptionsForOthers(opt, player);
@@ -136,6 +131,16 @@ public static class CustomRoleManager
         if (CustomRoles.Sorceress.RoleExist()) Sorceress.SetBlinded(player, opt);
         if (CustomRoles.Sacrifist.RoleExist()) Sacrifist.SetVision(player, opt);
 
+        return true;
+    }
+
+    /// <summary>
+    /// Builds Modified GameOptions
+    /// </summary>
+    public static void BuildCustomGameOptions(this PlayerControl player, ref IGameOptions opt)
+    {
+        if (!ApplyRolesGameOptions(player, ref opt))
+            return;
 
         var playerSubRoles = player.GetCustomSubRoles();
 
@@ -183,70 +188,20 @@ public static class CustomRoleManager
         if (Ghoul.IsEnable) Ghoul.ApplyGameOptions(player);
     }
 
-    /// <summary>
-    /// Check Murder as Killer in Target
-    /// </summary>
-    public static bool OnCheckMurder(ref PlayerControl killer, ref PlayerControl target, ref bool __state)
+    private static void PlagueBearerCheckAndInfect(PlayerControl killer, PlayerControl target)
     {
-        if (killer == target) return true;
-
-        Utils.CheckTresspassing(killer, target);
-
-        if (target != null && target.Is(CustomRoles.Fragile))
-        {
-            if (Fragile.KillFragile(killer, target))
-            {
-                Logger.Info("Fragile killed in OnCheckMurder, returning false", "Fragile");
-                return false;
-            }
-        }
-        var canceled = false;
-        var cancelbutkill = false;
-
-        var killerRoleClass = killer.GetRoleClass();
-        var killerSubRoles = killer.GetCustomSubRoles();
-
-        // If Target is possessed by Dollmaster swap controllers
-        target = DollMaster.SwapPlayerInfo(target);
-
         Logger.Info("Start", "PlagueBearer.CheckAndInfect");
 
         if (CustomRoles.PlagueBearer.RoleExist(true) && !killer.Is(CustomRoles.PlagueBearer))
         {
             PlagueBearer.CheckAndInfect(killer, target);
         }
+    }
 
-        Logger.Info("Start", "NarcManager.CheckMurder");
-
-        if (!NarcManager.CheckMurder(killer, target))
-        {
-            __state = true;
-            Logger.Info("Killer trying to kill teammate,canceled", "NarcManager.CheckMurder");
-            return false;
-        }
-
-        Logger.Info("Start", "ForcedCheckMurderAsKiller");
-
-        // Forced check
-        if (killerRoleClass.ForcedCheckMurderAsKiller(killer, target) == false)
-        {
-            __state = true;
-            Logger.Info("Cancels because for killer no need kill target", "ForcedCheckMurderAsKiller");
-            return false;
-        }
-
-        Logger.Info("Start", "OnCheckMurder.RpcCheckAndMurder");
-
-        // Check in Target
-        if (killer.RpcCheckAndMurder(target, true) == false)
-        {
-            __state = true;
-            Logger.Info("Cancels because target cancel kill", "OnCheckMurder.RpcCheckAndMurder");
-            return false;
-        }
-
+    private static void OnCheckMurderKillerSubRoles(PlayerControl killer, PlayerControl target, ref bool canceled, ref bool cancelbutkill)
+    {
+        var killerSubRoles = killer.GetCustomSubRoles();
         Logger.Info("Start foreach", "KillerSubRoles");
-
         if (killerSubRoles.Any())
             foreach (var killerSubRole in killerSubRoles.ToArray())
             {
@@ -283,11 +238,67 @@ public static class CustomRoleManager
                         break;
                 }
             }
+    }
+
+    /// <summary>
+    /// Check Murder as Killer in Target
+    /// </summary>
+    public static bool OnCheckMurder(ref PlayerControl killer, ref PlayerControl target, ref bool __state)
+    {
+        if (killer == target) return true;
+
+        Utils.CheckTresspassing(killer, target);
+
+        if (target != null && target.Is(CustomRoles.Fragile) && Fragile.KillFragile(killer, target))
+        {
+            Logger.Info("Fragile killed in OnCheckMurder, returning false", "Fragile");
+            return false;
+        }
+        var canceled = false;
+        var cancelbutkill = false;
+
+        var killerRoleClass = killer.GetRoleClass();
+
+        // If Target is possessed by Dollmaster swap controllers
+        target = DollMaster.SwapPlayerInfo(target);
+
+        PlagueBearerCheckAndInfect(killer, target);
+
+        Logger.Info("Start", "NarcManager.CheckMurder");
+
+        if (!NarcManager.CheckMurder(killer, target))
+        {
+            __state = true;
+            Logger.Info("Killer trying to kill teammate,canceled", "NarcManager.CheckMurder");
+            return false;
+        }
+
+        Logger.Info("Start", "ForcedCheckMurderAsKiller");
+
+        // Forced check
+        if (!killerRoleClass.ForcedCheckMurderAsKiller(killer, target))
+        {
+            __state = true;
+            Logger.Info("Cancels because for killer no need kill target", "ForcedCheckMurderAsKiller");
+            return false;
+        }
+
+        Logger.Info("Start", "OnCheckMurder.RpcCheckAndMurder");
+
+        // Check in Target
+        if (!killer.RpcCheckAndMurder(target, true))
+        {
+            __state = true;
+            Logger.Info("Cancels because target cancel kill", "OnCheckMurder.RpcCheckAndMurder");
+            return false;
+        }
+
+        OnCheckMurderKillerSubRoles(killer, target, ref canceled, ref cancelbutkill);
 
         Logger.Info("Start", "OnCheckMurderAsKiller");
 
         // Check murder as Killer
-        if (killerRoleClass.OnCheckMurderAsKiller(killer, target) == false)
+        if (!killerRoleClass.OnCheckMurderAsKiller(killer, target))
         {
             __state = true;
             if (cancelbutkill && target.IsAlive()
@@ -309,13 +320,11 @@ public static class CustomRoleManager
         }
 
         // Check if Killer is a true killing role and Target is possessed by Dollmaster
-        if (DollMaster.HasEnabled && DollMaster.IsControllingPlayer)
-            if (!(DollMaster.DollMasterTarget == null || DollMaster.controllingTarget == null))
-                if (target == DollMaster.DollMasterTarget || target == DollMaster.controllingTarget)
-                {
-                    DollMaster.CheckMurderAsPossessed(killer, target);
-                    return false;
-                }
+        if (DollMaster.HasEnabled && DollMaster.IsControllingPlayer && !(DollMaster.DollMasterTarget == null || DollMaster.controllingTarget == null) && (target == DollMaster.DollMasterTarget || target == DollMaster.controllingTarget))
+        {
+            DollMaster.CheckMurderAsPossessed(killer, target);
+            return false;
+        }
 
         if (canceled)
             return false;
@@ -330,30 +339,13 @@ public static class CustomRoleManager
 
         return true;
     }
-    /// <summary>
-    /// Tasks after Killer murders Target
-    /// </summary>
-    public static void OnMurderPlayer(PlayerControl killer, PlayerControl target, bool inMeeting, bool fromRole)
+
+    private static void OnMurderPlayerTargetSubRoles(PlayerControl killer, PlayerControl target, bool inMeeting, bool fromRole, PlayerControl trueDMKiller)
     {
-        // ##################################-INFO-########################################
-        // When using this code, keep in mind that Killer and Target can be equal (Suicide)
-        // And the player can also die during the Meeting
-        // ################################################################################
-
-        PlayerControl trueDMKiller = killer; // Save real Killer
-        killer = DollMaster.SwapPlayerInfo(killer); // If Killer is possessed by the Dollmaster swap each other's controllers
-
-        var killerRoleClass = killer.GetRoleClass();
-        var targetRoleClass = target.GetRoleClass();
-
-        var killerSubRoles = killer.GetCustomSubRoles();
         var targetSubRoles = target.GetCustomSubRoles();
 
         // Check Suicide
         var isSuicide = killer.PlayerId == target.PlayerId;
-
-        // Target was murdered by Killer
-        targetRoleClass.OnMurderPlayerAsTarget(killer, target, inMeeting, isSuicide);
 
         // Check Target Add-ons
         if (targetSubRoles.Any())
@@ -395,6 +387,33 @@ public static class CustomRoleManager
 
                 }
             }
+    }
+
+    /// <summary>
+    /// Tasks after Killer murders Target
+    /// </summary>
+    public static void OnMurderPlayer(PlayerControl killer, PlayerControl target, bool inMeeting, bool fromRole)
+    {
+        // ##################################-INFO-########################################
+        // When using this code, keep in mind that Killer and Target can be equal (Suicide)
+        // And the player can also die during the Meeting
+        // ################################################################################
+
+        PlayerControl trueDMKiller = killer; // Save real Killer
+        killer = DollMaster.SwapPlayerInfo(killer); // If Killer is possessed by the Dollmaster swap each other's controllers
+
+        var killerRoleClass = killer.GetRoleClass();
+        var targetRoleClass = target.GetRoleClass();
+
+        var killerSubRoles = killer.GetCustomSubRoles();
+
+        // Check Suicide
+        var isSuicide = killer.PlayerId == target.PlayerId;
+
+        // Target was murdered by Killer
+        targetRoleClass.OnMurderPlayerAsTarget(killer, target, inMeeting, isSuicide);
+
+        OnMurderPlayerTargetSubRoles(killer, target, inMeeting, fromRole, trueDMKiller);
 
         // Killer murder Target
         killerRoleClass.OnMurderPlayerAsKiller(killer, target, inMeeting, isSuicide);
@@ -431,7 +450,7 @@ public static class CustomRoleManager
     public static void OthersCompleteThisTask(PlayerControl player, PlayerTask task, bool playerIsOverridden, PlayerControl realPlayer)
         => AllEnabledRoles.Do(RoleClass => RoleClass.OnOthersTaskComplete(player, task, playerIsOverridden, realPlayer));
 
-    public static HashSet<Action<PlayerControl, PlayerControl, bool>> CheckDeadBodyOthers = [];
+    public static HashSet<Action<PlayerControl, PlayerControl, bool>> CheckDeadBodyOthers {get; set;} = [];
     /// <summary>
     /// If the role need check a present dead body
     /// </summary>
@@ -445,7 +464,7 @@ public static class CustomRoleManager
         }
     }
 
-    public static HashSet<Action<PlayerControl, bool, long>> OnFixedUpdateOthers = [];
+    public static HashSet<Action<PlayerControl, bool, long>> OnFixedUpdateOthers {get; set;} = [];
     /// <summary>
     /// Function always called in a task turn
     /// For interfering with other roles
