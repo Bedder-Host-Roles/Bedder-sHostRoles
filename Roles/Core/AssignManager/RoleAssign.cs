@@ -9,10 +9,10 @@ namespace BHR.Roles.Core.AssignManager;
 
 public class RoleAssign
 {
-    public static Dictionary<byte, CustomRoles> SetRoles = [];
-    public static Dictionary<byte, CustomRoles> RoleResult = [];
-    public static Dictionary<byte, CustomRoles> PrevRoleResult = [];
-    public static Dictionary<byte, int> PrevRolePreventAttempts = [];
+    public static Dictionary<byte, CustomRoles> SetRoles {get; set;} = [];
+    public static Dictionary<byte, CustomRoles> RoleResult {get; set;} = [];
+    public static Dictionary<byte, CustomRoles> PrevRoleResult {get; set;} = [];
+    public static Dictionary<byte, int> PrevRolePreventAttempts {get; set;} = [];
     public const int PREVENT_REPEAT_STR = 2;
     public static CustomRoles[] AllRoles => [.. RoleResult.Values];
 
@@ -42,102 +42,80 @@ public class RoleAssign
         }
     }
 
-    private sealed class ImpostorRoleAssignmentState
+    private sealed class RoleAssignmentState
     {
+        public IRandom rd = IRandom.Instance;
         public Dictionary<RoleAssignType, List<RoleAssignInfo>> Roles = [];
         public int PlayerCount;
         public int MaxImpostorCount;
+        public int MaxNonNeutralKillingCount;
+        public int MaxNeutralKillingCount;
+        public int MaxNeutralApocalypseCount;
+        public int MaxCovenCount;
         public int ReadyRoleCount;
         public int ReadyImpostorCount;
+        public int ReadyNonNeutralKillingCount;
+        public int ReadyNeutralKillingCount;
+        public int ReadyNeutralApocalypseCount;
+        public int ReadyCovenCount;
+        public bool SpawnNK;
+        public bool SpawnNA;
+        public bool SpawnCoven;
         public List<CustomRoles> FinalRolesList = [];
         public Dictionary<CustomRoles, int> PreventPreviousRoleAttempts = [];
-        public RoleAssignInfo[] RoleCounts = [];
+        public RoleAssignInfo[] ImpostorRoleCounts = [];
+        public RoleAssignInfo[] NonNKRoleCounts = [];
+        public RoleAssignInfo[] NKRoleCounts = [];
+        public RoleAssignInfo[] NARoleCounts = [];
+        public RoleAssignInfo[] CovenRoleCounts = [];
+        public RoleAssignInfo[] CrewRoleCounts = [];
     }
 
-    public static void GetNeutralCounts(int NKmaxOpt, int NKminOpt, int NNKmaxOpt, int NNKminOpt, int NAmaxOpt, int NAminOpt, ref int ResultNKnum, ref int ResultNNKnum, ref int ResultNAnum)
+    private static void GetNeutralCounts(int NKmaxOpt, int NKminOpt, int NNKmaxOpt, int NNKminOpt, int NAmaxOpt, int NAminOpt, RoleAssignmentState state)
     {
-        var rd = IRandom.Instance;
-
         if (NNKmaxOpt > 0 && NNKmaxOpt >= NNKminOpt)
         {
-            ResultNNKnum = rd.Next(NNKminOpt, NNKmaxOpt + 1);
+            state.MaxNonNeutralKillingCount = state.rd.Next(NNKminOpt, NNKmaxOpt + 1);
         }
 
         if (NKmaxOpt > 0 && NKmaxOpt >= NKminOpt)
         {
-            ResultNKnum = rd.Next(NKminOpt, NKmaxOpt + 1);
+            state.MaxNeutralKillingCount = state.rd.Next(NKminOpt, NKmaxOpt + 1);
         }
 
         if (NAmaxOpt > 0 && NAmaxOpt >= NAminOpt)
         {
-            ResultNAnum = rd.Next(NAminOpt, NAmaxOpt + 1);
+            state.MaxNeutralApocalypseCount = state.rd.Next(NAminOpt, NAmaxOpt + 1);
         }
     }
-    public static void GetCovenCounts(int CVmaxOpt, int CVminOpt, ref int ResultCVnum)
+    private static void GetCovenCounts(int CVmaxOpt, int CVminOpt, RoleAssignmentState state)
     {
-        var rd = IRandom.Instance;
-
         if (CVmaxOpt > 0 && CVmaxOpt >= CVminOpt)
         {
-            ResultCVnum = rd.Next(CVminOpt, CVmaxOpt + 1);
+            state.MaxCovenCount = state.rd.Next(CVminOpt, CVmaxOpt + 1);
         }
     }
-
-    public static void GetImpCounts(int ImpmaxOpt, int ImpminOpt, ref int ResultImpnum)
+    private static void GetImpCounts(int ImpmaxOpt, int ImpminOpt, RoleAssignmentState state)
     {
         if (!Options.UseVariableImp.GetBool())
         {
-            ResultImpnum = Main.RealOptionsData.GetInt(Int32OptionNames.NumImpostors);
+            state.MaxImpostorCount = Main.RealOptionsData.GetInt(Int32OptionNames.NumImpostors);
             return;
         }
-        var rd = IRandom.Instance;
-
         if (ImpmaxOpt > 0 && ImpmaxOpt >= ImpminOpt)
         {
-            ResultImpnum = rd.Next(ImpminOpt, ImpmaxOpt + 1);
+            state.MaxImpostorCount = state.rd.Next(ImpminOpt, ImpmaxOpt + 1);
         }
     }
 
-    private static bool AssignImpostorRoles(ImpostorRoleAssignmentState state)
+    private static bool AssignAlwaysImpostorRoles(RoleAssignmentState state, List<CustomRoles> alwaysRoles)
     {
-        List<CustomRoles> alwaysRoles = [];
-        List<CustomRoles> chanceRoles = [];
-        for (int i = 0; i < state.Roles[RoleAssignType.Impostor].Count; i++)
-        {
-            RoleAssignInfo item = state.Roles[RoleAssignType.Impostor][i];
-
-            if (item.SpawnChance == 100)
-            {
-                for (int j = 0; j < item.MaxCount; j++)
-                {
-                    if (RemoveHostAssignedRole(item.Role)) continue;
-                    alwaysRoles.Add(item.Role);
-                }
-            }
-            else
-            {
-                for (int k = 0; k < item.MaxCount; k++)
-                {
-                    if (RemoveHostAssignedRole(item.Role)) continue;
-
-                    for (int j = 0; j < item.SpawnChance / 5; j++)
-                    {
-                        chanceRoles.Add(item.Role);
-                    }
-                }
-            }
-        }
-
-        RoleAssignInfo[] roleCounts = alwaysRoles.Distinct().Select(role => FindRoleAssignInfo(state.Roles, role)).ToArray()
-            .AddRangeToArray(chanceRoles.Distinct().Select(role => FindRoleAssignInfo(state.Roles, role)).ToArray());
-        state.RoleCounts = roleCounts;
-
         if (state.ReadyImpostorCount < state.MaxImpostorCount)
         {
             while (alwaysRoles.Any())
             {
                 var selected = alwaysRoles.RandomElement();
-                var info = roleCounts.FirstOrDefault(x => x.Role == selected);
+                var info = state.ImpostorRoleCounts.FirstOrDefault(x => x.Role == selected);
 
                 if (TryPreventPreviousRole(state.PreventPreviousRoleAttempts, selected)) continue;
 
@@ -154,12 +132,17 @@ public class RoleAssign
             }
         }
 
+        return true;
+    }
+
+    private static bool AssignChanceImpostorRoles(RoleAssignmentState state, List<CustomRoles> chanceRoles)
+    {
         if (state.ReadyRoleCount < state.PlayerCount && state.ReadyImpostorCount < state.MaxImpostorCount)
         {
             while (chanceRoles.Any())
             {
                 var selected = chanceRoles.RandomElement();
-                var info = roleCounts.FirstOrDefault(x => x.Role == selected);
+                var info = state.ImpostorRoleCounts.FirstOrDefault(x => x.Role == selected);
 
                 if (TryPreventPreviousRole(state.PreventPreviousRoleAttempts, selected)) continue;
 
@@ -179,11 +162,513 @@ public class RoleAssign
                 if (state.ReadyImpostorCount >= state.MaxImpostorCount) break;
             }
         }
+        return true;
+    }
+
+    private static void PopulateAlwaysAndChanceRoles(RoleAssignmentState state, out List<CustomRoles> alwaysRoles, out List<CustomRoles> chanceRoles)
+    {
+        List<CustomRoles> _alwaysRoles = [];
+        List<CustomRoles> _chanceRoles = [];
+        for (int i = 0; i < state.Roles[RoleAssignType.Impostor].Count; i++)
+        {
+            RoleAssignInfo item = state.Roles[RoleAssignType.Impostor][i];
+
+            if (item.SpawnChance == 100)
+            {
+                for (int j = 0; j < item.MaxCount; j++)
+                {
+                    if (RemoveSetAssignedRole(item.Role)) continue;
+                    _alwaysRoles.Add(item.Role);
+                }
+            }
+            else
+            {
+                for (int k = 0; k < item.MaxCount; k++)
+                {
+                    if (RemoveSetAssignedRole(item.Role)) continue;
+
+                    for (int j = 0; j < item.SpawnChance / 5; j++)
+                    {
+                        _chanceRoles.Add(item.Role);
+                    }
+                }
+            }
+        }
+        alwaysRoles = _alwaysRoles;
+        chanceRoles = _chanceRoles;
+    }
+
+    private static bool AssignImpostorRoles(RoleAssignmentState state)
+    {
+        PopulateAlwaysAndChanceRoles(state, out List<CustomRoles> alwaysRoles, out List<CustomRoles> chanceRoles);
+
+        RoleAssignInfo[] roleCounts = alwaysRoles.Distinct().Select(role => FindRoleAssignInfo(state.Roles, role)).ToArray()
+            .AddRangeToArray([.. chanceRoles.Distinct().Select(role => FindRoleAssignInfo(state.Roles, role))]);
+        state.ImpostorRoleCounts = roleCounts;
+
+        if (!AssignAlwaysImpostorRoles(state, alwaysRoles)) return false;
+
+        if (!AssignChanceImpostorRoles(state, chanceRoles)) return false;
 
         return true;
     }
 
-    private static bool RemoveHostAssignedRole(CustomRoles role)
+    private static bool AssignNeutralNonKillingRoles(RoleAssignmentState state)
+    {
+        List<CustomRoles> AlwaysNonNKRoles = [];
+        List<CustomRoles> ChanceNonNKRoles = [];
+        for (int i = 0; i < state.Roles[RoleAssignType.NonKillingNeutral].Count; i++)
+        {
+            RoleAssignInfo item = state.Roles[RoleAssignType.NonKillingNeutral][i];
+
+            if (item.SpawnChance == 100)
+            {
+                for (int j = 0; j < item.MaxCount; j++)
+                {
+                    if (RemoveSetAssignedRole(item.Role)) continue;
+
+                    AlwaysNonNKRoles.Add(item.Role);
+                }
+            }
+            else
+            {
+                // Add 'MaxCount' (1) times
+                for (int k = 0; k < item.MaxCount; k++)
+                {
+                    if (RemoveSetAssignedRole(item.Role)) continue;
+
+                    // Make "Spawn Chance ÷ 5 = x" (Example: 65 ÷ 5 = 13)
+                    for (int j = 0; j < item.SpawnChance / 5; j++)
+                    {
+                        // Add Non-NK roles 'x' times (13)
+                        ChanceNonNKRoles.Add(item.Role);
+                    }
+                }
+            }
+        }
+
+        RoleAssignInfo[] NonNKRoleCounts = AlwaysNonNKRoles.Distinct().Select(role => FindRoleAssignInfo(state.Roles, role)).ToArray().AddRangeToArray([.. ChanceNonNKRoles.Distinct().Select(role => FindRoleAssignInfo(state.Roles, role))]);
+        state.NonNKRoleCounts = NonNKRoleCounts;
+
+        // Assign roles set to 100%
+        if (state.ReadyNonNeutralKillingCount < state.MaxNonNeutralKillingCount)
+        {
+            while (AlwaysNonNKRoles.Any() && state.MaxNonNeutralKillingCount > 0)
+            {
+                var selected = AlwaysNonNKRoles.RandomElement();
+                var info = NonNKRoleCounts.FirstOrDefault(x => x.Role == selected);
+                if (TryPreventPreviousRole(state.PreventPreviousRoleAttempts, selected)) continue;
+                AlwaysNonNKRoles.Remove(selected);
+                if (info.AssignedCount >= info.MaxCount) continue;
+
+                state.FinalRolesList.Add(selected);
+                info.AssignedCount++;
+                state.ReadyRoleCount++;
+                state.ReadyNonNeutralKillingCount++;
+
+                state.NonNKRoleCounts = NonNKRoleCounts;
+
+                if (state.ReadyRoleCount >= state.PlayerCount) return false;
+                if (state.ReadyNonNeutralKillingCount >= state.MaxNonNeutralKillingCount) break;
+            }
+        }
+
+        // Assign other roles when needed
+        if (state.ReadyRoleCount < state.PlayerCount && state.ReadyNonNeutralKillingCount < state.MaxNonNeutralKillingCount)
+        {
+            while (ChanceNonNKRoles.Any() && state.MaxNonNeutralKillingCount > 0)
+            {
+                var selected = ChanceNonNKRoles.RandomElement();
+                var info = NonNKRoleCounts.FirstOrDefault(x => x.Role == selected);
+                if (TryPreventPreviousRole(state.PreventPreviousRoleAttempts, selected)) continue;
+                // Remove 'x' times
+                for (int j = 0; j < info.SpawnChance / 5; j++)
+                    ChanceNonNKRoles.Remove(selected);
+
+                state.FinalRolesList.Add(selected);
+                info.AssignedCount++;
+                state.ReadyRoleCount++;
+                state.ReadyNonNeutralKillingCount++;
+
+                state.NonNKRoleCounts = NonNKRoleCounts;
+
+                if (info.AssignedCount >= info.MaxCount)
+                    while (ChanceNonNKRoles.Contains(selected))
+                        ChanceNonNKRoles.Remove(selected);
+
+                if (state.ReadyRoleCount >= state.PlayerCount) return false;
+                if (state.ReadyNonNeutralKillingCount >= state.MaxNonNeutralKillingCount) break;
+            }
+        }
+
+        return true;
+    }
+
+    private static bool AssignNeutralKillingRoles(RoleAssignmentState state)
+    {
+        List<CustomRoles> AlwaysNKRoles = [];
+        List<CustomRoles> ChanceNKRoles = [];
+        for (int i = 0; i < state.Roles[RoleAssignType.NeutralKilling].Count; i++)
+        {
+            RoleAssignInfo item = state.Roles[RoleAssignType.NeutralKilling][i];
+
+            if (item.SpawnChance == 100)
+            {
+                for (int j = 0; j < item.MaxCount; j++)
+                {
+                    if (RemoveSetAssignedRole(item.Role)) continue;
+
+                    AlwaysNKRoles.Add(item.Role);
+                }
+            }
+            else
+            {
+                // Add 'MaxCount' (1) times
+                for (int k = 0; k < item.MaxCount; k++)
+                {
+                    if (RemoveSetAssignedRole(item.Role)) continue;
+
+                    // Make "Spawn Chance ÷ 5 = x" (Example: 65 ÷ 5 = 13)
+                    for (int j = 0; j < item.SpawnChance / 5; j++)
+                    {
+                        // Add NK roles 'x' times (13)
+                        ChanceNKRoles.Add(item.Role);
+                    }
+                }
+            }
+        }
+
+        RoleAssignInfo[] NKRoleCounts = AlwaysNKRoles.Distinct().Select(role => FindRoleAssignInfo(state.Roles, role)).ToArray().AddRangeToArray([.. ChanceNKRoles.Distinct().Select(role => FindRoleAssignInfo(state.Roles, role))]);
+        state.NKRoleCounts = NKRoleCounts;
+
+        // Assign roles set to 100%
+        if (state.ReadyNeutralKillingCount < state.MaxNeutralKillingCount)
+        {
+            while (AlwaysNKRoles.Any() && state.MaxNeutralKillingCount > 0)
+            {
+                var selected = AlwaysNKRoles.RandomElement();
+                var info = NKRoleCounts.FirstOrDefault(x => x.Role == selected);
+                if (TryPreventPreviousRole(state.PreventPreviousRoleAttempts, selected)) continue;
+                AlwaysNKRoles.Remove(selected);
+                if (info.AssignedCount >= info.MaxCount) continue;
+
+                state.FinalRolesList.Add(selected);
+                info.AssignedCount++;
+                state.ReadyRoleCount++;
+                state.ReadyNeutralKillingCount++;
+
+                state.NKRoleCounts = NKRoleCounts;
+
+                if (state.ReadyRoleCount >= state.PlayerCount) return false;
+                if (state.ReadyNeutralKillingCount >= state.MaxNeutralKillingCount) break;
+            }
+        }
+
+        // Assign other roles when needed
+        if (state.ReadyRoleCount < state.PlayerCount && state.ReadyNeutralKillingCount < state.MaxNeutralKillingCount)
+        {
+            while (ChanceNKRoles.Any() && state.MaxNeutralKillingCount > 0)
+            {
+                var selected = ChanceNKRoles.RandomElement();
+                var info = NKRoleCounts.FirstOrDefault(x => x.Role == selected);
+                if (TryPreventPreviousRole(state.PreventPreviousRoleAttempts, selected)) continue;
+                // Remove 'x' times
+                for (int j = 0; j < info.SpawnChance / 5; j++)
+                    ChanceNKRoles.Remove(selected);
+
+                state.FinalRolesList.Add(selected);
+                info.AssignedCount++;
+                state.ReadyRoleCount++;
+                state.ReadyNeutralKillingCount++;
+
+                state.NKRoleCounts = NKRoleCounts;
+
+                if (info.AssignedCount >= info.MaxCount) while (ChanceNKRoles.Contains(selected)) ChanceNKRoles.Remove(selected);
+
+                if (state.ReadyRoleCount >= state.PlayerCount) return false;
+                if (state.ReadyNeutralKillingCount >= state.MaxNeutralKillingCount) break;
+            }
+        }
+
+        return true;
+    }
+
+    private static bool AssignNeutralApocalypseRoles(RoleAssignmentState state)
+    {
+        List<CustomRoles> AlwaysNARoles = [];
+        List<CustomRoles> ChanceNARoles = [];
+        for (int i = 0; i < state.Roles[RoleAssignType.NeutralApocalypse].Count; i++)
+        {
+            RoleAssignInfo item = state.Roles[RoleAssignType.NeutralApocalypse][i];
+
+            if (item.SpawnChance == 100)
+            {
+                for (int j = 0; j < item.MaxCount; j++)
+                {
+                    if (RemoveSetAssignedRole(item.Role)) continue;
+
+                    AlwaysNARoles.Add(item.Role);
+                }
+            }
+            else
+            {
+                // Add 'MaxCount' (1) times
+                for (int k = 0; k < item.MaxCount; k++)
+                {
+                    if (RemoveSetAssignedRole(item.Role)) continue;
+
+                    // Make "Spawn Chance ÷ 5 = x" (Example: 65 ÷ 5 = 13)
+                    for (int j = 0; j < item.SpawnChance / 5; j++)
+                    {
+                        // Add NA roles 'x' times (13)
+                        ChanceNARoles.Add(item.Role);
+                    }
+                }
+            }
+        }
+
+        RoleAssignInfo[] NARoleCounts = AlwaysNARoles.Distinct().Select(role => FindRoleAssignInfo(state.Roles, role)).ToArray().AddRangeToArray(ChanceNARoles.Distinct().Select(role => FindRoleAssignInfo(state.Roles, role)).ToArray());
+        state.NARoleCounts = NARoleCounts;
+
+        // Assign roles set to 100%
+        if (state.ReadyNeutralApocalypseCount < state.MaxNeutralApocalypseCount)
+        {
+            while (AlwaysNARoles.Any() && state.ReadyNeutralApocalypseCount < state.MaxNeutralApocalypseCount)
+            {
+                var selected = AlwaysNARoles.RandomElement();
+                var info = NARoleCounts.FirstOrDefault(x => x.Role == selected);
+                if (TryPreventPreviousRole(state.PreventPreviousRoleAttempts, selected)) continue;
+                AlwaysNARoles.Remove(selected);
+                if (info.AssignedCount >= info.MaxCount) continue;
+
+                state.FinalRolesList.Add(selected);
+                info.AssignedCount++;
+                state.ReadyRoleCount++;
+                state.ReadyNeutralApocalypseCount++;
+
+                state.NARoleCounts = NARoleCounts;
+
+                if (state.ReadyRoleCount >= state.PlayerCount) return false;
+                if (state.ReadyNeutralApocalypseCount >= state.MaxNeutralApocalypseCount) break;
+            }
+        }
+
+        // Assign other roles when needed
+        if (state.ReadyRoleCount < state.PlayerCount && state.ReadyNeutralApocalypseCount < state.MaxNeutralApocalypseCount)
+        {
+            while (ChanceNARoles.Any() && state.ReadyNeutralApocalypseCount < state.MaxNeutralApocalypseCount)
+            {
+                var selected = ChanceNARoles.RandomElement();
+                var info = NARoleCounts.FirstOrDefault(x => x.Role == selected);
+
+                if (TryPreventPreviousRole(state.PreventPreviousRoleAttempts, selected)) continue;
+                // Remove 'x' times
+                for (int j = 0; j < info.SpawnChance / 5; j++)
+                    ChanceNARoles.Remove(selected);
+
+                state.FinalRolesList.Add(selected);
+                info.AssignedCount++;
+                state.ReadyRoleCount++;
+                state.ReadyNeutralApocalypseCount++;
+
+                state.NARoleCounts = NARoleCounts;
+
+                if (info.AssignedCount >= info.MaxCount) while (ChanceNARoles.Contains(selected)) ChanceNARoles.Remove(selected);
+
+                if (state.ReadyRoleCount >= state.PlayerCount) return false;
+                if (state.ReadyNeutralApocalypseCount >= state.MaxNeutralApocalypseCount) break;
+            }
+        }
+
+        return true;
+    }
+
+    private static bool AssignNeutralRoles(RoleAssignmentState state)
+    {
+        if (!AssignNeutralNonKillingRoles(state)) return false;
+       
+        if (state.SpawnNK && !AssignNeutralKillingRoles(state)) return false;
+        
+        if (state.SpawnNA && !AssignNeutralApocalypseRoles(state)) return false;
+        
+        return true;
+    }
+
+    private static bool AssignCovenRoles(RoleAssignmentState state)
+    {
+        List<CustomRoles> AlwaysCVRoles = [];
+        List<CustomRoles> ChanceCVRoles = [];
+        for (int i = 0; i < state.Roles[RoleAssignType.Coven].Count; i++)
+        {
+            RoleAssignInfo item = state.Roles[RoleAssignType.Coven][i];
+
+            if (item.SpawnChance == 100)
+            {
+                for (int j = 0; j < item.MaxCount; j++)
+                {
+                    if (RemoveSetAssignedRole(item.Role)) continue;
+
+                    AlwaysCVRoles.Add(item.Role);
+                }
+            }
+            else
+            {
+                // Add 'MaxCount' (1) times
+                for (int k = 0; k < item.MaxCount; k++)
+                {
+                    if (RemoveSetAssignedRole(item.Role)) continue;
+
+                    // Make "Spawn Chance ÷ 5 = x" (Example: 65 ÷ 5 = 13)
+                    for (int j = 0; j < item.SpawnChance / 5; j++)
+                    {
+                        // Add coven roles 'x' times (13)
+                        ChanceCVRoles.Add(item.Role);
+                    }
+                }
+            }
+        }
+
+        RoleAssignInfo[] CVRoleCounts = AlwaysCVRoles.Distinct().Select(role => FindRoleAssignInfo(state.Roles, role)).ToArray().AddRangeToArray([.. ChanceCVRoles.Distinct().Select(role => FindRoleAssignInfo(state.Roles, role))]);
+        state.CovenRoleCounts = CVRoleCounts;
+
+        // Assign roles set to 100%
+        if (state.ReadyCovenCount < state.MaxCovenCount)
+        {
+            while (AlwaysCVRoles.Any() && state.MaxCovenCount > 0)
+            {
+                var selected = AlwaysCVRoles.RandomElement();
+                var info = CVRoleCounts.FirstOrDefault(x => x.Role == selected);
+                if (TryPreventPreviousRole(state.PreventPreviousRoleAttempts, selected)) continue;
+                AlwaysCVRoles.Remove(selected);
+                if (info.AssignedCount >= info.MaxCount) continue;
+
+                state.FinalRolesList.Add(selected);
+                info.AssignedCount++;
+                state.ReadyRoleCount++;
+                state.ReadyCovenCount++;
+
+                state.CovenRoleCounts = CVRoleCounts;
+
+                if (state.ReadyRoleCount >= state.PlayerCount) return false;
+                if (state.ReadyCovenCount >= state.MaxCovenCount) break;
+            }
+        }
+
+        // Assign other roles when needed
+        if (state.ReadyRoleCount < state.PlayerCount && state.ReadyCovenCount < state.MaxCovenCount)
+        {
+            while (ChanceCVRoles.Any() && state.MaxCovenCount > 0)
+            {
+                var selected = ChanceCVRoles.RandomElement();
+                var info = CVRoleCounts.FirstOrDefault(x => x.Role == selected);
+                if (TryPreventPreviousRole(state.PreventPreviousRoleAttempts, selected)) continue;
+                // Remove 'x' times
+                for (int j = 0; j < info.SpawnChance / 5; j++)
+                    ChanceCVRoles.Remove(selected);
+
+                state.FinalRolesList.Add(selected);
+                info.AssignedCount++;
+                state.ReadyRoleCount++;
+                state.ReadyCovenCount++;
+
+                state.CovenRoleCounts = CVRoleCounts;
+
+                if (info.AssignedCount >= info.MaxCount)
+                    while (ChanceCVRoles.Contains(selected))
+                        ChanceCVRoles.Remove(selected);
+
+                if (state.ReadyRoleCount >= state.PlayerCount) return false;
+                if (state.ReadyCovenCount >= state.MaxCovenCount) break;
+            }
+        }
+
+        return true;
+    }
+
+    private static void AssignCrewmateRoles(RoleAssignmentState state)
+    {
+        List<CustomRoles> AlwaysCrewRoles = [];
+        List<CustomRoles> ChanceCrewRoles = [];
+        for (int i = 0; i < state.Roles[RoleAssignType.Crewmate].Count; i++)
+        {
+            RoleAssignInfo item = state.Roles[RoleAssignType.Crewmate][i];
+
+            if (item.SpawnChance == 100)
+            {
+                for (int j = 0; j < item.MaxCount; j++)
+                {
+                    if (RemoveSetAssignedRole(item.Role)) continue;
+
+                    AlwaysCrewRoles.Add(item.Role);
+                }
+            }
+            else
+            {
+                // Add 'MaxCount' (1) times
+                for (int k = 0; k < item.MaxCount; k++)
+                {
+                    if (RemoveSetAssignedRole(item.Role)) continue;
+
+                    // Make "Spawn Chance ÷ 5 = x" (Example: 65 ÷ 5 = 13)
+                    for (int j = 0; j < item.SpawnChance / 5; j++)
+                    {
+                        // Add Crew roles 'x' times (13)
+                        ChanceCrewRoles.Add(item.Role);
+                    }
+                }
+            }
+        }
+
+        RoleAssignInfo[] CrewRoleCounts = AlwaysCrewRoles.Distinct().Select(role => FindRoleAssignInfo(state.Roles, role)).ToArray().AddRangeToArray([.. ChanceCrewRoles.Distinct().Select(role => FindRoleAssignInfo(state.Roles, role))]);
+        state.CrewRoleCounts = CrewRoleCounts;
+
+        // Assign roles set to 100%
+        if (state.ReadyRoleCount < state.PlayerCount)
+        {
+            while (AlwaysCrewRoles.Any())
+            {
+                var selected = AlwaysCrewRoles.RandomElement();
+                var info = CrewRoleCounts.FirstOrDefault(x => x.Role == selected);
+                if (TryPreventPreviousRole(state.PreventPreviousRoleAttempts, selected)) continue;
+                AlwaysCrewRoles.Remove(selected);
+                if (info.AssignedCount >= info.MaxCount) continue;
+
+                state.FinalRolesList.Add(selected);
+                info.AssignedCount++;
+                state.ReadyRoleCount++;
+
+                state.CrewRoleCounts = CrewRoleCounts;
+
+                if (state.ReadyRoleCount >= state.PlayerCount) return;
+            }
+        }
+
+        // Assign other roles when needed
+        if (state.ReadyRoleCount < state.PlayerCount)
+        {
+            while (ChanceCrewRoles.Any())
+            {
+                var selected = ChanceCrewRoles.RandomElement();
+                var info = CrewRoleCounts.FirstOrDefault(x => x.Role == selected);
+                if (TryPreventPreviousRole(state.PreventPreviousRoleAttempts, selected)) continue;
+                // Remove 'x' times
+                for (int j = 0; j < info.SpawnChance / 5; j++)
+                    ChanceCrewRoles.Remove(selected);
+
+                state.FinalRolesList.Add(selected);
+                info.AssignedCount++;
+                state.ReadyRoleCount++;
+
+                state.CrewRoleCounts = CrewRoleCounts;
+
+                if (info.AssignedCount >= info.MaxCount) while (ChanceCrewRoles.Contains(selected)) ChanceCrewRoles.Remove(selected);
+
+                if (state.ReadyRoleCount >= state.PlayerCount) return;
+            }
+        }
+    }
+
+    private static bool RemoveSetAssignedRole(CustomRoles role)
     {
         if (!SetRoles.ContainsValue(role)) return false;
 
@@ -317,23 +802,17 @@ public class RoleAssign
         if (AssignSpecialGameModeRoles()) return;
 
         var rd = IRandom.Instance;
-        int playerCount = Main.AllAlivePlayerControls.Count;
-        int optImpNum = 0;
-        int optNonNeutralKillingNum = 0;
-        int optNeutralKillingNum = 0;
-        int optNeutralApocalypseNum = 0;
-        int optCovenNum = 0;
 
-        GetNeutralCounts(Options.NeutralKillingRolesMaxPlayer.GetInt(), Options.NeutralKillingRolesMinPlayer.GetInt(), Options.NonNeutralKillingRolesMaxPlayer.GetInt(), Options.NonNeutralKillingRolesMinPlayer.GetInt(), Options.NeutralApocalypseRolesMaxPlayer.GetInt(), Options.NeutralApocalypseRolesMinPlayer.GetInt(), ref optNeutralKillingNum, ref optNonNeutralKillingNum, ref optNeutralApocalypseNum);
-        GetCovenCounts(Options.CovenRolesMaxPlayer.GetInt(), Options.CovenRolesMinPlayer.GetInt(), ref optCovenNum);
-        GetImpCounts(Options.ImpRolesMaxPlayer.GetInt(), Options.ImpRolesMinPlayer.GetInt(), ref optImpNum);
+        var roleAssignmentState = new RoleAssignmentState
+        {
+            PlayerCount = Main.AllAlivePlayerControls.Count,
+            FinalRolesList = [],
+            PreventPreviousRoleAttempts = []
+        };
 
-        int readyRoleNum = 0;
-        int readyImpNum = 0;
-        int readyNonNeutralKillingNum = 0;
-        int readyNeutralKillingNum = 0;
-        int readyNeutralApocalypseNum = 0;
-        int readyCovenNum = 0;
+        GetNeutralCounts(Options.NeutralKillingRolesMaxPlayer.GetInt(), Options.NeutralKillingRolesMinPlayer.GetInt(), Options.NonNeutralKillingRolesMaxPlayer.GetInt(), Options.NonNeutralKillingRolesMinPlayer.GetInt(), Options.NeutralApocalypseRolesMaxPlayer.GetInt(), Options.NeutralApocalypseRolesMinPlayer.GetInt(), roleAssignmentState);
+        GetCovenCounts(Options.CovenRolesMaxPlayer.GetInt(), Options.CovenRolesMinPlayer.GetInt(), roleAssignmentState);
+        GetImpCounts(Options.ImpRolesMaxPlayer.GetInt(), Options.ImpRolesMinPlayer.GetInt(), roleAssignmentState);
 
         List<CustomRoles> FinalRolesList = [];
         Dictionary<CustomRoles, int> PreventPrevRolesAttempts = [];
@@ -347,13 +826,7 @@ public class RoleAssign
 
         foreach (var id in SetRoles.Keys.Where(id => Utils.GetPlayerById(id) == null).ToArray()) SetRoles.Remove(id);
 
-        //if (Roles[RoleAssignType.Impostor].Count == 0 && !SetRoles.Values.Any(x => x.IsImpostor()))
-        //{
-        //    Roles[RoleAssignType.Impostor].Add(new(CustomRoles.ImpostorBHR, 100, optImpNum));
-        //    Logger.Warn("Adding Vanilla Impostor", "CustomRoleSelector");
-        //}
-
-        Logger.Info($"Number of NKs: {optNeutralKillingNum}, Number of NonNKs: {optNonNeutralKillingNum}", "NeutralNum");
+        Logger.Info($"Number of NKs: {roleAssignmentState.MaxNeutralKillingCount}, Number of NonNKs: {roleAssignmentState.MaxNonNeutralKillingCount}", "NeutralNum");
         Logger.Msg("=====================================================", "AllActiveRoles");
         Logger.Info(string.Join(", ", Roles[RoleAssignType.Impostor].Select(x => $"{x.Role}: {x.SpawnChance}% - {x.MaxCount}")), "ImpRoles");
         Logger.Info(string.Join(", ", Roles[RoleAssignType.NeutralKilling].Select(x => $"{x.Role}: {x.SpawnChance}% - {x.MaxCount}")), "NKRoles");
@@ -374,12 +847,12 @@ public class RoleAssign
         // Shuffle - Shuffles all roles in the list into a randomized order
         // Take - Takes the first x roles of the list ... x is the maximum number of roles we could need of that team
 
-        Roles[RoleAssignType.Impostor] = Roles[RoleAssignType.Impostor].Shuffle(rd).Shuffle(rd).Take(optImpNum).ToList();
-        Roles[RoleAssignType.NeutralKilling] = Roles[RoleAssignType.NeutralKilling].Shuffle(rd).Shuffle(rd).Take(optNeutralKillingNum).ToList();
-        Roles[RoleAssignType.NeutralApocalypse] = Roles[RoleAssignType.NeutralApocalypse].Shuffle(rd).Shuffle(rd).Take(optNeutralApocalypseNum).ToList();
-        Roles[RoleAssignType.NonKillingNeutral] = Roles[RoleAssignType.NonKillingNeutral].Shuffle(rd).Shuffle(rd).Take(optNonNeutralKillingNum).ToList();
-        Roles[RoleAssignType.Coven] = Roles[RoleAssignType.Coven].Shuffle(rd).Shuffle(rd).Take(optCovenNum).ToList();
-        Roles[RoleAssignType.Crewmate] = Roles[RoleAssignType.Crewmate].Shuffle(rd).Shuffle(rd).Take(playerCount).ToList();
+        Roles[RoleAssignType.Impostor] = [.. Roles[RoleAssignType.Impostor].Shuffle(rd).Shuffle(rd).Take(roleAssignmentState.MaxImpostorCount)];
+        Roles[RoleAssignType.NeutralKilling] = [.. Roles[RoleAssignType.NeutralKilling].Shuffle(rd).Shuffle(rd).Take(roleAssignmentState.MaxNeutralKillingCount)];
+        Roles[RoleAssignType.NeutralApocalypse] = [.. Roles[RoleAssignType.NeutralApocalypse].Shuffle(rd).Shuffle(rd).Take(roleAssignmentState.MaxNeutralApocalypseCount)];
+        Roles[RoleAssignType.NonKillingNeutral] = [.. Roles[RoleAssignType.NonKillingNeutral].Shuffle(rd).Shuffle(rd).Take(roleAssignmentState.MaxNonNeutralKillingCount)];
+        Roles[RoleAssignType.Coven] = [.. Roles[RoleAssignType.Coven].Shuffle(rd).Shuffle(rd).Take(roleAssignmentState.MaxCovenCount)];
+        Roles[RoleAssignType.Crewmate] = [.. Roles[RoleAssignType.Crewmate].Shuffle(rd).Shuffle(rd).Take(roleAssignmentState.PlayerCount)];
 
         Roles[RoleAssignType.Impostor].AddRange(TempAlwaysImpRoles);
         Roles[RoleAssignType.NeutralKilling].AddRange(TempAlwaysNKRoles);
@@ -446,665 +919,85 @@ public class RoleAssign
             if (item.Value.IsImpostor())
             {
                 Roles[RoleAssignType.Impostor].Where(x => x.Role == item.Value).Do(x => x.AssignedCount++);
-                readyImpNum++;
+                roleAssignmentState.ReadyImpostorCount++;
             }
             else if (item.Value.IsNK())
             {
                 Roles[RoleAssignType.NeutralKilling].Where(x => x.Role == item.Value).Do(x => x.AssignedCount++);
-                readyNeutralKillingNum++;
+                roleAssignmentState.ReadyNeutralKillingCount++;
             }
             else if (item.Value.IsNA())
             {
                 Roles[RoleAssignType.NeutralApocalypse].Where(x => x.Role == item.Value).Do(x => x.AssignedCount++);
-                readyNeutralApocalypseNum++;
+                roleAssignmentState.ReadyNeutralApocalypseCount++;
             }
             else if (item.Value.IsCoven())
             {
                 Roles[RoleAssignType.Coven].Where(x => x.Role == item.Value).Do(x => x.AssignedCount++);
-                readyCovenNum++;
+                roleAssignmentState.ReadyCovenCount++;
             }
             else if (item.Value.IsNonNK())
             {
                 Roles[RoleAssignType.NonKillingNeutral].Where(x => x.Role == item.Value).Do(x => x.AssignedCount++);
-                readyNonNeutralKillingNum++;
+                roleAssignmentState.ReadyNonNeutralKillingCount++;
             }
-
-            //readyRoleNum++;
 
             Logger.Warn($"Pre-Set Role Assigned: {pc.GetRealName()} => {item.Value}", "RoleAssign");
         }
 
-        RoleAssignInfo[] Imps;
-        RoleAssignInfo[] NNKs = [];
-        RoleAssignInfo[] NKs = [];
-        RoleAssignInfo[] NAs = [];
-        RoleAssignInfo[] Covs = [];
-        RoleAssignInfo[] Crews = [];
-
-        List<RoleAssignType> KillingFractions = [];
-
-        bool spawnNK = false;
-        bool spawnNA = false;
-        bool spawnCoven = false;
+        List<RoleAssignType> KillingFactions = [];
 
         if (Roles[RoleAssignType.NeutralKilling].Count > 0)
         {
-            KillingFractions.Add(RoleAssignType.NeutralKilling);
+            KillingFactions.Add(RoleAssignType.NeutralKilling);
         }
         if (Roles[RoleAssignType.NeutralApocalypse].Count > 0)
         {
-            KillingFractions.Add(RoleAssignType.NeutralApocalypse);
+            KillingFactions.Add(RoleAssignType.NeutralApocalypse);
         }
         if (Roles[RoleAssignType.Coven].Count > 0)
         {
-            KillingFractions.Add(RoleAssignType.Coven);
+            KillingFactions.Add(RoleAssignType.Coven);
         }
 
         var randomType = Options.SpawnOneRandomKillingFraction.GetBool()
-            ? KillingFractions.RandomElement() : RoleAssignType.None;
+            ? KillingFactions.RandomElement() : RoleAssignType.None;
 
         switch (randomType)
         {
             case RoleAssignType.NeutralKilling:
-                spawnNK = true;
+                roleAssignmentState.SpawnNK = true;
                 break;
             case RoleAssignType.NeutralApocalypse:
-                spawnNA = true;
+                roleAssignmentState.SpawnNA = true;
                 break;
             case RoleAssignType.Coven:
-                spawnCoven = true;
+                roleAssignmentState.SpawnCoven = true;
                 break;
             default:
-                spawnNK = true;
-                spawnNA = true;
-                spawnCoven = true;
+                roleAssignmentState.SpawnNK = true;
+                roleAssignmentState.SpawnNA = true;
+                roleAssignmentState.SpawnCoven = true;
                 break;
         }
 
-        Logger.Info($"Spawn NK: {spawnNK}, Spawn NA: {spawnNA}, Spawn Coven: {spawnCoven}", "SpawnKillingFractions");
-
-        playerCount = AllPlayers.Count;
-
-        // Impostor Roles
-        var impostorState = new ImpostorRoleAssignmentState
-        {
-            Roles = Roles,
-            PlayerCount = playerCount,
-            MaxImpostorCount = optImpNum,
-            ReadyRoleCount = readyRoleNum,
-            ReadyImpostorCount = readyImpNum,
-            FinalRolesList = FinalRolesList,
-            PreventPreviousRoleAttempts = PreventPrevRolesAttempts
-        };
-        bool continueAssignment = AssignImpostorRoles(impostorState);
-        Imps = impostorState.RoleCounts;
-        readyRoleNum = impostorState.ReadyRoleCount;
-        if (!continueAssignment) goto EndOfAssign;
-
-        // Neutral Roles
-        {
-            // Neutral Non-Killing Roles
-            {
-                List<CustomRoles> AlwaysNonNKRoles = [];
-                List<CustomRoles> ChanceNonNKRoles = [];
-                for (int i = 0; i < Roles[RoleAssignType.NonKillingNeutral].Count; i++)
-                {
-                    RoleAssignInfo item = Roles[RoleAssignType.NonKillingNeutral][i];
-
-                    if (item.SpawnChance == 100)
-                    {
-                        for (int j = 0; j < item.MaxCount; j++)
-                        {
-                            // Don't add if Host has assigned this role by using '/up'
-                            if (SetRoles.ContainsValue(item.Role))
-                            {
-                                var playerId = SetRoles.FirstOrDefault(x => x.Value == item.Role).Key;
-                                SetRoles.Remove(playerId);
-                                continue;
-                            }
-
-                            AlwaysNonNKRoles.Add(item.Role);
-                        }
-                    }
-                    else
-                    {
-                        // Add 'MaxCount' (1) times
-                        for (int k = 0; k < item.MaxCount; k++)
-                        {
-                            // Don't add if Host has assigned this role by using '/up'
-                            if (SetRoles.ContainsValue(item.Role))
-                            {
-                                var playerId = SetRoles.FirstOrDefault(x => x.Value == item.Role).Key;
-                                SetRoles.Remove(playerId);
-                                continue;
-                            }
-
-                            // Make "Spawn Chance ÷ 5 = x" (Example: 65 ÷ 5 = 13)
-                            for (int j = 0; j < item.SpawnChance / 5; j++)
-                            {
-                                // Add Non-NK roles 'x' times (13)
-                                ChanceNonNKRoles.Add(item.Role);
-                            }
-                        }
-                    }
-                }
-
-                RoleAssignInfo[] NonNKRoleCounts = AlwaysNonNKRoles.Distinct().Select(GetAssignInfo).ToArray().AddRangeToArray([.. ChanceNonNKRoles.Distinct().Select(GetAssignInfo)]);
-                NNKs = NonNKRoleCounts;
-
-                // Assign roles set to 100%
-                if (readyNonNeutralKillingNum < optNonNeutralKillingNum)
-                {
-                    while (AlwaysNonNKRoles.Any() && optNonNeutralKillingNum > 0)
-                    {
-                        var selected = AlwaysNonNKRoles.RandomElement();
-                        var info = NonNKRoleCounts.FirstOrDefault(x => x.Role == selected);
-                        if (PreventPrevRolesAttempts.ContainsKey(selected))
-                        {
-                            if (++PreventPrevRolesAttempts[selected] >= PREVENT_REPEAT_STR)
-                                PreventPrevRolesAttempts.Remove(selected);
-                            continue;
-                        }
-                        AlwaysNonNKRoles.Remove(selected);
-                        if (info.AssignedCount >= info.MaxCount) continue;
-
-                        FinalRolesList.Add(selected);
-                        info.AssignedCount++;
-                        readyRoleNum++;
-                        readyNonNeutralKillingNum++;
-
-                        NNKs = NonNKRoleCounts;
-
-                        if (readyRoleNum >= playerCount) goto EndOfAssign;
-                        if (readyNonNeutralKillingNum >= optNonNeutralKillingNum) break;
-                    }
-                }
-
-                // Assign other roles when needed
-                if (readyRoleNum < playerCount && readyNonNeutralKillingNum < optNonNeutralKillingNum)
-                {
-                    while (ChanceNonNKRoles.Any() && optNonNeutralKillingNum > 0)
-                    {
-                        var selected = ChanceNonNKRoles.RandomElement();
-                        var info = NonNKRoleCounts.FirstOrDefault(x => x.Role == selected);
-                        if (PreventPrevRolesAttempts.ContainsKey(selected))
-                        {
-                            if (++PreventPrevRolesAttempts[selected] >= PREVENT_REPEAT_STR)
-                                PreventPrevRolesAttempts.Remove(selected);
-                            continue;
-                        }
-                        // Remove 'x' times
-                        for (int j = 0; j < info.SpawnChance / 5; j++)
-                            ChanceNonNKRoles.Remove(selected);
-
-                        FinalRolesList.Add(selected);
-                        info.AssignedCount++;
-                        readyRoleNum++;
-                        readyNonNeutralKillingNum++;
-
-                        NNKs = NonNKRoleCounts;
-
-                        if (info.AssignedCount >= info.MaxCount)
-                            while (ChanceNonNKRoles.Contains(selected))
-                                ChanceNonNKRoles.Remove(selected);
-
-                        if (readyRoleNum >= playerCount) goto EndOfAssign;
-                        if (readyNonNeutralKillingNum >= optNonNeutralKillingNum) break;
-                    }
-                }
-            }
-
-            // Neutral Killing Roles
-            if (spawnNK)
-            {
-                List<CustomRoles> AlwaysNKRoles = [];
-                List<CustomRoles> ChanceNKRoles = [];
-                for (int i = 0; i < Roles[RoleAssignType.NeutralKilling].Count; i++)
-                {
-                    RoleAssignInfo item = Roles[RoleAssignType.NeutralKilling][i];
-
-                    if (item.SpawnChance == 100)
-                    {
-                        for (int j = 0; j < item.MaxCount; j++)
-                        {
-                            // Don't add if Host has assigned this role by using '/up'
-                            if (SetRoles.ContainsValue(item.Role))
-                            {
-                                var playerId = SetRoles.FirstOrDefault(x => x.Value == item.Role).Key;
-                                SetRoles.Remove(playerId);
-                                continue;
-                            }
-
-                            AlwaysNKRoles.Add(item.Role);
-                        }
-                    }
-                    else
-                    {
-                        // Add 'MaxCount' (1) times
-                        for (int k = 0; k < item.MaxCount; k++)
-                        {
-                            // Don't add if Host has assigned this role by using '/up'
-                            if (SetRoles.ContainsValue(item.Role))
-                            {
-                                var playerId = SetRoles.FirstOrDefault(x => x.Value == item.Role).Key;
-                                SetRoles.Remove(playerId);
-                                continue;
-                            }
-
-                            // Make "Spawn Chance ÷ 5 = x" (Example: 65 ÷ 5 = 13)
-                            for (int j = 0; j < item.SpawnChance / 5; j++)
-                            {
-                                // Add NK roles 'x' times (13)
-                                ChanceNKRoles.Add(item.Role);
-                            }
-                        }
-                    }
-                }
-
-                RoleAssignInfo[] NKRoleCounts = AlwaysNKRoles.Distinct().Select(GetAssignInfo).ToArray().AddRangeToArray([.. ChanceNKRoles.Distinct().Select(GetAssignInfo)]);
-                NKs = NKRoleCounts;
-
-                // Assign roles set to 100%
-                if (readyNeutralKillingNum < optNeutralKillingNum)
-                {
-                    while (AlwaysNKRoles.Any() && optNeutralKillingNum > 0)
-                    {
-                        var selected = AlwaysNKRoles.RandomElement();
-                        var info = NKRoleCounts.FirstOrDefault(x => x.Role == selected);
-                        if (PreventPrevRolesAttempts.ContainsKey(selected))
-                        {
-                            if (++PreventPrevRolesAttempts[selected] >= PREVENT_REPEAT_STR)
-                                PreventPrevRolesAttempts.Remove(selected);
-                            continue;
-                        }
-                        AlwaysNKRoles.Remove(selected);
-                        if (info.AssignedCount >= info.MaxCount) continue;
-
-                        FinalRolesList.Add(selected);
-                        info.AssignedCount++;
-                        readyRoleNum++;
-                        readyNeutralKillingNum++;
-
-                        NKs = NKRoleCounts;
-
-                        if (readyRoleNum >= playerCount) goto EndOfAssign;
-                        if (readyNeutralKillingNum >= optNeutralKillingNum) break;
-                    }
-                }
-
-                // Assign other roles when needed
-                if (readyRoleNum < playerCount && readyNeutralKillingNum < optNeutralKillingNum)
-                {
-                    while (ChanceNKRoles.Any() && optNeutralKillingNum > 0)
-                    {
-                        var selected = ChanceNKRoles.RandomElement();
-                        var info = NKRoleCounts.FirstOrDefault(x => x.Role == selected);
-                        if (PreventPrevRolesAttempts.ContainsKey(selected))
-                        {
-                            if (++PreventPrevRolesAttempts[selected] >= PREVENT_REPEAT_STR)
-                                PreventPrevRolesAttempts.Remove(selected);
-                            continue;
-                        }
-                        // Remove 'x' times
-                        for (int j = 0; j < info.SpawnChance / 5; j++)
-                            ChanceNKRoles.Remove(selected);
-
-                        FinalRolesList.Add(selected);
-                        info.AssignedCount++;
-                        readyRoleNum++;
-                        readyNeutralKillingNum++;
-
-                        NKs = NKRoleCounts;
-
-                        if (info.AssignedCount >= info.MaxCount) while (ChanceNKRoles.Contains(selected)) ChanceNKRoles.Remove(selected);
-
-                        if (readyRoleNum >= playerCount) goto EndOfAssign;
-                        if (readyNeutralKillingNum >= optNeutralKillingNum) break;
-                    }
-                }
-            }
-
-            // Neutral Apocalypse Roles
-            if (spawnNA)
-            {
-                List<CustomRoles> AlwaysNARoles = [];
-                List<CustomRoles> ChanceNARoles = [];
-                for (int i = 0; i < Roles[RoleAssignType.NeutralApocalypse].Count; i++)
-                {
-                    RoleAssignInfo item = Roles[RoleAssignType.NeutralApocalypse][i];
-
-                    if (item.SpawnChance == 100)
-                    {
-                        for (int j = 0; j < item.MaxCount; j++)
-                        {
-                            // Don't add if Host has assigned this role by using '/up'
-                            if (SetRoles.ContainsValue(item.Role))
-                            {
-                                var playerId = SetRoles.FirstOrDefault(x => x.Value == item.Role).Key;
-                                SetRoles.Remove(playerId);
-                                continue;
-                            }
-
-                            AlwaysNARoles.Add(item.Role);
-                        }
-                    }
-                    else
-                    {
-                        // Add 'MaxCount' (1) times
-                        for (int k = 0; k < item.MaxCount; k++)
-                        {
-                            // Don't add if Host has assigned this role by using '/up'
-                            if (SetRoles.ContainsValue(item.Role))
-                            {
-                                var playerId = SetRoles.FirstOrDefault(x => x.Value == item.Role).Key;
-                                SetRoles.Remove(playerId);
-                                continue;
-                            }
-
-                            // Make "Spawn Chance ÷ 5 = x" (Example: 65 ÷ 5 = 13)
-                            for (int j = 0; j < item.SpawnChance / 5; j++)
-                            {
-                                // Add NA roles 'x' times (13)
-                                ChanceNARoles.Add(item.Role);
-                            }
-                        }
-                    }
-                }
-
-                RoleAssignInfo[] NARoleCounts = AlwaysNARoles.Distinct().Select(GetAssignInfo).ToArray().AddRangeToArray(ChanceNARoles.Distinct().Select(GetAssignInfo).ToArray());
-                NAs = NARoleCounts;
-
-                // Assign roles set to 100%
-                if (readyNeutralApocalypseNum < optNeutralApocalypseNum)
-                {
-                    while (AlwaysNARoles.Any() && optNeutralApocalypseNum > 0)
-                    {
-                        var selected = AlwaysNARoles[rd.Next(0, AlwaysNARoles.Count)];
-                        var info = NARoleCounts.FirstOrDefault(x => x.Role == selected);
-                        if (PreventPrevRolesAttempts.ContainsKey(selected))
-                        {
-                            if (++PreventPrevRolesAttempts[selected] >= PREVENT_REPEAT_STR)
-                                PreventPrevRolesAttempts.Remove(selected);
-                            continue;
-                        }
-                        AlwaysNARoles.Remove(selected);
-                        if (info.AssignedCount >= info.MaxCount) continue;
-
-                        FinalRolesList.Add(selected);
-                        info.AssignedCount++;
-                        readyRoleNum++;
-                        readyNeutralApocalypseNum++;
-
-                        NAs = NARoleCounts;
-
-                        if (readyRoleNum >= playerCount) goto EndOfAssign;
-                        if (readyNeutralApocalypseNum >= optNeutralApocalypseNum) break;
-                    }
-                }
-
-                // Assign other roles when needed
-                if (readyRoleNum < playerCount && readyNeutralApocalypseNum < optNeutralApocalypseNum)
-                {
-                    while (ChanceNARoles.Any() && optNeutralApocalypseNum > 0)
-                    {
-                        var selectesItem = rd.Next(0, ChanceNARoles.Count);
-                        var selected = ChanceNARoles[selectesItem];
-                        var info = NARoleCounts.FirstOrDefault(x => x.Role == selected);
-
-                        if (PreventPrevRolesAttempts.ContainsKey(selected))
-                        {
-                            if (++PreventPrevRolesAttempts[selected] >= PREVENT_REPEAT_STR)
-                                PreventPrevRolesAttempts.Remove(selected);
-                            continue;
-                        }
-                        // Remove 'x' times
-                        for (int j = 0; j < info.SpawnChance / 5; j++)
-                            ChanceNARoles.Remove(selected);
-
-                        FinalRolesList.Add(selected);
-                        info.AssignedCount++;
-                        readyRoleNum++;
-                        readyNeutralApocalypseNum++;
-
-                        NAs = NARoleCounts;
-
-                        if (info.AssignedCount >= info.MaxCount) while (ChanceNARoles.Contains(selected)) ChanceNARoles.Remove(selected);
-
-                        if (readyRoleNum >= playerCount) goto EndOfAssign;
-                        if (readyNeutralApocalypseNum >= optNeutralApocalypseNum) break;
-                    }
-                }
-            }
-        }
-
-        // Coven Roles
-        {
-            if (spawnCoven)
-            {
-                List<CustomRoles> AlwaysCVRoles = [];
-                List<CustomRoles> ChanceCVRoles = [];
-                for (int i = 0; i < Roles[RoleAssignType.Coven].Count; i++)
-                {
-                    RoleAssignInfo item = Roles[RoleAssignType.Coven][i];
-
-                    if (item.SpawnChance == 100)
-                    {
-                        for (int j = 0; j < item.MaxCount; j++)
-                        {
-                            // Don't add if Host has assigned this role by using '/up'
-                            if (SetRoles.ContainsValue(item.Role))
-                            {
-                                var playerId = SetRoles.FirstOrDefault(x => x.Value == item.Role).Key;
-                                SetRoles.Remove(playerId);
-                                continue;
-                            }
-
-                            AlwaysCVRoles.Add(item.Role);
-                        }
-                    }
-                    else
-                    {
-                        // Add 'MaxCount' (1) times
-                        for (int k = 0; k < item.MaxCount; k++)
-                        {
-                            // Don't add if Host has assigned this role by using '/up'
-                            if (SetRoles.ContainsValue(item.Role))
-                            {
-                                var playerId = SetRoles.FirstOrDefault(x => x.Value == item.Role).Key;
-                                SetRoles.Remove(playerId);
-                                continue;
-                            }
-
-                            // Make "Spawn Chance ÷ 5 = x" (Example: 65 ÷ 5 = 13)
-                            for (int j = 0; j < item.SpawnChance / 5; j++)
-                            {
-                                // Add coven roles 'x' times (13)
-                                ChanceCVRoles.Add(item.Role);
-                            }
-                        }
-                    }
-                }
-
-                RoleAssignInfo[] CVRoleCounts = AlwaysCVRoles.Distinct().Select(GetAssignInfo).ToArray().AddRangeToArray([.. ChanceCVRoles.Distinct().Select(GetAssignInfo)]);
-                Covs = CVRoleCounts;
-
-                // Assign roles set to 100%
-                if (readyCovenNum < optCovenNum)
-                {
-                    while (AlwaysCVRoles.Any() && optCovenNum > 0)
-                    {
-                        var selected = AlwaysCVRoles[rd.Next(0, AlwaysCVRoles.Count)];
-                        var info = CVRoleCounts.FirstOrDefault(x => x.Role == selected);
-                        if (PreventPrevRolesAttempts.ContainsKey(selected))
-                        {
-                            if (++PreventPrevRolesAttempts[selected] >= PREVENT_REPEAT_STR)
-                                PreventPrevRolesAttempts.Remove(selected);
-                            continue;
-                        }
-                        AlwaysCVRoles.Remove(selected);
-                        if (info.AssignedCount >= info.MaxCount) continue;
-
-                        FinalRolesList.Add(selected);
-                        info.AssignedCount++;
-                        readyRoleNum++;
-                        readyCovenNum++;
-
-                        Covs = CVRoleCounts;
-
-                        if (readyRoleNum >= playerCount) goto EndOfAssign;
-                        if (readyCovenNum >= optCovenNum) break;
-                    }
-                }
-
-                // Assign other roles when needed
-                if (readyRoleNum < playerCount && readyCovenNum < optCovenNum)
-                {
-                    while (ChanceCVRoles.Any() && optCovenNum > 0)
-                    {
-                        var selectesItem = rd.Next(0, ChanceCVRoles.Count);
-                        var selected = ChanceCVRoles[selectesItem];
-                        var info = CVRoleCounts.FirstOrDefault(x => x.Role == selected);
-                        if (PreventPrevRolesAttempts.ContainsKey(selected))
-                        {
-                            if (++PreventPrevRolesAttempts[selected] >= PREVENT_REPEAT_STR)
-                                PreventPrevRolesAttempts.Remove(selected);
-                            continue;
-                        }
-                        // Remove 'x' times
-                        for (int j = 0; j < info.SpawnChance / 5; j++)
-                            ChanceCVRoles.Remove(selected);
-
-                        FinalRolesList.Add(selected);
-                        info.AssignedCount++;
-                        readyRoleNum++;
-                        readyCovenNum++;
-
-                        Covs = CVRoleCounts;
-
-                        if (info.AssignedCount >= info.MaxCount)
-                            while (ChanceCVRoles.Contains(selected))
-                                ChanceCVRoles.Remove(selected);
-
-                        if (readyRoleNum >= playerCount) goto EndOfAssign;
-                        if (readyCovenNum >= optCovenNum) break;
-                    }
-                }
-            }
-        }
-
-        // Crewmate Roles
-        {
-            List<CustomRoles> AlwaysCrewRoles = [];
-            List<CustomRoles> ChanceCrewRoles = [];
-            for (int i = 0; i < Roles[RoleAssignType.Crewmate].Count; i++)
-            {
-                RoleAssignInfo item = Roles[RoleAssignType.Crewmate][i];
-
-                if (item.SpawnChance == 100)
-                {
-                    for (int j = 0; j < item.MaxCount; j++)
-                    {
-                        // Don't add if Host has assigned this role by using '/up'
-                        if (SetRoles.ContainsValue(item.Role))
-                        {
-                            var playerId = SetRoles.FirstOrDefault(x => x.Value == item.Role).Key;
-                            SetRoles.Remove(playerId);
-                            continue;
-                        }
-
-                        AlwaysCrewRoles.Add(item.Role);
-                    }
-                }
-                else
-                {
-                    // Add 'MaxCount' (1) times
-                    for (int k = 0; k < item.MaxCount; k++)
-                    {
-                        // Don't add if Host has assigned this role by using '/up'
-                        if (SetRoles.ContainsValue(item.Role))
-                        {
-                            var playerId = SetRoles.FirstOrDefault(x => x.Value == item.Role).Key;
-                            SetRoles.Remove(playerId);
-                            continue;
-                        }
-
-                        // Make "Spawn Chance ÷ 5 = x" (Example: 65 ÷ 5 = 13)
-                        for (int j = 0; j < item.SpawnChance / 5; j++)
-                        {
-                            // Add Crew roles 'x' times (13)
-                            ChanceCrewRoles.Add(item.Role);
-                        }
-                    }
-                }
-            }
-
-            RoleAssignInfo[] CrewRoleCounts = AlwaysCrewRoles.Distinct().Select(GetAssignInfo).ToArray().AddRangeToArray([.. ChanceCrewRoles.Distinct().Select(GetAssignInfo)]);
-            Crews = CrewRoleCounts;
-
-            // Assign roles set to 100%
-            if (readyRoleNum < playerCount)
-            {
-                while (AlwaysCrewRoles.Any())
-                {
-                    var selected = AlwaysCrewRoles.RandomElement();
-                    var info = CrewRoleCounts.FirstOrDefault(x => x.Role == selected);
-                    if (PreventPrevRolesAttempts.ContainsKey(selected))
-                    {
-                        if (++PreventPrevRolesAttempts[selected] >= PREVENT_REPEAT_STR)
-                            PreventPrevRolesAttempts.Remove(selected);
-                        continue;
-                    }
-                    AlwaysCrewRoles.Remove(selected);
-                    if (info.AssignedCount >= info.MaxCount) continue;
-
-                    FinalRolesList.Add(selected);
-                    info.AssignedCount++;
-                    readyRoleNum++;
-
-                    Crews = CrewRoleCounts;
-
-                    if (readyRoleNum >= playerCount) goto EndOfAssign;
-                }
-            }
-
-            // Assign other roles when needed
-            if (readyRoleNum < playerCount)
-            {
-                while (ChanceCrewRoles.Any())
-                {
-                    var selected = ChanceCrewRoles.RandomElement();
-                    var info = CrewRoleCounts.FirstOrDefault(x => x.Role == selected);
-                    if (PreventPrevRolesAttempts.ContainsKey(selected))
-                    {
-                        if (++PreventPrevRolesAttempts[selected] >= PREVENT_REPEAT_STR)
-                            PreventPrevRolesAttempts.Remove(selected);
-                        continue;
-                    }
-                    // Remove 'x' times
-                    for (int j = 0; j < info.SpawnChance / 5; j++)
-                        ChanceCrewRoles.Remove(selected);
-
-                    FinalRolesList.Add(selected);
-                    info.AssignedCount++;
-                    readyRoleNum++;
-
-                    Crews = CrewRoleCounts;
-
-                    if (info.AssignedCount >= info.MaxCount) while (ChanceCrewRoles.Contains(selected)) ChanceCrewRoles.Remove(selected);
-
-                    if (readyRoleNum >= playerCount) goto EndOfAssign;
-                }
-            }
-        }
-
-    EndOfAssign:
-
-        if (Imps.Any()) Logger.Info(string.Join(", ", Imps.Select(x => $"{x.Role} - {x.AssignedCount}/{x.MaxCount} ({x.SpawnChance}%)")), "ImpRoleResult");
-        if (NNKs.Any()) Logger.Info(string.Join(", ", NNKs.Select(x => $"{x.Role} - {x.AssignedCount}/{x.MaxCount} ({x.SpawnChance}%)")), "NNKRoleResult");
-        if (NKs.Any()) Logger.Info(string.Join(", ", NKs.Select(x => $"{x.Role} - {x.AssignedCount}/{x.MaxCount} ({x.SpawnChance}%)")), "NKRoleResult");
-        if (NAs.Any()) Logger.Info(string.Join(", ", NAs.Select(x => $"{x.Role} - {x.AssignedCount}/{x.MaxCount} ({x.SpawnChance}%)")), "NARoleResult");
-        if (Covs.Any()) Logger.Info(string.Join(", ", Covs.Select(x => $"{x.Role} - {x.AssignedCount}/{x.MaxCount} ({x.SpawnChance}%)")), "CovRoleResult");
-        if (Crews.Any()) Logger.Info(string.Join(", ", Crews.Select(x => $"{x.Role} - {x.AssignedCount}/{x.MaxCount} ({x.SpawnChance}%)")), "CrewRoleResult");
+        Logger.Info($"Spawn NK: {roleAssignmentState.SpawnNK}, Spawn NA: {roleAssignmentState.SpawnNA}, Spawn Coven: {roleAssignmentState.SpawnCoven}", "SpawnKillingFractions");
+
+        roleAssignmentState.PlayerCount = AllPlayers.Count;
+
+        
+
+        if (AssignImpostorRoles(roleAssignmentState) && 
+            AssignNeutralRoles(roleAssignmentState) &&
+            roleAssignmentState.SpawnCoven && !AssignCovenRoles(roleAssignmentState))
+                    AssignCrewmateRoles(roleAssignmentState);
+        
+        if (roleAssignmentState.ImpostorRoleCounts.Any()) Logger.Info(string.Join(", ", roleAssignmentState.ImpostorRoleCounts.Select(x => $"{x.Role} - {x.AssignedCount}/{x.MaxCount} ({x.SpawnChance}%)")), "ImpRoleResult");
+        if (roleAssignmentState.NonNKRoleCounts.Any()) Logger.Info(string.Join(", ", roleAssignmentState.NonNKRoleCounts.Select(x => $"{x.Role} - {x.AssignedCount}/{x.MaxCount} ({x.SpawnChance}%)")), "NNKRoleResult");
+        if (roleAssignmentState.NKRoleCounts.Any()) Logger.Info(string.Join(", ", roleAssignmentState.NKRoleCounts.Select(x => $"{x.Role} - {x.AssignedCount}/{x.MaxCount} ({x.SpawnChance}%)")), "NKRoleResult");
+        if (roleAssignmentState.NARoleCounts.Any()) Logger.Info(string.Join(", ", roleAssignmentState.NARoleCounts.Select(x => $"{x.Role} - {x.AssignedCount}/{x.MaxCount} ({x.SpawnChance}%)")), "NARoleResult");
+        if (roleAssignmentState.CovenRoleCounts.Any()) Logger.Info(string.Join(", ", roleAssignmentState.CovenRoleCounts.Select(x => $"{x.Role} - {x.AssignedCount}/{x.MaxCount} ({x.SpawnChance}%)")), "CovRoleResult");
+        if (roleAssignmentState.CrewRoleCounts.Any()) Logger.Info(string.Join(", ", roleAssignmentState.CrewRoleCounts.Select(x => $"{x.Role} - {x.AssignedCount}/{x.MaxCount} ({x.SpawnChance}%)")), "CrewRoleResult");
 
         if (!Options.DisableHiddenRoles.GetBool())
         {
@@ -1113,10 +1006,9 @@ public class RoleAssign
             while (Requiter.CheckSpawn() && FinalRolesList.Remove(CustomRoles.Knight)) FinalRolesList.Add(CustomRoles.Requiter);
         }
 
-        if (Romantic.HasEnabled)
+        if (Romantic.HasEnabled && FinalRolesList.Contains(CustomRoles.Romantic) && FinalRolesList.Contains(CustomRoles.Lovers))
         {
-            if (FinalRolesList.Contains(CustomRoles.Romantic) && FinalRolesList.Contains(CustomRoles.Lovers))
-                FinalRolesList.Remove(CustomRoles.Lovers);
+            FinalRolesList.Remove(CustomRoles.Lovers);
         }
 
         // if roles are very few, add vanilla сrewmate roles
@@ -1171,19 +1063,17 @@ public class RoleAssign
         if (FinalRolesList.Any())
             Logger.Warn("Team assignment warirng: There is an unassigned team", "RoleAssign");
         return;
-
-        RoleAssignInfo GetAssignInfo(CustomRoles role) => Roles.Values.FirstOrDefault(x => x.Any(y => y.Role == role))?.FirstOrDefault(x => x.Role == role);
     }
 
-    public static int AddScientistNum;
-    public static int AddEngineerNum;
-    public static int AddShapeshifterNum;
-    public static int AddNoisemakerNum;
-    public static int AddPhantomNum;
-    public static int AddTrackerNum;
-    public static int AddDetectiveNum;
-    public static int AddViperNum;
-    public static int AddJudgeNum;
+    public static int AddScientistNum {get; set;}
+    public static int AddEngineerNum {get; set;}
+    public static int AddShapeshifterNum {get; set;}
+    public static int AddNoisemakerNum {get; set;}
+    public static int AddPhantomNum {get; set;}
+    public static int AddTrackerNum {get; set;}
+    public static int AddDetectiveNum {get; set;}
+    public static int AddViperNum {get; set;}
+    public static int AddJudgeNum {get; set;}
 
     public static void CalculateVanillaRoleCount()
     {

@@ -19,6 +19,7 @@ using BHR.Roles.Impostor;
 using BHR.Roles.Neutral;
 using UnityEngine;
 using static BHR.Translator;
+using System.Runtime.Serialization;
 
 
 namespace BHR.Patches;
@@ -54,8 +55,8 @@ internal class Command(string commandKey, string arguments, string description, 
         AfterDeathOrLobby
     }
 
-    public static Dictionary<string, Command> AllCommands = [];
-    public static HashSet<string> AllAliases = [];
+    public static Dictionary<string, Command> AllCommands {get;} = [];
+    public static HashSet<string> AllAliases {get; private set;} = [];
 
     public string CommandKey => commandKey;
     public HashSet<string> CommandForms;
@@ -152,14 +153,12 @@ internal class Command(string commandKey, string arguments, string description, 
         return true;
     }
 
-    private HashSet<string> GetCrossLangAliases()
+    private void GetCrossLangAliases()
     {
         CommandForms = [];
         foreach (var lang in EnumHelper.GetAllValues<SupportedLangs>())
         {
-
             var names = GetString(CommandKey, lang).Split("|");
-            // Logger.Info($"Found aliases: {string.Join(", ", names)} for {CommandKey} in {lang}", "Command.GetCrossLangAliases");
             foreach (var n in names)
             {
                 var name = n.ToLower().Trim();
@@ -169,8 +168,7 @@ internal class Command(string commandKey, string arguments, string description, 
                 }
             }
         }
-        // Logger.Info($"Found {CommandForms.Count} aliases for {commandKey}", "Command.GetCrossLangAliases");
-        return CommandForms;
+        AllAliases.UnionWith(CommandForms);
     }
 
     public void ProcessTranslations()
@@ -208,15 +206,35 @@ internal class Command(string commandKey, string arguments, string description, 
         command.GetCrossLangAliases();
         if (!AllCommands.TryAdd(commandKey, command))
         {
-            throw new Exception($"Command with key {commandKey} already exists.");
+            throw new CommandException($"Command with key {commandKey} already exists.");
         }
         // Logger.Info($"Created Command {commandKey}", "Command.Create");
         return command;
     }
+
+    [Serializable]
+    public class CommandException : Exception
+    {
+        public CommandException()
+        {
+        }
+
+        public CommandException(string message) : base(message)
+        {
+        }
+
+        public CommandException(string message, Exception innerException) : base(message, innerException)
+        {
+        }
+
+        protected CommandException(SerializationInfo info, StreamingContext context) : base(info, context)
+        {
+        }
+    }
 }
 
 [HarmonyPatch(typeof(ChatController), nameof(ChatController.SendChat))]
-internal class ChatCommands
+internal static class ChatCommands
 {
 #if !ANDROID
     private static readonly string modLogFiles = @"./BHR-DATA/ModLogs.txt";
@@ -306,13 +324,13 @@ internal class ChatCommands
         Command.Create("Command.Sound", "{sound id}", "CommandDescription.Sound", Command.UsageLevels.HostOrModerator, Command.UsageTimes.Always, SoundCommand, true, true, ["CommandArgs.Sound.SoundId"]);
         Command.Create("Command.Poll", "{Question}? {AnswerA} {AnswerB} <AnswerC> <AnswerD> <AnswerE>", "CommandDescription.Poll", Command.UsageLevels.HostOrModerator, Command.UsageTimes.InLobby, PollCommand, true, true, ["CommandArgs.Poll.Question", "CommandArgs.Poll.AnswerA", "CommandArgs.Poll.AnswerB", "CommandArgs.Poll.AnswerC", "CommandArgs.Poll.AnswerD", "CommandArgs.Poll.AnswerE"]);
         Command.Create("Command.PollVote", "{Vote}", "CommandDescription.PollVote", Command.UsageLevels.Everyone, Command.UsageTimes.InLobby, PollVoteCommand, true, true, ["CommandArgs.PollVote.Vote"]);
-        Command.Create("Command.RPS", "{rps}", "CommandDescription.RPS", Command.UsageLevels.MiniGames, Command.UsageTimes.AfterDeathOrLobby, PollVoteCommand, true, true, ["CommandArgs.RPS.RPS"]);
+        Command.Create("Command.RPS", "{rps}", "CommandDescription.RPS", Command.UsageLevels.MiniGames, Command.UsageTimes.AfterDeathOrLobby, RPSCommand, true, true, ["CommandArgs.RPS.RPS"]);
         Command.Create("Command.CoinFlip", "", "CommandDescription.CoinFlip", Command.UsageLevels.MiniGames, Command.UsageTimes.AfterDeathOrLobby, CoinFlipCommand, true, true);
         Command.Create("Command.GNO", "{Guess}", "CommandDescription.GNO", Command.UsageLevels.MiniGames, Command.UsageTimes.AfterDeathOrLobby, GNOCommand, true, true, ["CommandArgs.GNO.Guess"]);
         Command.Create("Command.Rand", "{Min} {Max}", "CommandDescription.Rand", Command.UsageLevels.MiniGames, Command.UsageTimes.AfterDeathOrLobby, RandCommand, true, true, ["CommandArgs.Rand.Min", "CommandArgs.Rand.Max"]);
         Command.Create("Command.8Ball", "", "CommandDescription.8Ball", Command.UsageLevels.MiniGames, Command.UsageTimes.AfterDeathOrLobby, EightBallCommand, true, true);
         Command.Create("Command.ModColor", "{Color} <Gradient Color>", "CommandDescription.ModColor", Command.UsageLevels.HostOrModerator, Command.UsageTimes.InLobby, ModColorCommand, true, true, ["CommandArgs.ModColor.Color", "CommandArgs.ModColor.GradientColor"]);
-        Command.Create("Command.VipColor", "{Color} <Gradient Color>", "CommandDescription.VipColor", Command.UsageLevels.HostOrModerator, Command.UsageTimes.InLobby, ModColorCommand, true, true, ["CommandArgs.ModColor.Color", "CommandArgs.ModColor.GradientColor"]);
+        Command.Create("Command.VipColor", "{Color} <Gradient Color>", "CommandDescription.VipColor", Command.UsageLevels.HostOrModerator, Command.UsageTimes.InLobby, VipColorCommand, true, true, ["CommandArgs.ModColor.Color", "CommandArgs.ModColor.GradientColor"]);
 
         #endregion
         #region Role Commands
@@ -357,7 +375,7 @@ internal class ChatCommands
         if (cmdPrefix)
         {
             text = text[5..];
-            if (!text.StartsWith("/")) text = "/" + text;
+            if (!text.StartsWith('/')) text = "/" + text;
             canceled = true;
         }
         var cancelVal = string.Empty;
@@ -449,7 +467,7 @@ internal class ChatCommands
             if (!WaitingToSend) Main.Instance.StartCoroutine(Wait());
             return false;
 
-            IEnumerator Wait()
+            static IEnumerator Wait()
             {
                 WaitingToSend = true;
                 while (Utils.TempReviveHostRunning && AmongUsClient.Instance.AmHost) yield return null;
@@ -496,16 +514,15 @@ internal class ChatCommands
             return;
         }
 
-        string originalText = text;
         bool hasCmdPrefix = text.StartsWith("/cmd ");
         if (hasCmdPrefix)
         {
             text = text[5..];
-            if (!text.StartsWith("/")) text = "/" + text;
+            if (!text.StartsWith('/')) text = "/" + text;
             canceled = true;
         }
 
-        if (text.StartsWith("\n")) text = text[1..];
+        if (text.StartsWith('\n')) text = text[1..];
 
         string[] args = text.Split(' ');
 
@@ -586,15 +603,13 @@ internal class ChatCommands
             for (int i = 0; i < mc.Count; i++)
             {
                 if (mc[i].ToString() == "是") continue;
-                result += mc[i]; //匹配结果是完整的数字，此处可以不做拼接的
+                result += mc[i];
             }
             name = FixRoleNameInput(result.Replace("是", string.Empty).Trim());
         }
         else name = name.Trim().ToLower();
 
         string nameWithoutId = Regex.Replace(name.Replace(" ", ""), @"^\d+", "");
-
-        // Logger.Info($"found role name {nameWithoutId}", "GetRoleByName");
 
         if (Options.CrossLanguageGetRole.GetBool())
         {
@@ -640,17 +655,10 @@ internal class ChatCommands
 
             if (Options.CrossLanguageGetRole.GetBool())
             {
-                if (!CrossLangRoleNames.ContainsKey(rl))
-                    continue;
-                else
+                if (CrossLangRoleNames.ContainsKey(rl) && CrossLangRoleNames[rl].Contains(role))
                 {
-                    if (!CrossLangRoleNames[rl].Contains(role))
-                        continue;
-                    else
-                    {
-                        result = rl;
-                        break;
-                    }
+                    result = rl;
+                    break;
                 }
             }
             else
@@ -686,7 +694,7 @@ internal class ChatCommands
         if (role.StartsWith("/r")) _ = role.Replace("/r", string.Empty);
         if (role.StartsWith("/up")) _ = role.Replace("/up", string.Empty);
         if (role.EndsWith("\r\n")) _ = role.Replace("\r\n", string.Empty);
-        if (role.EndsWith("\n")) _ = role.Replace("\n", string.Empty);
+        if (role.EndsWith('\n')) _ = role.Replace("\n", string.Empty);
         if (role.StartsWith("/bt")) _ = role.Replace("/bt", string.Empty);
         if (role.StartsWith("/rt")) _ = role.Replace("/rt", string.Empty);
 
@@ -772,7 +780,7 @@ internal class ChatCommands
 
     public static void RequestCommandProcessingFromHost(string text, string commandKey)
     {
-        if (!Command.AllCommands.TryGetValue(commandKey, out Command command))
+        if (!Command.AllCommands.TryGetValue(commandKey, out _))
         {
             Logger.Error($"Invalid Command {commandKey}.", "RequestCommandProcessingFromHost");
             return;
@@ -980,7 +988,7 @@ internal class ChatCommands
             Utils.SendMessage(GetString("Message.AllowNameLength"), player.PlayerId);
         else
         {
-            if (!Options.PlayerCanSetName.GetBool() && !Utils.IsPlayerVIP(player.FriendCode) && !player.FriendCode.GetDevUser().IsDev && !player.FriendCode.GetDevUser().NameCmd && !(TagManager.ReadPermission(player.FriendCode) >= 1))
+            if (!Options.PlayerCanSetName.GetBool() && !Utils.IsPlayerVIP(player.FriendCode) && !player.FriendCode.GetDevUser().IsDev && !player.FriendCode.GetDevUser().NameCmd && TagManager.ReadPermission(player.FriendCode) < 1)
             {
                 Utils.SendMessage(GetString("Message.OnlyVIPCanUse"), player.PlayerId);
                 return;
@@ -1375,7 +1383,7 @@ internal class ChatCommands
             }
             else if (Utils.IsPlayerModerator(player.FriendCode) || TagManager.CanUseSayCommand(player.FriendCode))
             {
-                if (!TagManager.CanUseSayCommand(player.FriendCode) && (Options.ApplyModeratorList.GetValue() == 0 || Options.AllowSayCommand.GetBool() == false))
+                if (!TagManager.CanUseSayCommand(player.FriendCode) && (Options.ApplyModeratorList.GetValue() == 0 || !Options.AllowSayCommand.GetBool()))
                 {
                     Utils.SendMessage(GetString("SayCommandDisabled"), player.PlayerId);
                 }
@@ -1427,13 +1435,10 @@ internal class ChatCommands
             return;
         }
 
-        if (arg != 253) // skip
+        if (arg != 253 && (plr == null || !plr.IsAlive())) // skip
         {
-            if (plr == null || !plr.IsAlive())
-            {
-                Utils.SendMessage(GetString("VoteDead"), player.PlayerId);
-                return;
-            }
+            Utils.SendMessage(GetString("VoteDead"), player.PlayerId);
+            return;
         }
         if (!player.IsAlive())
         {
@@ -1978,7 +1983,6 @@ internal class ChatCommands
         {
             if (args.Length > 2) args[1] = args[2];
             DraftDescCommand(player, "Command.DraftDesc", text, args);
-            return;
         }
         else if (args[1] == "add")
         {
@@ -2022,12 +2026,10 @@ internal class ChatCommands
             if (cmdResult == DraftAssign.DraftCmdResult.NoCurrentDraft)
             {
                 Utils.SendMessage(GetString("NoCurrentDraft"), player.PlayerId);
-                return;
             }
             else if (cmdResult == DraftAssign.DraftCmdResult.DraftRemoved)
             {
                 Utils.SendMessage(GetString("DraftSelectionCleared"), player.PlayerId);
-                return;
             }
             else
             {
@@ -2337,12 +2339,10 @@ internal class ChatCommands
         if (subArgs == "" || !int.TryParse(subArgs, out int playerChoice))
         {
             Utils.SendMessage(GetString("RpsCommandInfo"), PlayerControl.LocalPlayer.PlayerId);
-            return;
         }
         else if (playerChoice < 0 || playerChoice > 2)
         {
             Utils.SendMessage(GetString("RpsCommandInfo"), PlayerControl.LocalPlayer.PlayerId);
-            return;
         }
         else
         {
@@ -2392,12 +2392,10 @@ internal class ChatCommands
         if (subArgs == "" || !int.TryParse(subArgs, out int guessedNo))
         {
             Utils.SendMessage(GetString("GNoCommandInfo"), PlayerControl.LocalPlayer.PlayerId);
-            return;
         }
         else if (guessedNo < 0 || guessedNo > 99)
         {
             Utils.SendMessage(GetString("GNoCommandInfo"), PlayerControl.LocalPlayer.PlayerId);
-            return;
         }
         else
         {
@@ -2415,24 +2413,20 @@ internal class ChatCommands
                 Main.GuessNumber[PlayerControl.LocalPlayer.PlayerId][1] = 7;
                 //targetNumber = Main.GuessNumber[PlayerControl.LocalPlayer.PlayerId][0];
                 Utils.SendMessage(string.Format(GetString("GNoLost"), targetNumber), PlayerControl.LocalPlayer.PlayerId);
-                return;
             }
             else if (guessedNo < targetNumber)
             {
                 Utils.SendMessage(string.Format(GetString("GNoLow"), Main.GuessNumber[PlayerControl.LocalPlayer.PlayerId][1]), PlayerControl.LocalPlayer.PlayerId);
-                return;
             }
             else if (guessedNo > targetNumber)
             {
                 Utils.SendMessage(string.Format(GetString("GNoHigh"), Main.GuessNumber[PlayerControl.LocalPlayer.PlayerId][1]), PlayerControl.LocalPlayer.PlayerId);
-                return;
             }
             else
             {
                 Utils.SendMessage(string.Format(GetString("GNoWon"), Main.GuessNumber[PlayerControl.LocalPlayer.PlayerId][1]), PlayerControl.LocalPlayer.PlayerId);
                 Main.GuessNumber[PlayerControl.LocalPlayer.PlayerId][0] = -1;
                 Main.GuessNumber[PlayerControl.LocalPlayer.PlayerId][1] = 7;
-                return;
             }
 
         }
@@ -2623,10 +2617,10 @@ internal class ChatCommands
     #endregion
 }
 [HarmonyPatch(typeof(ChatController), nameof(ChatController.Update))]
-class ChatUpdatePatch
+static class ChatUpdatePatch
 {
     public static readonly List<(string Text, byte SendTo, string Title, long SendTimeStamp)> LastMessages = [];
-    public static bool DoBlockChat = false;
+    public static bool DoBlockChat {get; set;} = false;
     // public static ChatController Instance;
 
     public static void Postfix(ChatController __instance)
@@ -2645,7 +2639,14 @@ class ChatUpdatePatch
 
     internal static bool SendLastMessages(ref CustomRpcSender sender)
     {
-        PlayerControl player = GameStates.IsVanillaServer ? PlayerControl.LocalPlayer : GameStates.IsLobby ? Main.EnumeratePlayerControls().Without(PlayerControl.LocalPlayer).RandomElement() : Main.EnumerateAlivePlayerControls().MinBy(x => x.PlayerId) ?? Main.EnumeratePlayerControls().MinBy(x => x.PlayerId) ?? PlayerControl.LocalPlayer;
+        PlayerControl player;
+        if (GameStates.IsVanillaServer)
+            player = PlayerControl.LocalPlayer;
+        else if (GameStates.IsLobby)
+            player = Main.EnumeratePlayerControls().Without(PlayerControl.LocalPlayer).RandomElement();
+        else
+            player = Main.EnumerateAlivePlayerControls().MinBy(x => x.PlayerId) ?? Main.EnumeratePlayerControls().MinBy(x => x.PlayerId) ?? PlayerControl.LocalPlayer;
+
         if (player == null) return false;
 
         bool wasCleared = false;
@@ -2695,7 +2696,7 @@ class ChatUpdatePatch
 }
 
 [HarmonyPatch(typeof(FreeChatInputField), nameof(FreeChatInputField.UpdateCharCount))]
-internal class UpdateCharCountPatch
+internal static class UpdateCharCountPatch
 {
     public static void Postfix(FreeChatInputField __instance)
     {
@@ -2711,7 +2712,7 @@ internal class UpdateCharCountPatch
     }
 }
 [HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.RpcSendChat))]
-class RpcSendChatPatch
+static class RpcSendChatPatch
 {
     public static bool Prefix(PlayerControl __instance, string chatText, ref bool __result)
     {
