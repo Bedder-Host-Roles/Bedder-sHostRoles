@@ -19,7 +19,7 @@ internal class Dictator : RoleBase
     public override CustomRoles ThisRoleBase => CustomRoles.Crewmate;
     public override Custom_RoleType ThisRoleType => Custom_RoleType.CrewmatePower;
     //==================================================================\\
-    public static OptionItem ChangeCommandToExpel;
+    public static OptionItem ChangeCommandToExpel { get; set; }
     public override void SetupCustomOption()
     {
         SetupRoleOptions(Id, TabGroup.CrewmateRoles, CustomRoles.Dictator);
@@ -60,11 +60,11 @@ internal class Dictator : RoleBase
         return OnJudge(voter, target);
     }
 
-    public override bool OnJudge(PlayerControl pc, PlayerControl target)
+    public override bool OnJudge(PlayerControl voter, PlayerControl target)
     {
-        if (target == pc)
+        if (target == voter)
         {
-            pc.ShowInfoMessage(pc.IsModded(), GetString("DictatorExpelSelf"));
+            voter.ShowInfoMessage(voter.IsModded(), GetString("DictatorExpelSelf"));
             return false;
         }
         if (!target.IsAlive())
@@ -74,8 +74,8 @@ internal class Dictator : RoleBase
 
         if (target.Is(CustomRoles.Solsticer))
         {
-            pc.ShowInfoMessage(pc.IsModded(), GetString("ExpelSolsticer"));
-            MeetingHud.Instance.RpcClearVoteDelay(pc.PlayerId);
+            voter.ShowInfoMessage(voter.IsModded(), GetString("ExpelSolsticer"));
+            MeetingHud.Instance.RpcClearVoteDelay(voter.PlayerId);
             return false;
         }
 
@@ -84,13 +84,13 @@ internal class Dictator : RoleBase
 
         statesList.Add(new()
         {
-            VoterId = pc.PlayerId,
+            VoterId = voter.PlayerId,
             VotedForId = target.PlayerId
         });
         states = [.. statesList];
         var exiled = target.Data;
         var isBlackOut = AntiBlackout.BlackOutIsActive;
-        CheckForEndVotingPatch.TryAddAfterMeetingDeathPlayers(PlayerState.DeathReason.Suicide, pc.PlayerId);
+        CheckForEndVotingPatch.TryAddAfterMeetingDeathPlayers(PlayerState.DeathReason.Suicide, voter.PlayerId);
         ExileControllerWrapUpPatch.AntiBlackout_LastExiled = exiled;
         Main.LastVotedPlayerInfo = exiled;
         AntiBlackout.ExilePlayerId = exiled.PlayerId;
@@ -124,7 +124,7 @@ internal class Dictator : RoleBase
 
         Logger.Info("Dictatorial vote, forced closure of the meeting", "Special Phase");
 
-        target.SetRealKiller(pc);
+        target.SetRealKiller(voter);
 
         return true;
     }
@@ -159,11 +159,11 @@ internal class Dictator : RoleBase
     }
 
     [HarmonyPatch(typeof(MeetingHud), nameof(MeetingHud.Start))]
-    class StartMeetingPatch
+    public static class StartMeetingPatch
     {
         public static void Postfix(MeetingHud __instance)
         {
-            if (!Options.UseJudgeAbilityAsTrigger.GetBool()
+            if (!UseJudgeAbilityAsTrigger.GetBool()
                 && PlayerControl.LocalPlayer.GetRoleClass() is Dictator dictator
                 && ChangeCommandToExpel.GetBool())
                 dictator.CreateDictatorButton(__instance);
@@ -171,7 +171,7 @@ internal class Dictator : RoleBase
     }
 
     [HarmonyPatch(typeof(MeetingHud), nameof(MeetingHud.OnDestroy))]
-    class OnDestroyPatch
+    public static class OnDestroyPatch
     {
         public static void Postfix(MeetingHud __instance)
         {
@@ -190,7 +190,6 @@ internal class Dictator : RoleBase
             if (pva.transform.Find("DictatorButton") != null) UnityEngine.Object.Destroy(pva.transform.Find("DictatorButton").gameObject);
 
             var pc = ((byte)pva.PlayerId).GetPlayer();
-            var local = PlayerControl.LocalPlayer;
             if (pc == null || !pc.IsAlive()) continue;
 
             GameObject template = pva.Buttons.transform.Find("CancelButton").gameObject;

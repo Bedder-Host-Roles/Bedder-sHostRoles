@@ -16,9 +16,9 @@ internal class Deceiver : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.CrewmateKilling;
     //==================================================================\\
 
-    private static OptionItem DeceiverSkillCooldown;
-    private static OptionItem DeceiverSkillLimitTimes;
-    private static OptionItem DeceiverAbilityLost;
+    private static OptionItem DeceiverSkillCooldown { get; set; }
+    private static OptionItem DeceiverSkillLimitTimes { get; set; }
+    private static OptionItem DeceiverAbilityLost { get; set; }
 
     private readonly HashSet<byte> notActiveList = [];
     private readonly HashSet<byte> clientList = [];
@@ -77,22 +77,22 @@ internal class Deceiver : RoleBase
         Logger.Info($"Counterfeiters {killer.GetRealName()} sell counterfeits to {target.GetRealName()}", "Deceiver");
         return false;
     }
-    public override bool CheckMurderOnOthersTarget(PlayerControl pc, PlayerControl _)
+    public override bool CheckMurderOnOthersTarget(PlayerControl killer, PlayerControl target)
     {
-        if (!IsClient(pc.PlayerId) || notActiveList.Contains(pc.PlayerId)) return false;
+        if (!IsClient(killer.PlayerId) || notActiveList.Contains(killer.PlayerId)) return false;
 
-        var killer = _Player;
-        var target = pc;
-        if (killer == null) return false;
+        var klr = _Player;
+        var tar = killer;
+        if (klr == null) return false;
 
-        if (target.GetCustomRole() is not CustomRoles.SerialKiller or CustomRoles.Pursuer or CustomRoles.Deputy or CustomRoles.Deceiver or CustomRoles.Poisoner)
+        if (tar.GetCustomRole() is not CustomRoles.SerialKiller or CustomRoles.Pursuer or CustomRoles.Deputy or CustomRoles.Deceiver or CustomRoles.Poisoner)
         {
-            target.SetDeathReason(PlayerState.DeathReason.Misfire);
-            target.RpcMurderPlayer(target);
-            target.SetRealKiller(killer);
+            tar.SetDeathReason(PlayerState.DeathReason.Misfire);
+            tar.RpcMurderPlayer(tar);
+            tar.SetRealKiller(klr);
         }
 
-        Logger.Info($"The customer {target.GetRealName()} of {pc.GetRealName()}, a counterfeiter, commits suicide by using counterfeits", "Deceiver");
+        Logger.Info($"The customer {tar.GetRealName()} of {killer.GetRealName()}, a counterfeiter, commits suicide by using counterfeits", "Deceiver");
         return true;
     }
     private void CheckDeadBody(PlayerControl killer, PlayerControl target, bool inMeeting)
@@ -101,14 +101,14 @@ internal class Deceiver : RoleBase
 
         clientList.Remove(target.PlayerId);
     }
-    public override void OnReportDeadBody(PlayerControl rafaeu, NetworkedPlayerInfo dinosaurs)
+    public override void OnReportDeadBody(PlayerControl reporter, NetworkedPlayerInfo target)
     {
         notActiveList.Clear();
         foreach (var pc in clientList)
         {
-            var target = Utils.GetPlayerById(pc);
-            if (target == null || !target.IsAlive()) continue;
-            var role = target.GetCustomRole();
+            var tar = Utils.GetPlayerById(pc);
+            if (tar == null || !tar.IsAlive()) continue;
+            var role = tar.GetCustomRole();
             if (
                 (role.IsCrewmate() && !role.IsCrewKiller()) ||
                 (role.IsNeutral() && !role.IsNK())
@@ -116,18 +116,18 @@ internal class Deceiver : RoleBase
             {
                 var killer = _Player;
                 if (killer == null) continue;
-                CheckForEndVotingPatch.TryAddAfterMeetingDeathPlayers(PlayerState.DeathReason.Misfire, target.PlayerId);
-                target.SetRealKiller(Utils.GetPlayerById(pc));
-                target.SetRealKiller(killer);
+                CheckForEndVotingPatch.TryAddAfterMeetingDeathPlayers(PlayerState.DeathReason.Misfire, tar.PlayerId);
+                tar.SetRealKiller(Utils.GetPlayerById(pc));
+                tar.SetRealKiller(killer);
                 if (DeceiverAbilityLost.GetBool())
                 {
                     killer.SetAbilityUseLimit(0);
                 }
-                Logger.Info($"Deceiver: {killer.GetRealName()} deceived {target.GetRealName()} player without kill button", "Deceiver");
+                Logger.Info($"Deceiver: {killer.GetRealName()} deceived {tar.GetRealName()} player without kill button", "Deceiver");
             }
         }
     }
-    public override void SetAbilityButtonText(HudManager hud, byte id)
+    public override void SetAbilityButtonText(HudManager hud, byte playerId)
     {
         hud.ReportButton.OverrideText(GetString("ReportButtonText"));
         hud.KillButton.OverrideText(GetString("DeceiverButtonText"));

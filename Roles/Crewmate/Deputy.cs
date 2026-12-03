@@ -16,10 +16,10 @@ internal class Deputy : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.CrewmateSupport;
     //==================================================================\\
 
-    private static OptionItem HandcuffCooldown;
-    private static OptionItem HandcuffMax;
-    private static OptionItem DeputyHandcuffCDForTarget;
-    private static OptionItem HandcuffBrokenAfterMeeting;
+    private static OptionItem HandcuffCooldown {get; set;}
+    private static OptionItem HandcuffMax {get; set;}
+    private static OptionItem DeputyHandcuffCDForTarget {get; set;}
+    private static OptionItem HandcuffBrokenAfterMeeting {get; set;}
 
     private static readonly Dictionary<byte, List<byte>> RoleblockedPlayers = [];
 
@@ -44,7 +44,7 @@ internal class Deputy : RoleBase
         RoleblockedPlayers[playerId] = [];
     }
     public override void SetKillCooldown(byte id) => Main.AllPlayerKillCooldown[id] = HandcuffCooldown.GetFloat();
-    public override bool CanUseKillButton(PlayerControl player) => player.GetAbilityUseLimit() >= 1;
+    public override bool CanUseKillButton(PlayerControl pc) => pc.GetAbilityUseLimit() >= 1;
     public override void ApplyGameOptions(IGameOptions opt, byte playerId) => opt.SetVision(false);
     public override bool OnCheckMurderAsKiller(PlayerControl killer, PlayerControl target)
     {
@@ -106,23 +106,19 @@ internal class Deputy : RoleBase
     private static bool IsRoleblocked(byte target)
     {
         if (RoleblockedPlayers.Count < 1) return false;
-        foreach (var player in RoleblockedPlayers.Keys)
-        {
-            if (RoleblockedPlayers[player].Contains(target)) return true;
-        }
-        return false;
+
+        return RoleblockedPlayers.Values.Any(list => list.Contains(target));
     }
 
     private static void RemoveRoleblock(byte target)
     {
         if (RoleblockedPlayers.Count < 1) return;
-        foreach (var player in RoleblockedPlayers.Keys)
+        foreach (var player in RoleblockedPlayers.Keys.Where(player => RoleblockedPlayers[player].Contains(target)))
         {
-            if (RoleblockedPlayers[player].Contains(target))
-                RoleblockedPlayers[player].Remove(target);
+            RoleblockedPlayers[player].Remove(target);
         }
     }
-    public override void SetAbilityButtonText(HudManager hud, byte id)
+    public override void SetAbilityButtonText(HudManager hud, byte playerId)
     {
         hud.KillButton.OverrideText(GetString("DeputyHandcuffText"));
     }

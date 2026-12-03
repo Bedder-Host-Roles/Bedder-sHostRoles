@@ -21,10 +21,10 @@ internal class Coroner : RoleBase
 
     private static readonly Dictionary<byte, HashSet<byte>> CoronerTargets = [];
 
-    private static OptionItem ArrowsPointingToDeadBody;
-    private static OptionItem UseLimitOpt;
-    private static OptionItem LeaveDeadBodyUnreportable;
-    private static OptionItem InformKillerBeingTracked;
+    private static OptionItem ArrowsPointingToDeadBody {get; set;}
+    private static OptionItem UseLimitOpt {get; set;}
+    private static OptionItem LeaveDeadBodyUnreportable {get; set;}
+    private static OptionItem InformKillerBeingTracked {get; set;}
 
     public override void SetupCustomOption()
     {
@@ -65,7 +65,7 @@ internal class Coroner : RoleBase
         writer.Write(targetId);
         LegacyRpcSenders.SendSyncRoleSkill(PlayerControl.LocalPlayer.NetId, _Player.NetId, writer);
     }
-    public override void ReceiveRPC(MessageReader reader, PlayerControl NaN)
+    public override void ReceiveRPC(MessageReader reader, PlayerControl pc)
     {
         byte pid = reader.ReadByte();
         int opt = reader.ReadInt32();
@@ -95,11 +95,11 @@ internal class Coroner : RoleBase
         return true;
     }
 
-    private bool FindKiller(PlayerControl pc, NetworkedPlayerInfo deadBody, PlayerControl killer)
+    private void FindKiller(PlayerControl pc, NetworkedPlayerInfo deadBody, PlayerControl killer)
     {
         if (CoronerTargets.TryGetValue(pc.PlayerId, out var target) && target.Contains(killer.PlayerId))
         {
-            return true;
+            return;
         }
 
         LocateArrow.Remove(pc.PlayerId, deadBody.Object.transform.position);
@@ -129,7 +129,6 @@ internal class Coroner : RoleBase
         {
             pc.Notify(GetString("OutOfAbilityUsesDoMoreTasks"));
         }
-        return true;
     }
 
     public override void OnReportDeadBody(PlayerControl reporter, NetworkedPlayerInfo target)
@@ -162,9 +161,9 @@ internal class Coroner : RoleBase
         }
     }
 
-    public override string GetSuffix(PlayerControl seer, PlayerControl target = null, bool isForMeeting = false)
+    public override string GetSuffix(PlayerControl seer, PlayerControl seen, bool isForMeeting = false)
     {
-        if (seer.PlayerId != target.PlayerId || isForMeeting) return string.Empty;
+        if (seer.PlayerId != seen.PlayerId || isForMeeting) return string.Empty;
 
         if (CoronerTargets.TryGetValue(seer.PlayerId, out var Targets) && Targets.Any())
         {

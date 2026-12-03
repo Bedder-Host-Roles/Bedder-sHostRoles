@@ -13,8 +13,8 @@ internal class Doctor : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.CrewmateBasic;
     //==================================================================\\
 
-    private static OptionItem TaskCompletedBatteryChargeOpt;
-    public static OptionItem VisibleToEveryoneOpt;
+    private static OptionItem TaskCompletedBatteryChargeOpt { get; set; }
+    public static OptionItem VisibleToEveryoneOpt { get; set; }
 
     public override void SetupCustomOption()
     {
@@ -36,12 +36,12 @@ internal class Doctor : RoleBase
         return true;
     }
 
-    public override bool OnRoleGuess(bool isUI, PlayerControl target, PlayerControl pc, CustomRoles role, ref bool guesserSuicide)
+    public override bool OnRoleGuess(bool isUI, PlayerControl target, PlayerControl guesser, CustomRoles role, ref bool guesserSuicide)
     {
         if (role != CustomRoles.Doctor) return false;
         if (VisibleToEveryoneOpt.GetBool() && !target.GetCustomSubRoles().Any(sub => sub.IsBetrayalAddon()))
         {
-            pc.ShowInfoMessage(isUI, GetString("GuessDoctor"));
+            guesser.ShowInfoMessage(isUI, GetString("GuessDoctor"));
             return true;
         }
         return false;

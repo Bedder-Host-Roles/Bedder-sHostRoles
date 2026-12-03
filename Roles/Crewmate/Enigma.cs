@@ -14,12 +14,12 @@ internal class Enigma : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.CrewmateInvestigative;
     //==================================================================\\
 
-    private static OptionItem EnigmaClueStage1Tasks;
-    private static OptionItem EnigmaClueStage2Tasks;
-    private static OptionItem EnigmaClueStage3Tasks;
-    private static OptionItem EnigmaClueStage2Probability;
-    private static OptionItem EnigmaClueStage3Probability;
-    private static OptionItem EnigmaGetCluesWithoutReporting;
+    private static OptionItem EnigmaClueStage1Tasks { get; set; }
+    private static OptionItem EnigmaClueStage2Tasks { get; set; }
+    private static OptionItem EnigmaClueStage3Tasks { get; set; }
+    private static OptionItem EnigmaClueStage2Probability { get; set; }
+    private static OptionItem EnigmaClueStage3Probability { get; set; }
+    private static OptionItem EnigmaGetCluesWithoutReporting { get; set; }
 
     private static readonly Dictionary<byte, string> MsgToSend = [];
     private static readonly Dictionary<byte, string> MsgToSendTitle = [];
@@ -85,7 +85,7 @@ internal class Enigma : RoleBase
         ShownClues.Remove(playerId);
     }
 
-    public override void OnReportDeadBody(PlayerControl player, NetworkedPlayerInfo target)
+    public override void OnReportDeadBody(PlayerControl reporter, NetworkedPlayerInfo target)
     {
         if (target == null) return;
 
@@ -99,7 +99,7 @@ internal class Enigma : RoleBase
         if (_Player)
         {
             var playerId = _Player.PlayerId;
-            if (!EnigmaGetCluesWithoutReporting.GetBool() && playerId != player.PlayerId) return;
+            if (!EnigmaGetCluesWithoutReporting.GetBool() && playerId != reporter.PlayerId) return;
 
             var enigmaPlayer = Utils.GetPlayerById(playerId);
             if (enigmaPlayer == null) return;
@@ -166,7 +166,7 @@ internal class Enigma : RoleBase
         public abstract string Title { get; }
         public abstract string GetMessage(PlayerControl killer, bool showStageClue);
     }
-    private class EnigmaHatClue : EnigmaClue
+    private sealed class EnigmaHatClue : EnigmaClue
     {
         public override string Title { get { return GetString("EnigmaClueHatTitle"); } }
 
@@ -190,7 +190,7 @@ internal class Enigma : RoleBase
             return null;
         }
     }
-    private class EnigmaVisorClue : EnigmaClue
+    private sealed class EnigmaVisorClue : EnigmaClue
     {
         public override string Title { get { return GetString("EnigmaClueVisorTitle"); } }
 
@@ -214,7 +214,7 @@ internal class Enigma : RoleBase
             return null;
         }
     }
-    private class EnigmaSkinClue : EnigmaClue
+    private sealed class EnigmaSkinClue : EnigmaClue
     {
         public override string Title { get { return GetString("EnigmaClueSkinTitle"); } }
 
@@ -238,7 +238,7 @@ internal class Enigma : RoleBase
             return null;
         }
     }
-    private class EnigmaPetClue : EnigmaClue
+    private sealed class EnigmaPetClue : EnigmaClue
     {
         public override string Title { get { return GetString("EnigmaCluePetTitle"); } }
 
@@ -262,7 +262,7 @@ internal class Enigma : RoleBase
             return null;
         }
     }
-    private class EnigmaNameClue : EnigmaClue
+    private sealed class EnigmaNameClue : EnigmaClue
     {
         private readonly IRandom rd = IRandom.Instance;
 
@@ -273,16 +273,16 @@ internal class Enigma : RoleBase
             string killerName = Main.PlayerStates[killer.Data.PlayerId].NormalOutfit.PlayerName;
             string letter = killerName[rd.Next(0, killerName.Length)].ToString().ToLower();
 
-            switch (this.ClueStage)
+            switch (ClueStage)
             {
                 case 1:
                     return GetStage1Clue(killer, letter);
                 case 2:
-                    if (showStageClue) GetStage2Clue(letter);
+                    if (showStageClue) return GetStage2Clue(letter);
                     return GetStage1Clue(killer, letter);
                 case 3:
-                    if (showStageClue) GetStage3Clue(killerName, letter);
-                    if (rd.Next(0, 100) < EnigmaClueStage2Probability.GetInt()) GetStage2Clue(letter);
+                    if (showStageClue) return GetStage3Clue(killerName, letter);
+                    if (rd.Next(0, 100) < EnigmaClueStage2Probability.GetInt()) return GetStage2Clue(letter);
                     return GetStage1Clue(killer, letter);
             }
 
@@ -325,7 +325,7 @@ internal class Enigma : RoleBase
             return letter2;
         }
     }
-    private class EnigmaNameLengthClue : EnigmaClue
+    private sealed class EnigmaNameLengthClue : EnigmaClue
     {
         private readonly IRandom rd = IRandom.Instance;
 
@@ -380,7 +380,7 @@ internal class Enigma : RoleBase
             return string.Format(GetString("EnigmaClueNameLength2"), length);
         }
     }
-    private class EnigmaColorClue : EnigmaClue
+    private sealed class EnigmaColorClue : EnigmaClue
     {
         public override string Title { get { return GetString("EnigmaClueColorTitle"); } }
 
@@ -411,7 +411,7 @@ internal class Enigma : RoleBase
             };
         }
     }
-    private class EnigmaLocationClue : EnigmaClue
+    private sealed class EnigmaLocationClue : EnigmaClue
     {
         public override string Title { get { return GetString("EnigmaClueLocationTitle"); } }
 
@@ -424,7 +424,7 @@ internal class Enigma : RoleBase
             return string.Format(GetString("EnigmaClueLocation"), room);
         }
     }
-    private class EnigmaKillerStatusClue : EnigmaClue
+    private sealed class EnigmaKillerStatusClue : EnigmaClue
     {
         public override string Title { get { return GetString("EnigmaClueStatusTitle"); } }
 
@@ -439,13 +439,13 @@ internal class Enigma : RoleBase
             return GetString("EnigmaClueStatus4");
         }
     }
-    private class EnigmaKillerRoleClue : EnigmaClue
+    private sealed class EnigmaKillerRoleClue : EnigmaClue
     {
         public override string Title { get { return GetString("EnigmaClueRoleTitle"); } }
 
         public override string GetMessage(PlayerControl killer, bool showStageClue)
         {
-            switch (this.ClueStage)
+            switch (ClueStage)
             {
                 case 1:
                     if (Lich.IsCursed(killer)) return GetString("EnigmaClueRole2");
@@ -466,7 +466,7 @@ internal class Enigma : RoleBase
             return null;
         }
     }
-    private class EnigmaKillerLevelClue : EnigmaClue
+    private sealed class EnigmaKillerLevelClue : EnigmaClue
     {
         private readonly IRandom rd = IRandom.Instance;
 
@@ -510,7 +510,7 @@ internal class Enigma : RoleBase
             return string.Format(GetString("EnigmaClueLevel4"), level);
         }
     }
-    private class EnigmaFriendCodeClue : EnigmaClue
+    private sealed class EnigmaFriendCodeClue : EnigmaClue
     {
         public override string Title { get { return GetString("EnigmaClueFriendCodeTitle"); } }
 
@@ -536,8 +536,5 @@ internal class Enigma : RoleBase
         KillerRoleClue,
         KillerLevelClue,
         FriendCodeClue
-        //SecurityClue,
-        //SabotageClue,
-        //RandomClue
     }
 }

@@ -16,8 +16,8 @@ internal class Crusader : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.CrewmateKilling;
     //==================================================================\\
 
-    private static OptionItem SkillLimitOpt;
-    private static OptionItem SkillCooldown;
+    private static OptionItem SkillLimitOpt { get; set; }
+    private static OptionItem SkillCooldown { get; set; }
 
     public readonly HashSet<byte> ForCrusade = [];
     private float CurrentKillCooldown;
@@ -95,7 +95,7 @@ internal class Crusader : RoleBase
 
         return false;
     }
-    public override void SetAbilityButtonText(HudManager hud, byte id)
+    public override void SetAbilityButtonText(HudManager hud, byte playerId)
     {
         hud.ReportButton.OverrideText(GetString("ReportButtonText"));
         hud.KillButton.OverrideText(GetString("CrusaderKillButtonText"));
