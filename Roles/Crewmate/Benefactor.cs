@@ -18,9 +18,9 @@ internal class Benefactor : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.CrewmateSupport;
     //==================================================================\\
 
-    private static OptionItem TaskMarkPerRoundOpt;
-    private static OptionItem ShieldDuration;
-    private static OptionItem ShieldIsOneTimeUse;
+    private static OptionItem TaskMarkPerRoundOpt {get; set;}
+    private static OptionItem ShieldDuration {get; set;}
+    private static OptionItem ShieldIsOneTimeUse {get; set;}
 
     private static readonly Dictionary<byte, HashSet<int>> taskIndex = [];
     private static readonly Dictionary<byte, long> shieldedPlayers = [];
@@ -115,47 +115,44 @@ internal class Benefactor : RoleBase
         }
     }
 
-    public override void OnOthersTaskComplete(PlayerControl player, PlayerTask task, bool playerIsOverridden, PlayerControl realPlayer) // runs for every player which compeletes a task
+    public override void OnOthersTaskComplete(PlayerControl pc, PlayerTask task, bool playerIsOverridden, PlayerControl realPlayer) // runs for every player which compeletes a task
     {
         if (!AmongUsClient.Instance.AmHost) return;
 
-        if (player == null || _Player == null) return;
-        if (!player.IsAlive()) return;
+        if (pc == null || _Player == null) return;
+        if (!pc.IsAlive()) return;
 
-        byte playerId = player.PlayerId;
+        byte playerId = pc.PlayerId;
 
-        if (player.Is(CustomRoles.Benefactor))
+        if (pc.Is(CustomRoles.Benefactor))
         {
             var taskMarkPerRound = TaskMarkPerRoundOpt.GetInt();
             if (playerId.GetAbilityUseLimit() >= taskMarkPerRound)
             {
                 playerId.SetAbilityUseLimit(taskMarkPerRound);
-                Logger.Info($"Max task per round ({taskMarkPerRound}) reached for {player.GetNameWithRole()}", "Benefactor");
+                Logger.Info($"Max task per round ({taskMarkPerRound}) reached for {pc.GetNameWithRole()}", "Benefactor");
                 return;
             }
 
-            player.RpcIncreaseAbilityUseLimitBy(1);
+            pc.RpcIncreaseAbilityUseLimitBy(1);
             taskIndex[playerId].Add(task.Index);
 
             SendRPC(type: 2, benefactorId: playerId, taskIndex: task.Index); //add in task mark per round and taskindex
-            player.Notify(GetString("BenefactorTaskMarked"));
+            pc.Notify(GetString("BenefactorTaskMarked"));
         }
         else
         {
-            foreach (var benefactorId in taskIndex.Keys.ToArray())
+            foreach (var benefactorId in taskIndex.Keys.Where(id => taskIndex[id].Contains(task.Index)))
             {
-                if (taskIndex[benefactorId].Contains(task.Index))
-                {
-                    var benefactorPC = Utils.GetPlayerById(benefactorId);
-                    if (benefactorPC == null) continue;
-                    player.Notify(Utils.ColorString(Utils.GetRoleColor(CustomRoles.Benefactor), GetString("BenefactorTargetGotShield")));
-                    player.RpcGuardAndKill();
-                    long now = Utils.GetTimeStamp();
-                    shieldedPlayers[playerId] = now;
-                    taskIndex[benefactorId].Remove(task.Index);
-                    SendRPC(type: 3, benefactorId: benefactorId, targetId: playerId, taskIndex: task.Index); // remove taskindex and add shieldedPlayer time
-                    Logger.Info($"{player.GetAllRoleName()} got a shield from {benefactorPC.GetNameWithRole()}", "Benefactor");
-                }
+                var benefactorPC = Utils.GetPlayerById(benefactorId);
+                if (benefactorPC == null) continue;
+                pc.Notify(Utils.ColorString(Utils.GetRoleColor(CustomRoles.Benefactor), GetString("BenefactorTargetGotShield")));
+                pc.RpcGuardAndKill();
+                long now = Utils.GetTimeStamp();
+                shieldedPlayers[playerId] = now;
+                taskIndex[benefactorId].Remove(task.Index);
+                SendRPC(type: 3, benefactorId: benefactorId, targetId: playerId, taskIndex: task.Index); // remove taskindex and add shieldedPlayer time
+                Logger.Info($"{pc.GetAllRoleName()} got a shield from {benefactorPC.GetNameWithRole()}", "Benefactor");
             }
         }
     }
@@ -178,9 +175,8 @@ internal class Benefactor : RoleBase
     public override void OnFixedUpdate(PlayerControl player, bool lowLoad, long nowTime, int timerLowLoad)
     {
         if (lowLoad) return;
-        foreach (var shieldedData in shieldedPlayers.Where(x => x.Value + ShieldDuration.GetInt() < nowTime))
+        foreach (var targetId in shieldedPlayers.Where(x => x.Value + ShieldDuration.GetInt() < nowTime).Select(x => x.Key))
         {
-            var targetId = shieldedData.Key;
             var target = targetId.GetPlayer();
 
             shieldedPlayers.Remove(targetId);

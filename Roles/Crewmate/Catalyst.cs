@@ -17,9 +17,9 @@ internal class Catalyst : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.CrewmateSupport;
     //==================================================================\\
 
-    private static OptionItem CatalyzeCooldown;
-    private static OptionItem CatalyzeMax;
-    private static OptionItem CatalyzeCDReduction;
+    private static OptionItem CatalyzeCooldown { get; set; }
+    private static OptionItem CatalyzeMax { get; set; }
+    private static OptionItem CatalyzeCDReduction { get; set; }
 
     public override void SetupCustomOption()
     {
@@ -31,15 +31,12 @@ internal class Catalyst : RoleBase
         CatalyzeMax = IntegerOptionItem.Create(Id + 12, "CatalyzeMax", new(1, 30, 1), 3, TabGroup.CrewmateRoles, false).SetParent(CustomRoleSpawnChances[CustomRoles.Catalyst])
             .SetValueFormat(OptionFormat.Times);
     }
-    public override void Init()
-    {
-    }
     public override void Add(byte playerId)
     {
         playerId.SetAbilityUseLimit(CatalyzeMax.GetInt());
     }
     public override void SetKillCooldown(byte id) => Main.AllPlayerKillCooldown[id] = CatalyzeCooldown.GetFloat();
-    public override bool CanUseKillButton(PlayerControl player) => player.GetAbilityUseLimit() >= 1;
+    public override bool CanUseKillButton(PlayerControl pc) => pc.GetAbilityUseLimit() >= 1;
     public override void ApplyGameOptions(IGameOptions opt, byte playerId) => opt.SetVision(false);
     public override bool OnCheckMurderAsKiller(PlayerControl killer, PlayerControl target)
     {
@@ -72,9 +69,8 @@ internal class Catalyst : RoleBase
         return false;
     }
 
-    public override void SetAbilityButtonText(HudManager hud, byte id)
+    public override void SetAbilityButtonText(HudManager hud, byte playerId)
     {
         hud.KillButton.OverrideText(GetString("CatalystCatalyzeText"));
     }
-    // public override Sprite GetKillButtonSprite(PlayerControl player, bool shapeshifting) => CustomButton.Get("Catalyze");
 }

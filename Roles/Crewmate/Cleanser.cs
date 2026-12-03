@@ -16,8 +16,8 @@ internal class Cleanser : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.CrewmateBasic;
     //==================================================================\\
 
-    private static OptionItem CleanserUsesOpt;
-    private static OptionItem CleansedCanGetAddon;
+    private static OptionItem CleanserUsesOpt { get; set; }
+    private static OptionItem CleansedCanGetAddon { get; set; }
 
     private readonly HashSet<byte> CleansedPlayers = [];
     private readonly Dictionary<byte, byte> CleanserTarget = [];
@@ -68,11 +68,11 @@ internal class Cleanser : RoleBase
         if (target.Is(CustomRoles.VoodooMaster) && VoodooMaster.Dolls[target.PlayerId].Count > 0)
         {
             target = Utils.GetPlayerById(VoodooMaster.Dolls[target.PlayerId].Where(x => Utils.GetPlayerById(x).IsAlive()).ToList().RandomElement());
-            Utils.SendMessage(string.Format(GetString("VoodooMasterTargetInMeeting"), target.GetRealName()), Utils.GetPlayerListByRole(CustomRoles.VoodooMaster).First().PlayerId);
+            Utils.SendMessage(string.Format(GetString("VoodooMasterTargetInMeeting"), target.GetRealName()), Utils.GetPlayerListByRole(CustomRoles.VoodooMaster)[0].PlayerId);
             targetIsVM = true;
         }
         var targetName = target.GetRealName();
-        if (targetIsVM) targetName = Utils.GetPlayerListByRole(CustomRoles.VoodooMaster).First().GetRealName();
+        if (targetIsVM) targetName = Utils.GetPlayerListByRole(CustomRoles.VoodooMaster)[0].GetRealName();
 
         voter.RpcRemoveAbilityUse();
 
@@ -84,7 +84,7 @@ internal class Cleanser : RoleBase
 
         return false;
     }
-    public override void OnReportDeadBody(PlayerControl baba, NetworkedPlayerInfo lilelam)
+    public override void OnReportDeadBody(PlayerControl reporter, NetworkedPlayerInfo target)
     {
         DidVote = false;
         foreach (var pid in CleanserTarget.Keys)

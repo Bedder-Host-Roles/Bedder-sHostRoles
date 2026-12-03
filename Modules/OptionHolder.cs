@@ -160,21 +160,21 @@ public static class Options
         ShortAddOnNamesMode_OnlyInGame
     }
 
-    public static OptionItem BastionAbilityUseGainWithEachTaskCompleted;
-    public static OptionItem ChameleonAbilityUseGainWithEachTaskCompleted;
-    public static OptionItem CoronerAbilityUseGainWithEachTaskCompleted;
-    public static OptionItem FortuneTellerAbilityUseGainWithEachTaskCompleted;
-    public static OptionItem GrenadierAbilityUseGainWithEachTaskCompleted;
-    public static OptionItem InspectorAbilityUseGainWithEachTaskCompleted;
-    public static OptionItem LighterAbilityUseGainWithEachTaskCompleted;
-    public static OptionItem MechanicAbilityUseGainWithEachTaskCompleted;
-    public static OptionItem MediumAbilityUseGainWithEachTaskCompleted;
-    public static OptionItem OracleAbilityUseGainWithEachTaskCompleted;
-    public static OptionItem PacifistAbilityUseGainWithEachTaskCompleted;
-    public static OptionItem SpyAbilityUseGainWithEachTaskCompleted;
-    public static OptionItem VentguardAbilityUseGainWithEachTaskCompleted;
-    public static OptionItem VeteranAbilityUseGainWithEachTaskCompleted;
-    public static OptionItem TimeMasterAbilityUseGainWithEachTaskCompleted;
+    public static OptionItem BastionAbilityUseGainWithEachTaskCompleted {get; set;}
+    public static OptionItem ChameleonAbilityUseGainWithEachTaskCompleted {get; set;}
+    public static OptionItem CoronerAbilityUseGainWithEachTaskCompleted {get; set;}
+    public static OptionItem FortuneTellerAbilityUseGainWithEachTaskCompleted {get; set;}
+    public static OptionItem GrenadierAbilityUseGainWithEachTaskCompleted {get; set;}
+    public static OptionItem InspectorAbilityUseGainWithEachTaskCompleted {get; set;}
+    public static OptionItem LighterAbilityUseGainWithEachTaskCompleted {get; set;}
+    public static OptionItem MechanicAbilityUseGainWithEachTaskCompleted {get; set;}
+    public static OptionItem MediumAbilityUseGainWithEachTaskCompleted {get; set;}
+    public static OptionItem OracleAbilityUseGainWithEachTaskCompleted {get; set;}
+    public static OptionItem PacifistAbilityUseGainWithEachTaskCompleted {get; set;}
+    public static OptionItem SpyAbilityUseGainWithEachTaskCompleted {get; set;}
+    public static OptionItem VentguardAbilityUseGainWithEachTaskCompleted {get; set;}
+    public static OptionItem VeteranAbilityUseGainWithEachTaskCompleted {get; set;}
+    public static OptionItem TimeMasterAbilityUseGainWithEachTaskCompleted {get; set;}
 
     //public static OptionItem EnableGM;
     public static float DefaultKillCooldown = Main.NormalOptions?.KillCooldown ?? 20;

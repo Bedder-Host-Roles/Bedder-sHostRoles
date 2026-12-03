@@ -18,13 +18,20 @@ internal class CopyCat : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.CrewmatePower;
     //==================================================================\\
 
-    private static OptionItem KillCooldown;
-    private static OptionItem CopyCrewVar;
-    private static OptionItem CopyTeamChangingAddon;
-    private static OptionItem CopyOnlyEnabledRoles;
+    private static OptionItem KillCooldown {get; set;}
+    private static OptionItem CopyCrewVar {get; set;}
+    private static OptionItem CopyTeamChangingAddon {get; set;}
+    private static OptionItem CopyOnlyEnabledRoles {get; set;}
 
-    private static float CurrentKillCooldown = new();
+    private static float CurrentKillCooldown {get; set;} = new();
     public static readonly Dictionary<byte, List<CustomRoles>> OldAddons = [];
+
+    public static readonly Dictionary<CustomRoles, List<CustomRoles>> BackwardsRoleMap = new()
+    {
+        {CustomRoles.Grenadier, [CustomRoles.Stealth, CustomRoles.Medusa]},
+        {CustomRoles.TimeManager, [CustomRoles.TimeThief]},
+
+    };
 
     public override void SetupCustomOption()
     {
@@ -78,17 +85,14 @@ internal class CopyCat : RoleBase
             ////////////           /*remove the settings for current role*/             /////////////////////
 
             var pcRole = pc.GetCustomRole();
-            if (pcRole is not CustomRoles.Sidekick and not CustomRoles.Jackal and not CustomRoles.Refugee && !(!pc.IsAlive() && pcRole is CustomRoles.Retributionist))
+            if (pcRole is not CustomRoles.Sidekick and not CustomRoles.Jackal and not CustomRoles.Refugee && !(!pc.IsAlive() && pcRole is CustomRoles.Retributionist) && pcRole != CustomRoles.CopyCat)
             {
-                if (pcRole != CustomRoles.CopyCat)
+                pc.GetRoleClass()?.OnRemove(pc.PlayerId);
+                pc.RpcChangeRoleBasis(CustomRoles.CopyCat);
+                pc.RpcSetCustomRole(CustomRoles.CopyCat, false, false);
+                foreach (var addon in OldAddons[pc.PlayerId])
                 {
-                    pc.GetRoleClass()?.OnRemove(pc.PlayerId);
-                    pc.RpcChangeRoleBasis(CustomRoles.CopyCat);
-                    pc.RpcSetCustomRole(CustomRoles.CopyCat, false, false);
-                    foreach (var addon in OldAddons[pc.PlayerId])
-                    {
-                        pc.RpcSetCustomRole(addon, false, false);
-                    }
+                    pc.RpcSetCustomRole(addon, false, false);
                 }
             }
             pc.ResetKillCooldown();
@@ -106,6 +110,14 @@ internal class CopyCat : RoleBase
             CustomRoles.Famine;
     }
 
+    private static CustomRoles GetCrewVariant(CustomRoles role)
+    {
+        if (role is CustomRoles.Trickster or CustomRoles.Illusionist)
+            return CustomRolesHelper.AllRoles.Where(r => r.IsEnable() && !r.IsAdditionRole() && r.IsCrewmate() && !BlackList(r)).RandomElement();
+
+        return BackwardsRoleMap.Where(x => x.Value.Contains(role)).Select(x => x.Key).RandomElement();
+    }
+
     public override bool ForcedCheckMurderAsKiller(PlayerControl killer, PlayerControl target)
     {
         CustomRoles role = target.Is(CustomRoles.Narc) ? CustomRoles.Sheriff : target.GetCustomRole();
@@ -120,8 +132,6 @@ internal class CopyCat : RoleBase
         {
             role = role switch
             {
-                CustomRoles.Stealth or CustomRoles.Medusa => CustomRoles.Grenadier,
-                CustomRoles.TimeThief => CustomRoles.TimeManager,
                 CustomRoles.Consigliere => CustomRoles.Overseer,
                 CustomRoles.Mercenary => CustomRoles.Addict,
                 CustomRoles.Miner => CustomRoles.Mole,
@@ -151,7 +161,6 @@ internal class CopyCat : RoleBase
                 CustomRoles.Sacrifist => CustomRoles.Alchemist,
                 CustomRoles.MoonDancer or CustomRoles.Harvester or CustomRoles.Bandit => CustomRoles.Merchant,
                 CustomRoles.Jinx => CustomRoles.Crusader,
-                CustomRoles.Trickster or CustomRoles.Illusionist => CustomRolesHelper.AllRoles.Where(role => role.IsEnable() && !role.IsAdditionRole() && role.IsCrewmate() && !BlackList(role)).ToList().RandomElement(),
                 CustomRoles.Instigator => CustomRoles.Requiter,
                 CustomRoles.Jackal => CustomRoles.ChiefOfPolice,
                 CustomRoles.Sidekick or CustomRoles.SerialKiller => CustomRoles.Sheriff,
@@ -186,7 +195,7 @@ internal class CopyCat : RoleBase
                     {
                         OldAddons[killer.PlayerId].Add(addon);
                         Main.PlayerStates[killer.PlayerId].RemoveSubRole(addon);
-                        Logger.Info($"{killer.GetNameWithRole()} had incompatible addon {addon.ToString()}, removing addon", "CopyCat");
+                        Logger.Info($"{killer.GetNameWithRole()} had incompatible addon {addon}, removing addon", "CopyCat");
                     }
                 }
             }

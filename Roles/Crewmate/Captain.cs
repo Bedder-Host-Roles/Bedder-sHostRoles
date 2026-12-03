@@ -14,18 +14,18 @@ internal class Captain : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.CrewmatePower;
     //==================================================================\\
 
-    private static OptionItem OptionCrewCanFindCaptain;
-    private static OptionItem OptionMadmateCanFindCaptain;
-    private static OptionItem OptionTaskRequiredToReveal;
-    private static OptionItem OptionTaskRequiredToSlow;
-    private static OptionItem OptionReducedSpeed;
-    private static OptionItem OptionReducedSpeedTime;
-    private static OptionItem CaptainCanTargetNB;
-    private static OptionItem CaptainCanTargetNC;
-    private static OptionItem CaptainCanTargetNE;
-    private static OptionItem CaptainCanTargetNK;
-    private static OptionItem CaptainCanTargetNA;
-    private static OptionItem CaptainCanTargetCoven;
+    private static OptionItem OptionCrewCanFindCaptain {get; set;}
+    private static OptionItem OptionMadmateCanFindCaptain {get; set;}
+    private static OptionItem OptionTaskRequiredToReveal {get; set;}
+    private static OptionItem OptionTaskRequiredToSlow {get; set;}
+    private static OptionItem OptionReducedSpeed {get; set;}
+    private static OptionItem OptionReducedSpeedTime {get; set;}
+    private static OptionItem CaptainCanTargetNB {get; set;}
+    private static OptionItem CaptainCanTargetNC {get; set;}
+    private static OptionItem CaptainCanTargetNE {get; set;}
+    private static OptionItem CaptainCanTargetNK {get; set;}
+    private static OptionItem CaptainCanTargetNA {get; set;}
+    private static OptionItem CaptainCanTargetCoven {get; set;}
 
     private static readonly Dictionary<byte, float> OriginalSpeed = [];
     private static readonly Dictionary<byte, List<byte>> CaptainVoteTargets = [];
@@ -62,11 +62,11 @@ internal class Captain : RoleBase
 
     public static bool CrewCanFindCaptain() => OptionCrewCanFindCaptain.GetBool();
 
-    public override bool OnTaskComplete(PlayerControl pc, int completedTaskCount, int totalTaskCount)
+    public override bool OnTaskComplete(PlayerControl player, int completedTaskCount, int totalTaskCount)
     {
-        if (pc == null || !pc.IsAlive()) return true;
-        if (pc.GetPlayerTaskState().CompletedTasksCount >= OptionTaskRequiredToReveal.GetInt()) NotifyRoles(SpecifyTarget: pc, ForceLoop: true);
-        if (pc.GetPlayerTaskState().CompletedTasksCount < OptionTaskRequiredToSlow.GetInt()) return true;
+        if (player == null || !player.IsAlive()) return true;
+        if (player.GetPlayerTaskState().CompletedTasksCount >= OptionTaskRequiredToReveal.GetInt()) NotifyRoles(SpecifyTarget: player, ForceLoop: true);
+        if (player.GetPlayerTaskState().CompletedTasksCount < OptionTaskRequiredToSlow.GetInt()) return true;
         var allTargets = Main.EnumerateAlivePlayerControls().Where(x => (x != null) && (!OriginalSpeed.ContainsKey(x.PlayerId)) &&
                                                            ((x.GetCustomRole().IsImpostorTeamV3() && !x.Is(CustomRoles.Narc)) ||
                                                            (CaptainCanTargetNB.GetBool() && x.GetCustomRole().IsNB()) ||
@@ -78,7 +78,6 @@ internal class Captain : RoleBase
 
         Logger.Info($"Total Number of Potential Target {allTargets.Count}", "Total Captain Target");
         if (allTargets.Count == 0) return true;
-        var rand = IRandom.Instance;
         var targetPC = allTargets.RandomElement();
         var target = targetPC.PlayerId;
         OriginalSpeed[target] = Main.AllPlayerSpeed[target];
@@ -120,7 +119,7 @@ internal class Captain : RoleBase
         var addon = AllSubRoles.RandomElement();
         return addon;
     }
-    public override void OnPlayerExiled(PlayerControl captain, NetworkedPlayerInfo exiled)
+    public override void OnPlayerExiled(PlayerControl player, NetworkedPlayerInfo exiled)
     {
         if (exiled == null || (exiled.GetCustomRole() is not CustomRoles.Captain)) return;
 
@@ -138,23 +137,23 @@ internal class Captain : RoleBase
         }
         CaptainVoteTargets.Clear();
     }
-    public override void OnReportDeadBody(PlayerControl y, NetworkedPlayerInfo x)
+    public override void OnReportDeadBody(PlayerControl reporter, NetworkedPlayerInfo target)
     {
-        foreach (byte target in OriginalSpeed.Keys.ToArray())
+        foreach (byte tar in OriginalSpeed.Keys.ToArray())
         {
-            PlayerControl targetPC = GetPlayerById(target);
+            PlayerControl targetPC = GetPlayerById(tar);
             if (targetPC == null) continue;
-            Main.AllPlayerSpeed[target] = OriginalSpeed[target];
+            Main.AllPlayerSpeed[tar] = OriginalSpeed[tar];
             targetPC.SyncSettings();
         }
 
         OriginalSpeed.Clear();
     }
 
-    public override string GetMarkOthers(PlayerControl seer, PlayerControl target, bool isForMeeting = false)
+    public override string GetMarkOthers(PlayerControl seer, PlayerControl seen, bool isForMeeting = false)
     {
-        if (target.Is(CustomRoles.Captain) && OptionCrewCanFindCaptain.GetBool() &&
-                (target.GetPlayerTaskState().CompletedTasksCount >= OptionTaskRequiredToReveal.GetInt()) &&
+        if (seen.Is(CustomRoles.Captain) && OptionCrewCanFindCaptain.GetBool() &&
+                (seen.GetPlayerTaskState().CompletedTasksCount >= OptionTaskRequiredToReveal.GetInt()) &&
                 ((seer.Is(Custom_Team.Crewmate) && !seer.Is(CustomRoles.Madmate)) || (seer.Is(CustomRoles.Madmate) && OptionMadmateCanFindCaptain.GetBool()) || seer.Is(CustomRoles.Narc)))
         {
             return ColorString(GetRoleColor(CustomRoles.Captain), " ☆");

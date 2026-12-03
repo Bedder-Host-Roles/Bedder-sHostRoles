@@ -15,9 +15,9 @@ internal class Bastion : RoleBase
     public override bool BlockMoveInVent(PlayerControl pc) => true;
     //==================================================================\\
 
-    private static OptionItem BombsClearAfterMeeting;
-    private static OptionItem BastionBombCooldown;
-    private static OptionItem BastionMaxBombs;
+    private static OptionItem BombsClearAfterMeeting {get; set;}
+    private static OptionItem BastionBombCooldown {get; set;}
+    private static OptionItem BastionMaxBombs {get; set;}
 
     public readonly HashSet<int> BombedVents = [];
 
@@ -103,7 +103,7 @@ internal class Bastion : RoleBase
             BombedVents.Clear();
         }
     }
-    public override void SetAbilityButtonText(HudManager hud, byte id)
+    public override void SetAbilityButtonText(HudManager hud, byte playerId)
     {
         hud.ReportButton.OverrideText(GetString("ReportButtonText"));
         hud.AbilityButton.buttonLabelText.text = GetString("BastionVentButtonText");

@@ -19,9 +19,9 @@ internal class Admirer : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.CrewmatePower;
     //==================================================================\\
 
-    private static OptionItem AdmireCooldown;
-    private static OptionItem KnowTargetRole;
-    private static OptionItem SkillLimit;
+    private static OptionItem AdmireCooldown {get; set;}
+    private static OptionItem KnowTargetRole {get; set;}
+    private static OptionItem SkillLimit {get; set;}
 
     public static readonly Dictionary<byte, HashSet<byte>> AdmiredList = [];
 
@@ -63,7 +63,7 @@ internal class Admirer : RoleBase
     }
 
     public override void SetKillCooldown(byte id) => Main.AllPlayerKillCooldown[id] = id.GetAbilityUseLimit() >= 1 ? AdmireCooldown.GetFloat() : 300f;
-    public override bool CanUseKillButton(PlayerControl player) => player.GetAbilityUseLimit() >= 1;
+    public override bool CanUseKillButton(PlayerControl pc) => pc.GetAbilityUseLimit() >= 1;
 
     public override bool OnCheckMurderAsKiller(PlayerControl killer, PlayerControl target)
     {
@@ -78,21 +78,17 @@ internal class Admirer : RoleBase
             AdmiredList.Add(killer.PlayerId, []);
 
         var addon = killer.GetBetrayalAddon(true);
-        if (killer.GetAbilityUseLimit() > 0)
+        if (killer.GetAbilityUseLimit() > 0 && target.CanBeRecruitedBy(killer))
         {
-            if (target.CanBeRecruitedBy(killer))
+            Logger.Info("Set converted: " + target.GetNameWithRole().RemoveHtmlTags() + " to " + addon.ToString(), "Admirer Assign");
+            target.RpcSetCustomRole(addon);
+            killer.Notify(Utils.ColorString(Utils.GetRoleColor(addon), GetString("AdmiredPlayer")));
+            target.Notify(Utils.ColorString(Utils.GetRoleColor(addon), GetString("AdmirerAdmired")));
+            if (KnowTargetRole.GetBool())
             {
-                Logger.Info("Set converted: " + target.GetNameWithRole().RemoveHtmlTags() + " to " + addon.ToString(), "Admirer Assign");
-                target.RpcSetCustomRole(addon);
-                killer.Notify(Utils.ColorString(Utils.GetRoleColor(addon), GetString("AdmiredPlayer")));
-                target.Notify(Utils.ColorString(Utils.GetRoleColor(addon), GetString("AdmirerAdmired")));
-                if (KnowTargetRole.GetBool())
-                {
-                    AdmiredList[killer.PlayerId].Add(target.PlayerId);
-                    SendRPC(killer.PlayerId, target.PlayerId); //Sync playerId list
-                }
+                AdmiredList[killer.PlayerId].Add(target.PlayerId);
+                SendRPC(killer.PlayerId, target.PlayerId); //Sync playerId list
             }
-            else goto AdmirerFailed;
 
             killer.RpcRemoveAbilityUse();
 
@@ -109,8 +105,6 @@ internal class Admirer : RoleBase
 
             return false;
         }
-
-    AdmirerFailed:
 
         killer.Notify(Utils.ColorString(Utils.GetRoleColor(addon), GetString("AdmirerInvalidTarget")));
         return false;

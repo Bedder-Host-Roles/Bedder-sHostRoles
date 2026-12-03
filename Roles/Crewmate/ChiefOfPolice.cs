@@ -17,14 +17,14 @@ internal class ChiefOfPolice : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.CrewmatePower;
     //==================================================================\\
 
-    private static OptionItem SkillCooldown;
-    private static OptionItem CanRecruitImpostor;
-    private static OptionItem CanRecruitNeutral;
-    private static OptionItem CanRecruitCoven;
-    private static OptionItem ChiefOfPoliceCanSeePolice;
-    private static OptionItem PreventRecruitNonKiller;
-    private static OptionItem SuidiceWhenTargetNotKiller;
-    private static OptionItem PassConverted;
+    private static OptionItem SkillCooldown {get; set;}
+    private static OptionItem CanRecruitImpostor {get; set;}
+    private static OptionItem CanRecruitNeutral {get; set;}
+    private static OptionItem CanRecruitCoven {get; set;}
+    private static OptionItem ChiefOfPoliceCanSeePolice {get; set;}
+    private static OptionItem PreventRecruitNonKiller {get; set;}
+    private static OptionItem SuidiceWhenTargetNotKiller {get; set;}
+    private static OptionItem PassConverted {get; set;}
 
     public override void SetupCustomOption()
     {
@@ -148,14 +148,11 @@ internal class ChiefOfPolice : RoleBase
         }
         else if (isSuccess)
         {
-            if (PassConverted.GetBool())
+            if (PassConverted.GetBool() && killer.IsAnySubRole(x => x.IsConverted() && x is not CustomRoles.Egoist))
             {
-                if (killer.IsAnySubRole(x => x.IsConverted() && x is not CustomRoles.Egoist))
-                {
-                    var role = killer.GetCustomSubRoles().FirstOrDefault(x => (x.IsConverted() || x is CustomRoles.Admired) && x is not CustomRoles.Egoist);
-                    Logger.Info($"Giving addon {role} to {target.GetNameWithRole()}", "ChiefOfPolice");
-                    target.RpcSetCustomRole(role);
-                }
+                var role = killer.GetCustomSubRoles().FirstOrDefault(x => (x.IsConverted() || x is CustomRoles.Admired) && x is not CustomRoles.Egoist);
+                Logger.Info($"Giving addon {role} to {target.GetNameWithRole()}", "ChiefOfPolice");
+                target.RpcSetCustomRole(role);
             }
         }
         else

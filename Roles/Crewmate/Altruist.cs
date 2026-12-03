@@ -16,18 +16,16 @@ internal class Altruist : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.CrewmateSupport;
     //==================================================================\\
 
-    private static OptionItem RevivedDeadBodyCannotBeReported;
-    //private static OptionItem KillerAlwaysCanGetAlertAndArrow;
-    private static OptionItem ImpostorsCanGetsAlert;
-    private static OptionItem ImpostorsCanGetsArrow;
-    private static OptionItem NeutralKillersCanGetsAlert;
-    private static OptionItem NeutralKillersCanGetsArrow;
-    private static OptionItem CovenCanGetsAlert;
-    private static OptionItem CovenCanGetsArrow;
+    private static OptionItem RevivedDeadBodyCannotBeReported {get; set;}
+    private static OptionItem ImpostorsCanGetsAlert {get; set;}
+    private static OptionItem ImpostorsCanGetsArrow {get; set;}
+    private static OptionItem NeutralKillersCanGetsAlert {get; set;}
+    private static OptionItem NeutralKillersCanGetsArrow {get; set;}
+    private static OptionItem CovenCanGetsAlert {get; set;}
+    private static OptionItem CovenCanGetsArrow {get; set;}
 
-    private bool IsRevivingMode = true;
-    private byte RevivedPlayerId = byte.MaxValue;
-    //private readonly static HashSet<byte> AllRevivedPlayerId = [];
+    private bool IsRevivingMode {get; set;} = true;
+    private byte RevivedPlayerId {get; set;} = byte.MaxValue;
 
     public override void SetupCustomOption()
     {
@@ -51,7 +49,6 @@ internal class Altruist : RoleBase
     public override void Init()
     {
         RevivedPlayerId = byte.MaxValue;
-        //AllRevivedPlayerId.Clear();
         IsRevivingMode = true;
     }
 
@@ -171,14 +168,14 @@ internal class Altruist : RoleBase
 
         return true;
     }
-    public override string GetLowerText(PlayerControl seer, PlayerControl target, bool isForMeeting = false, bool isForHud = false)
+    public override string GetLowerText(PlayerControl seer, PlayerControl seen = null, bool isForMeeting = false, bool isForHud = false)
     {
-        if (seer.PlayerId != target.PlayerId || isForMeeting || !_Player.IsAlive()) return string.Empty;
+        if (seer.PlayerId != seen.PlayerId || isForMeeting || seen == null || !_Player.IsAlive()) return string.Empty;
         return string.Format(Translator.GetString("AltruistSuffix"), Translator.GetString(IsRevivingMode ? "AltruistReviveMode" : "AltruistReportMode"));
     }
-    public override string GetSuffixOthers(PlayerControl seer, PlayerControl target, bool isForMeeting = false)
+    public override string GetSuffixOthers(PlayerControl seer, PlayerControl seen, bool isForMeeting = false)
     {
-        if (RevivedPlayerId == byte.MaxValue || isForMeeting || seer.PlayerId != target.PlayerId) return string.Empty;
+        if (RevivedPlayerId == byte.MaxValue || isForMeeting || seer.PlayerId != seen.PlayerId) return string.Empty;
         if (seer.Is(Custom_Team.Impostor) || seer.IsNeutralKiller() || seer.IsNeutralApocalypse())
         {
             return Utils.ColorString(Utils.GetRoleColor(CustomRoles.Altruist), TargetArrow.GetArrows(seer));
@@ -204,7 +201,6 @@ internal class Altruist : RoleBase
             if (CovenCanGetsArrow.GetBool() && pc.Is(Custom_Team.Coven))
             {
                 TargetArrow.Remove(pc.PlayerId, RevivedPlayerId);
-                continue;
             }
         }
     }

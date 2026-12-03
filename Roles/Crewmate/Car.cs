@@ -16,13 +16,11 @@ internal class Car : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.CrewmateBasic;
     //==================================================================\\
 
-    private static OptionItem PropelDistance;
+    private static OptionItem PropelDistance {get; set;}
 
-    private bool IsSkeld;
     private int Count;
-    private HashSet<byte> CurrentlyPropelling = [];
+    private HashSet<byte> CurrentlyPropelling {get; set;} = [];
     private Vector2 LastPosition;
-    private byte CarId;
 
     public static string Name =>
         "<voffset=7em><alpha=#00>.</alpha></voffset><size=150%><line-height=97%><cspace=0.16em>" +
@@ -49,16 +47,13 @@ internal class Car : RoleBase
 
     public override void Init()
     {
-        IsSkeld = GameStates.SkeldIsActive || GameStates.DleksIsActive;
         Count = 0;
         CurrentlyPropelling.Clear();
         LastPosition = Vector2.zero;
-        CarId = byte.MaxValue;
     }
 
     public override void Add(byte playerId)
     {
-        CarId = playerId;
         Count = 0;
         CurrentlyPropelling.Clear();
 
@@ -71,49 +66,59 @@ internal class Car : RoleBase
     {
         CurrentlyPropelling.Clear();
         Count = 0;
-        CarId = byte.MaxValue;
     }
 
-    public override bool OnRoleGuess(bool isUI, PlayerControl target, PlayerControl pc, CustomRoles role, ref bool guesserSuicide)
+    public override bool OnRoleGuess(bool isUI, PlayerControl target, PlayerControl guesser, CustomRoles role, ref bool guesserSuicide)
     {
         if (role != CustomRoles.Car) return false;
         return true;
     }
 
-    public override void OnFixedUpdate(PlayerControl pc, bool lowLoad, long nowTime, int timerLowLoad)
+    public override void OnFixedUpdate(PlayerControl player, bool lowLoad, long nowTime, int timerLowLoad)
     {
         if (!AmongUsClient.Instance.AmHost) return;
-        if (pc == null || !pc.IsAlive() || !GameStates.IsInTask || ExileController.Instance) return;
+        if (player == null || !player.IsAlive() || !GameStates.IsInTask || ExileController.Instance) return;
 
         // The EHR implementation checks movement every 5 fixed updates.
         if (Count++ < 5) return;
         Count = 0;
 
-        Vector2 pos = pc.GetCustomPosition();
+        Vector2 pos = player.GetCustomPosition();
         if (Vector2.Distance(pos, LastPosition) <= 0.1f) return;
 
-        Direction direction = pos.x < LastPosition.x
-            ? pos.y < LastPosition.y
-                ? Direction.DownLeft
-                : pos.y > LastPosition.y
-                    ? Direction.UpLeft
-                    : Direction.Left
-            : pos.x > LastPosition.x
-                ? pos.y < LastPosition.y
-                    ? Direction.DownRight
-                    : pos.y > LastPosition.y
-                        ? Direction.UpRight
-                        : Direction.Right
-                : pos.y < LastPosition.y
-                    ? Direction.Down
-                    : pos.y > LastPosition.y
-                        ? Direction.Up
-                        : Direction.Left;
+        Direction direction;
+        if (pos.x < LastPosition.x)
+        {
+            if (pos.y < LastPosition.y)
+                direction = Direction.DownLeft;
+            else if (pos.y > LastPosition.y)
+                direction = Direction.UpLeft;
+            else
+                direction = Direction.Left;
+        }
+        else if (pos.x > LastPosition.x)
+        {
+            if (pos.y < LastPosition.y)
+                direction = Direction.DownRight;
+            else if (pos.y > LastPosition.y)
+                direction = Direction.UpRight;
+            else
+                direction = Direction.Right;
+        }
+        else
+        {
+            if (pos.y < LastPosition.y)
+                direction = Direction.Down;
+            else if (pos.y > LastPosition.y)
+                direction = Direction.Up;
+            else
+                direction = Direction.Left;
+        }
 
         LastPosition = pos;
 
         PlayerControl target = Main.EnumerateAlivePlayerControls()
-            .Where(x => x.PlayerId != pc.PlayerId)
+            .Where(x => x.PlayerId != player.PlayerId)
             .OrderBy(x => Vector2.Distance(x.GetCustomPosition(), pos))
             .FirstOrDefault();
 
@@ -121,7 +126,7 @@ internal class Car : RoleBase
             Vector2.Distance(target.GetCustomPosition(), pos) <= 1.2f &&
             CurrentlyPropelling.Add(target.PlayerId))
         {
-            Main.Instance.StartCoroutine(Propel(pc, target, direction));
+            Main.Instance.StartCoroutine(Propel(player, target, direction));
         }
     }
 

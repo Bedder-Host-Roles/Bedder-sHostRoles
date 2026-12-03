@@ -14,9 +14,9 @@ internal class Celebrity : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.CrewmateBasic;
     //==================================================================\\
 
-    private static OptionItem ImpKnowCelebrityDead;
-    private static OptionItem NeutralKnowCelebrityDead;
-    private static OptionItem CovenKnowCelebrityDead;
+    private static OptionItem ImpKnowCelebrityDead { get; set; }
+    private static OptionItem NeutralKnowCelebrityDead { get; set; }
+    private static OptionItem CovenKnowCelebrityDead { get; set; }
 
     private static readonly HashSet<byte> CelebrityDead = [];
 
@@ -69,14 +69,14 @@ internal class Celebrity : RoleBase
                 CelebrityDead.Add(target.PlayerId);
         }
     }
-    public override void OnOthersMeetingHudStart(PlayerControl targets)
+    public override void OnOthersMeetingHudStart(PlayerControl pc)
     {
         foreach (var csId in CelebrityDead)
         {
-            if (!ImpKnowCelebrityDead.GetBool() && targets.IsPlayerImpostorTeam()) continue;
-            if (!NeutralKnowCelebrityDead.GetBool() && targets.IsPlayerNeutralTeam()) continue;
-            if (!CovenKnowCelebrityDead.GetBool() && targets.IsPlayerCovenTeam()) continue;
-            AddMsg(string.Format(GetString("CelebrityDead"), Main.AllPlayerNames[csId]), targets.PlayerId, ColorString(GetRoleColor(CustomRoles.Celebrity), GetString("Celebrity").ToUpper()));
+            if (!ImpKnowCelebrityDead.GetBool() && pc.IsPlayerImpostorTeam()) continue;
+            if (!NeutralKnowCelebrityDead.GetBool() && pc.IsPlayerNeutralTeam()) continue;
+            if (!CovenKnowCelebrityDead.GetBool() && pc.IsPlayerCovenTeam()) continue;
+            AddMsg(string.Format(GetString("CelebrityDead"), Main.AllPlayerNames[csId]), pc.PlayerId, ColorString(GetRoleColor(CustomRoles.Celebrity), GetString("Celebrity").ToUpper()));
         }
     }
     public override void MeetingHudClear()

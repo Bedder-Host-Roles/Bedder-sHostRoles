@@ -14,15 +14,15 @@ internal class Addict : RoleBase
     public override bool BlockMoveInVent(PlayerControl pc) => true;
     //==================================================================\\
 
-    private static OptionItem VentCooldown;
-    private static OptionItem TimeLimit;
-    private static OptionItem ImmortalTimeAfterVent;
-    private static OptionItem FreezeTimeAfterImmortal;
+    private static OptionItem VentCooldown {get; set;}
+    private static OptionItem TimeLimit {get; set;}
+    private static OptionItem ImmortalTimeAfterVent {get; set;}
+    private static OptionItem FreezeTimeAfterImmortal {get; set;}
 
     private static readonly Dictionary<byte, float> SuicideTimer = [];
     private static readonly Dictionary<byte, float> ImmortalTimer = [];
 
-    private static float DefaultSpeed = new();
+    private static float DefaultSpeed {get; set;}= new();
 
     public override void SetupCustomOption()
     {
@@ -97,7 +97,7 @@ internal class Addict : RoleBase
             }
             else
             {
-                if (ImmortalTimer[player.PlayerId] != 420f && FreezeTimeAfterImmortal.GetFloat() > 0)
+                if (ImmortalTimer[player.PlayerId] < 420f && FreezeTimeAfterImmortal.GetFloat() > 0)
                 {
                     AddictGetDown(player);
                     ImmortalTimer[player.PlayerId] = 420f;

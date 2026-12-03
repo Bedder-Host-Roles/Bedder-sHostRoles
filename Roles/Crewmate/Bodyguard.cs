@@ -14,7 +14,7 @@ internal class Bodyguard : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.CrewmateKilling;
     //==================================================================\\
 
-    private static OptionItem ProtectRadiusOpt;
+    private static OptionItem ProtectRadiusOpt {get; set;}
 
     public override void SetupCustomOption()
     {

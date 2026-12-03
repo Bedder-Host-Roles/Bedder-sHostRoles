@@ -21,9 +21,9 @@ internal class Chameleon : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.CrewmateSupport;
     //==================================================================\\
 
-    private static OptionItem ChameleonCooldown;
-    private static OptionItem ChameleonDuration;
-    private static OptionItem UseLimitOpt;
+    private static OptionItem ChameleonCooldown { get; set; }
+    private static OptionItem ChameleonDuration { get; set; }
+    private static OptionItem UseLimitOpt { get; set; }
 
     private static readonly Dictionary<byte, int> ventedId = [];
     private static readonly Dictionary<byte, long> InvisCooldown = [];
@@ -81,13 +81,13 @@ internal class Chameleon : RoleBase
 
     private static bool IsInvis(byte id) => InvisDuration.ContainsKey(id);
 
-    public override void OnReportDeadBody(PlayerControl y, NetworkedPlayerInfo x)
+    public override void OnReportDeadBody(PlayerControl reporter, NetworkedPlayerInfo target)
     {
         foreach (var chameleonId in _playerIdList.ToArray())
         {
             if (!IsInvis(chameleonId)) continue;
             var chameleon = GetPlayerById(chameleonId);
-            if (chameleon == null) return;
+            if (chameleon == null) continue;
 
             chameleon?.MyPhysics?.RpcBootFromVent(ventedId.TryGetValue(chameleonId, out var id) ? id : Main.LastEnteredVent[chameleonId].Id);
             InvisDuration.Remove(chameleonId);
@@ -149,11 +149,8 @@ internal class Chameleon : RoleBase
                 needSync = true;
                 InvisDuration.Remove(chameleonId);
             }
-            else if (remainTime <= 10)
-            {
-                if (!chameleon.IsModded())
-                    chameleon.Notify(string.Format(GetString("ChameleonInvisStateCountdown"), remainTime), log: false);
-            }
+            else if (remainTime <= 10 &&!chameleon.IsModded())
+                chameleon.Notify(string.Format(GetString("ChameleonInvisStateCountdown"), remainTime), log: false);
         }
 
         if (needSync)
@@ -210,18 +207,18 @@ internal class Chameleon : RoleBase
         pc?.MyPhysics?.RpcBootFromVent(vent.Id);
         pc.Notify(GetString("ChameleonInvisStateOut"));
     }
-    public override string GetLowerText(PlayerControl pc, PlayerControl seen = null, bool isForMeeting = false, bool isForHud = false)
+    public override string GetLowerText(PlayerControl seer, PlayerControl seen = null, bool isForMeeting = false, bool isForHud = false)
     {
         // Only for modded
-        if (pc == null || !isForHud || isForMeeting || !pc.IsAlive()) return string.Empty;
+        if (seer == null || !isForHud || isForMeeting || !seer.IsAlive()) return string.Empty;
 
         var str = new StringBuilder();
-        if (IsInvis(pc.PlayerId))
+        if (IsInvis(seer.PlayerId))
         {
-            var remainTime = InvisDuration[pc.PlayerId] + (long)ChameleonDuration.GetFloat() - GetTimeStamp();
+            var remainTime = InvisDuration[seer.PlayerId] + (long)ChameleonDuration.GetFloat() - GetTimeStamp();
             str.Append(string.Format(GetString("ChameleonInvisStateCountdown"), remainTime + 1));
         }
-        else if (InvisCooldown.TryGetValue(pc.PlayerId, out var time))
+        else if (InvisCooldown.TryGetValue(seer.PlayerId, out var time))
         {
             var cooldown = time + (long)ChameleonCooldown.GetFloat() - GetTimeStamp();
             str.Append(string.Format(GetString("ChameleonInvisCooldownRemain"), cooldown + 1));
@@ -239,7 +236,7 @@ internal class Chameleon : RoleBase
         target?.MyPhysics?.RpcBootFromVent(ventedId.TryGetValue(target.PlayerId, out var id) ? id : Main.LastEnteredVent[target.PlayerId].Id);
         return true;
     }
-    public override void SetAbilityButtonText(HudManager hud, byte id)
+    public override void SetAbilityButtonText(HudManager hud, byte playerId)
     {
         hud.AbilityButton.OverrideText(GetString(IsInvis(PlayerControl.LocalPlayer.PlayerId) ? "ChameleonRevertDisguise" : "ChameleonDisguise"));
         hud.ReportButton.OverrideText(GetString("ReportButtonText"));

@@ -21,23 +21,23 @@ internal class Alchemist : RoleBase
     public override bool BlockMoveInVent(PlayerControl pc) => true;
     //==================================================================\\
 
-    private static List<byte> PlayerIdList => Main.PlayerStates.Values.Where(x => x.MainRole == CustomRoles.Alchemist).Select(x => x.PlayerId).ToList();
-    private static OptionItem VentCooldown;
-    private static OptionItem ShieldDuration;
-    private static OptionItem Vision;
-    private static OptionItem VisionOnLightsOut;
-    private static OptionItem VisionDuration;
-    private static OptionItem Speed;
-    private static OptionItem InvisDuration;
+    private static List<byte> PlayerIdList() => [.. Main.PlayerStates.Values.Where(x => x.MainRole == CustomRoles.Alchemist).Select(x => x.PlayerId)];
+    private static OptionItem VentCooldown {get; set;}
+    private static OptionItem ShieldDuration {get; set;}
+    private static OptionItem Vision {get; set;}
+    private static OptionItem VisionOnLightsOut {get; set;}
+    private static OptionItem VisionDuration {get; set;}
+    private static OptionItem Speed {get; set;}
+    private static OptionItem InvisDuration {get; set;}
 
     private static readonly Dictionary<byte, long> InvisTime = [];
     private static readonly Dictionary<byte, int> ventedId = [];
     public static readonly Dictionary<byte, byte> BloodthirstList = [];
 
-    private static byte PotionID = 10;
-    private static bool VisionPotionActive = false;
-    private static bool FixNextSabo = false;
-    private static bool IsProtected = false;
+    private static byte PotionID {get; set;} = 10;
+    private static bool VisionPotionActive {get; set;} = false;
+    private static bool FixNextSabo {get; set;} = false;
+    private static bool IsProtected {get; set;} = false;
 
     public override void SetupCustomOption()
     {
@@ -190,19 +190,16 @@ internal class Alchemist : RoleBase
                 var min = targetDistance.OrderBy(c => c.Value).FirstOrDefault();
                 PlayerControl target = Utils.GetPlayerById(min.Key);
                 var KillRange = ExtendedPlayerControl.GetKillDistances();
-                if (min.Value <= KillRange && !player.inVent && !player.inMovingPlat && !target.inVent && !target.inMovingPlat)
+                if (min.Value <= KillRange && !player.inVent && !player.inMovingPlat && !target.inVent && !target.inMovingPlat && player.RpcCheckAndMurder(target, true))
                 {
-                    if (player.RpcCheckAndMurder(target, true))
-                    {
-                        var bloodthirstId = BloodthirstList[player.PlayerId];
-                        RPC.PlaySoundRPC(Sounds.KillSound, bloodthirstId);
-                        player.RpcMurderPlayer(target);
-                        target.SetRealKiller(Utils.GetPlayerById(bloodthirstId));
-                        player.MarkDirtySettings();
-                        target.MarkDirtySettings();
-                        BloodthirstList.Remove(player.PlayerId);
-                        Utils.NotifyRoles(SpecifySeer: Utils.GetPlayerById(bloodthirstId), SpecifyTarget: player, ForceLoop: true);
-                    }
+                    var bloodthirstId = BloodthirstList[player.PlayerId];
+                    RPC.PlaySoundRPC(Sounds.KillSound, bloodthirstId);
+                    player.RpcMurderPlayer(target);
+                    target.SetRealKiller(Utils.GetPlayerById(bloodthirstId));
+                    player.MarkDirtySettings();
+                    target.MarkDirtySettings();
+                    BloodthirstList.Remove(player.PlayerId);
+                    Utils.NotifyRoles(SpecifySeer: Utils.GetPlayerById(bloodthirstId), SpecifyTarget: player, ForceLoop: true);
                 }
             }
         }
@@ -231,11 +228,8 @@ internal class Alchemist : RoleBase
                 needSync = true;
                 InvisTime.Remove(alchemistId);
             }
-            else if (remainTime <= 10)
-            {
-                if (!alchemist.IsModded())
-                    alchemist.Notify(string.Format(GetString("SwooperInvisStateCountdown"), remainTime), log: false);
-            }
+            else if (remainTime <= 10 && !alchemist.IsModded())
+                alchemist.Notify(string.Format(GetString("SwooperInvisStateCountdown"), remainTime), log: false);
         }
 
         if (needSync)
@@ -246,7 +240,7 @@ internal class Alchemist : RoleBase
 
     public static void OnReportDeadBodyGlobal()
     {
-        foreach (var alchemistId in PlayerIdList)
+        foreach (var alchemistId in PlayerIdList())
         {
             if (!IsInvis(alchemistId)) continue;
             var alchemist = Utils.GetPlayerById(alchemistId);
@@ -263,77 +257,77 @@ internal class Alchemist : RoleBase
         ventedId.Clear();
     }
 
-    public override void OnEnterVent(PlayerControl player, Vent vent)
+    public override void OnEnterVent(PlayerControl pc, Vent vent)
     {
         if (!AmongUsClient.Instance.AmHost) return;
 
-        NameNotifyManager.Notifies.Remove(player.PlayerId);
+        NameNotifyManager.Notifies.Remove(pc.PlayerId);
 
         switch (PotionID)
         {
             case 1: // Shield
                 IsProtected = true;
-                player.RPCPlayCustomSound("Shield");
-                player.Notify(GetString("AlchemistShielded"), ShieldDuration.GetInt());
+                pc.RPCPlayCustomSound("Shield");
+                pc.Notify(GetString("AlchemistShielded"), ShieldDuration.GetInt());
 
                 _ = new LateTask(() =>
                 {
                     IsProtected = false;
-                    player.Notify(GetString("AlchemistShieldOut"));
+                    pc.Notify(GetString("AlchemistShieldOut"));
 
                 }, ShieldDuration.GetInt(), "Alchemist Shield Is Out");
                 break;
             case 2: // Suicide
-                player.MyPhysics.RpcBootFromVent(vent.Id);
+                pc.MyPhysics.RpcBootFromVent(vent.Id);
                 _ = new LateTask(() =>
                 {
-                    player.SetDeathReason(PlayerState.DeathReason.Poison);
-                    player.SetRealKiller(player);
-                    player.RpcMurderPlayer(player);
+                    pc.SetDeathReason(PlayerState.DeathReason.Poison);
+                    pc.SetRealKiller(pc);
+                    pc.RpcMurderPlayer(pc);
 
                 }, 1f, "Alchemist Is Poisoned");
                 break;
             case 3: // TP to random player
                 _ = new LateTask(() =>
                 {
-                    List<PlayerControl> AllAlivePlayer = [.. Main.EnumerateAlivePlayerControls().Where(x => x.CanBeTeleported() && x.PlayerId != player.PlayerId).ToArray()];
+                    List<PlayerControl> AllAlivePlayer = [.. Main.EnumerateAlivePlayerControls().Where(x => x.CanBeTeleported() && x.PlayerId != pc.PlayerId).ToArray()];
                     var target = AllAlivePlayer.RandomElement();
-                    player.RpcTeleport(target.GetCustomPosition());
-                    player.RPCPlayCustomSound("Teleport");
+                    pc.RpcTeleport(target.GetCustomPosition());
+                    pc.RPCPlayCustomSound("Teleport");
                 }, 2f, "Alchemist teleported to random player");
                 break;
             case 4: // Increased speed.;
                 int SpeedDuration = 10;
-                player.Notify(GetString("AlchemistHasSpeed"));
-                var tempSpeed = Main.AllPlayerSpeed[player.PlayerId];
-                Main.AllPlayerSpeed[player.PlayerId] = Speed.GetFloat();
-                player.MarkDirtySettings();
+                pc.Notify(GetString("AlchemistHasSpeed"));
+                var tempSpeed = Main.AllPlayerSpeed[pc.PlayerId];
+                Main.AllPlayerSpeed[pc.PlayerId] = Speed.GetFloat();
+                pc.MarkDirtySettings();
                 _ = new LateTask(() =>
                 {
-                    Main.AllPlayerSpeed[player.PlayerId] = Main.AllPlayerSpeed[player.PlayerId] - Speed.GetFloat() + tempSpeed;
-                    player.Notify(GetString("AlchemistSpeedOut"));
-                    player.MarkDirtySettings();
+                    Main.AllPlayerSpeed[pc.PlayerId] = Main.AllPlayerSpeed[pc.PlayerId] - Speed.GetFloat() + tempSpeed;
+                    pc.Notify(GetString("AlchemistSpeedOut"));
+                    pc.MarkDirtySettings();
                 }, SpeedDuration, "Alchemist: Set Speed to default");
                 break;
             case 5: // Quick fix next sabo
                 // Done when making the potion
                 break;
             case 6: // Bloodthirst
-                player.Notify(GetString("AlchemistPotionBloodthirst"));
-                if (!IsBloodthirst(player.PlayerId))
+                pc.Notify(GetString("AlchemistPotionBloodthirst"));
+                if (!IsBloodthirst(pc.PlayerId))
                 {
-                    BloodthirstList.TryAdd(player.PlayerId, player.PlayerId);
+                    BloodthirstList.TryAdd(pc.PlayerId, pc.PlayerId);
                 }
                 break;
             case 7: // Increased vision
                 VisionPotionActive = true;
-                player.MarkDirtySettings();
-                player.Notify(GetString("AlchemistHasVision"), VisionDuration.GetFloat());
+                pc.MarkDirtySettings();
+                pc.Notify(GetString("AlchemistHasVision"), VisionDuration.GetFloat());
                 _ = new LateTask(() =>
                 {
                     VisionPotionActive = false;
-                    player.MarkDirtySettings();
-                    player.Notify(GetString("AlchemistVisionOut"));
+                    pc.MarkDirtySettings();
+                    pc.Notify(GetString("AlchemistVisionOut"));
 
                 }, VisionDuration.GetFloat(), "Alchemist Vision Is Out");
                 break;
@@ -341,23 +335,22 @@ internal class Alchemist : RoleBase
                 // Invisibility
                 // Handled in CoEnterVent
                 break;
-            case 10:
             default: // just in case
-                player.Notify("NoPotion");
+                pc.Notify("NoPotion");
                 break;
         }
 
         PotionID = 10;
-        SendRPC(player);
+        SendRPC(pc);
     }
 
-    public override void OnCoEnterVent(PlayerPhysics __instance, int ventId)
+    public override void OnCoEnterVent(PlayerPhysics physics, int ventId)
     {
         if (!AmongUsClient.Instance.AmHost) return;
         if (PotionID != 8) return;
 
         PotionID = 10;
-        var pc = __instance.myPlayer;
+        var pc = physics.myPlayer;
         NameNotifyManager.Notifies.Remove(pc.PlayerId);
 
         _ = new LateTask(() =>
@@ -365,7 +358,7 @@ internal class Alchemist : RoleBase
             ventedId.Remove(pc.PlayerId);
             ventedId.Add(pc.PlayerId, ventId);
 
-            __instance.RpcBootFromVentDesync(ventId, pc);
+            physics.RpcBootFromVentDesync(ventId, pc);
 
             InvisTime.Add(pc.PlayerId, Utils.GetTimeStamp());
             SendRPC(pc);
