@@ -8,7 +8,7 @@ public class Ghoul : IAddon
     private const int Id = 21900;
     public AddonTypes Type => AddonTypes.Mixed;
 
-    public static bool IsEnable;
+    public static bool IsEnable {get; private set;}
     public static readonly HashSet<byte> KillGhoul = [];
 
     public void SetupCustomOption()
@@ -33,10 +33,9 @@ public class Ghoul : IAddon
 
     public static void ApplyGameOptions(PlayerControl player)
     {
-        if (Main.EnumeratePlayerControls().Any(x => x.Is(CustomRoles.Ghoul) && !x.IsAlive() && x.GetRealKiller()?.PlayerId == player.PlayerId))
+        if (Main.EnumeratePlayerControls().Any(x => x.Is(CustomRoles.Ghoul) && !x.IsAlive() && x.GetRealKiller()?.PlayerId == player.PlayerId) && !player.IsTransformedNeutralApocalypse())
         {
-            if (!player.IsTransformedNeutralApocalypse())
-                KillGhoul.Add(player.PlayerId);
+            KillGhoul.Add(player.PlayerId);
         }
     }
 

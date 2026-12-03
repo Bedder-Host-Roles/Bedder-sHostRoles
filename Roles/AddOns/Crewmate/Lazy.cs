@@ -8,8 +8,8 @@ public class Lazy : IAddon
     private const int Id = 19300;
     public AddonTypes Type => AddonTypes.Helpful;
 
-    private static OptionItem TasklessCrewCanBeLazy;
-    private static OptionItem TaskBasedCrewCanBeLazy;
+    private static OptionItem TasklessCrewCanBeLazy {get; set;}
+    private static OptionItem TaskBasedCrewCanBeLazy {get; set;}
 
     public void SetupCustomOption()
     {

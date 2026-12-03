@@ -9,14 +9,14 @@ namespace BHR;
 public static class NarcManager
 {
     //===========================SETUP================================\\
-    public static CustomRoles RoleForNarcToSpawnAs;
+    public static CustomRoles RoleForNarcToSpawnAs {get; set;}
     public static bool IsNarcAssigned() => RoleForNarcToSpawnAs != CustomRoles.NotAssigned;
     //==================================================================\\
     private static OptionItem NarcSpawnChance;
     private static OptionItem NarcCanUseSabotage;
     private static OptionItem NarcHasCrewVision;
     //public static OptionItem MadmateCanBeNarc;
-    public static OptionItem ImpsCanKillEachOther;
+    public static OptionItem ImpsCanKillEachOther {get; private set;}
 
     public static void SetUpOptionsForNarc(int id = 31400, CustomRoles role = CustomRoles.Narc, CustomGameMode customGameMode = CustomGameMode.Standard, TabGroup tab = TabGroup.Addons)
     {
@@ -63,9 +63,7 @@ public static class NarcManager
 
         if (value < NarcSpawnChance.GetInt() && CustomRoles.Narc.IsEnable())
         {
-            List<CustomRoles> RolesEnabled = CustomRolesHelper.AllRoles
-                                        .Where(r => r.IsEnable() && (r.IsImpostor() /*|| r.IsMadmate()*/) && !r.IsVanilla() && !r.IsGhostRole())
-                                        .ToList();
+            List<CustomRoles> RolesEnabled = [.. CustomRolesHelper.AllRoles.Where(r => r.IsEnable() && r.IsImpostor() && !r.IsVanilla() && !r.IsGhostRole())];
             var RolesToSelect = new List<CustomRoles>();
             foreach (var improle in RolesEnabled)
             {

@@ -8,7 +8,7 @@ public class Rascal : IAddon
     private const int Id = 20800;
     public AddonTypes Type => AddonTypes.Harmful;
 
-    private static OptionItem RascalAppearAsMadmate;
+    private static OptionItem RascalAppearAsMadmate {get; set;}
 
     public void SetupCustomOption()
     {

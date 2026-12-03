@@ -7,9 +7,9 @@ public class Hurried : IAddon
     private const int Id = 21300;
     public AddonTypes Type => AddonTypes.Harmful;
 
-    public static OptionItem CanBeOnMadMate;
-    public static OptionItem CanBeOnTaskBasedCrew;
-    public static OptionItem CanBeConverted;
+    public static OptionItem CanBeOnMadMate {get; private set;}
+    public static OptionItem CanBeOnTaskBasedCrew {get; private set;}
+    public static OptionItem CanBeConverted {get; private set;}
 
     public void SetupCustomOption()
     {
@@ -24,15 +24,19 @@ public class Hurried : IAddon
     { }
     public void Remove(byte playerId)
     { }
+
+    private static bool IgnoresWinRestriction(PlayerControl pc) => 
+        !pc.Is(CustomRoles.Hurried) || 
+        (!pc.GetCustomRole().IsCrewmate() && !pc.Is(CustomRoles.Madmate)) || 
+        pc.GetCustomRole().IsTasklessCrewmate() ||
+        (pc.Is(CustomRoles.Madmate) && !CanBeOnMadMate.GetBool()) ||
+        (pc.GetCustomRole().IsTaskBasedCrewmate() && !CanBeOnTaskBasedCrew.GetBool());
+    
     public static bool CheckWinState(PlayerControl pc)
     {
         if (pc == null) return false;
-        if (!pc.Is(CustomRoles.Hurried)) return true;
-        if (!pc.GetCustomRole().IsCrewmate() && !pc.Is(CustomRoles.Madmate)) return true;
-
-        if (pc.GetCustomRole().IsTasklessCrewmate()) return true;
-        if (pc.Is(CustomRoles.Madmate) && !CanBeOnMadMate.GetBool()) return true;
-        if (pc.GetCustomRole().IsTaskBasedCrewmate() && !CanBeOnTaskBasedCrew.GetBool()) return true;
+        
+        if (IgnoresWinRestriction(pc)) return true;
 
         var taskState = pc.GetPlayerTaskState();
         if (!taskState.hasTasks || taskState.IsTaskFinished) return true;
@@ -44,5 +48,4 @@ public class Hurried : IAddon
         }
         return false;
     }
-    //Hard to check specific player, loop check all player
 }

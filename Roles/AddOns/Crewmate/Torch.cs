@@ -8,8 +8,8 @@ public class Torch : IAddon
     public CustomRoles Role => CustomRoles.Torch;
     private const int Id = 20300;
     public AddonTypes Type => AddonTypes.Helpful;
-    private static OptionItem TorchVision;
-    private static OptionItem TorchAffectedByLights;
+    private static OptionItem TorchVision {get; set;}
+    private static OptionItem TorchAffectedByLights {get; set;}
 
     public void SetupCustomOption()
     {

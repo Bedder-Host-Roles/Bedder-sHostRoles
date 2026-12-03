@@ -10,18 +10,18 @@ public class Workhorse : IAddon
     private const int Id = 23730;
     public AddonTypes Type => AddonTypes.Misc;
     private static readonly HashSet<byte> playerIdList = [];
-    public static bool IsEnable = false;
+    public static bool IsEnable {get; private set;} = false;
 
-    public static Color RoleColor = Utils.GetRoleColor(CustomRoles.Workhorse);
+    public static Color RoleColor {get;} = Utils.GetRoleColor(CustomRoles.Workhorse);
 
-    private static OptionItem OptionAssignOnlyToCrewmate;
-    private static OptionItem OptionNumLongTasks;
-    private static OptionItem OptionNumShortTasks;
-    private static OptionItem OptionSnitchCanBeWorkhorse;
+    private static OptionItem OptionAssignOnlyToCrewmate {get; set;}
+    private static OptionItem OptionNumLongTasks {get; set;}
+    private static OptionItem OptionNumShortTasks {get; set;}
+    private static OptionItem OptionSnitchCanBeWorkhorse {get; set;}
 
-    private static bool AssignOnlyToCrewmate;
-    private static int NumLongTasks;
-    private static int NumShortTasks;
+    private static bool AssignOnlyToCrewmate {get; set;}
+    private static int NumLongTasks {get; set;}
+    private static int NumShortTasks {get; set;}
 
     public void SetupCustomOption()
     {
