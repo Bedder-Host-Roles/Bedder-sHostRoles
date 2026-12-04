@@ -131,7 +131,7 @@ internal static class OnGameJoinedPatch
                 if (!GameStates.IsOnlineGame) return;
                 // Do not send BHR-only handshake RPCs to an official/vanilla host.
                 if ((!GameStates.IsVanillaServer || GameStates.IsLocalGame) && !GameStates.IsModHost)
-                    RPC.RpcRequestRetryVersionCheck();
+                    RPC.OnDoRpcRequestRetryVersionCheck();
                 if (BanManager.CheckEACList(EOSManager.Instance.FriendCode, BanManager.GetHashedPuid(EOSManager.Instance.ProductUserId)) && GameStates.IsOnlineGame)
                 {
                     AmongUsClient.Instance.ExitGame(DisconnectReasons.Banned);

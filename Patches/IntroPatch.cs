@@ -102,7 +102,7 @@ class CoShowIntroPatch
             __instance.CrewmatesKilled.gameObject.SetActive(GameManager.Instance.ShowCrewmatesKilled());
             GameManager.Instance.StartGame();
 
-            RPC.RpcVersionCheck();
+            RPC.OnDoRpcVersionCheck();
         }
 
         IEnumerator CoBegin(IntroCutscene introCutscene)

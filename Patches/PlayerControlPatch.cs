@@ -2084,7 +2084,7 @@ class CmdCheckNameVersionCheckPatch
 {
     public static void Postfix()
     {
-        RPC.RpcVersionCheck();
+        RPC.OnDoRpcVersionCheck();
     }
 }
 [HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.ProtectPlayer))]

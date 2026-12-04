@@ -379,7 +379,7 @@ public class GameStartManagerBeginGamePatch
 
         GameManager.Instance.LogicOptions.SetDirty();
         OptionItem.SyncAllOptions();
-        RPC.RpcVersionCheck();
+        RPC.OnDoRpcVersionCheck();
     }
     private static byte SelectRandomMap()
     {

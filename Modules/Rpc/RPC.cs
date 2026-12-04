@@ -268,7 +268,7 @@ public static class RPCHandlerPatch
             case CustomRPC.RequestRetryVersionCheck:
                 // Reply only to the BHR client that initiated the handshake.
                 // A broadcast would expose this BHR-only RPC to vanilla clients.
-                RPC.RpcVersionCheck(__instance.GetClientId());
+                RPC.OnDoRpcVersionCheck(__instance.GetClientId());
                 break;
 
             case CustomRPC.SyncCustomSettings:
@@ -732,12 +732,12 @@ public static class RPCHandlerPatch
             if (!Main.PlayerVersions.TryGetValue(__instance.GetClientId(), out _))
             {
                 // The host's version response must be addressed to this BHR client only.
-                RPC.RpcVersionCheck(__instance.GetClientId());
+                RPC.OnDoRpcVersionCheck(__instance.GetClientId());
             }
 
             Main.PlayerVersions[__instance.GetClientId()] = new PlayerVersion(version, tag, forkId);
 
-            if (Main.VersionCheat.Value && __instance.GetClientId() == AmongUsClient.Instance.HostId) RPC.RpcVersionCheck();
+            if (Main.VersionCheat.Value && __instance.GetClientId() == AmongUsClient.Instance.HostId) RPC.OnDoRpcVersionCheck();
 
             if (__instance.GetClientId() == Main.HostClientId && cheating)
                 Main.IsHostVersionCheating = true;
@@ -897,7 +897,7 @@ internal static class RPC
         if (!AmongUsClient.Instance.AmHost) return;
         LegacyRpcSenders.SendShowPopUp(pc.NetId, pc.PlayerId, message, title);
     }
-    public static async void RpcVersionCheck(int targetClientId = -1)
+    public static async void OnDoRpcVersionCheck(int targetClientId = -1)
     {
         // Official Among Us servers do not support BHR custom RPCs.
         // Never send the BHR version handshake through a vanilla server.
@@ -936,11 +936,11 @@ internal static class RPC
         catch (Exception ex)
         {
             Logger.Error($"Error while trying to send RPCVersionCheck: {ex}", "RpcVersionCheck");
-            _ = new LateTask(() => RpcVersionCheck(targetClientId), 1f, "Retry RPCVersionCheck");
+            _ = new LateTask(() => OnDoRpcVersionCheck(targetClientId), 1f, "Retry RPCVersionCheck");
         }
     }
 
-    public static async void RpcRequestRetryVersionCheck()
+    public static async void OnDoRpcRequestRetryVersionCheck()
     {
         // A vanilla host cannot answer BHR's custom version-check RPC.
         if (GameStates.IsVanillaServer && !GameStates.IsLocalGame) return;
