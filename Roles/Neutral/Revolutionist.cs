@@ -114,14 +114,6 @@ internal class Revolutionist : RoleBase
         IsDraw[(RevolutionistId, DrawId)] = drawed;
     }
 
-    private static void SetCurrentDrawTargetRPC(byte revoId, byte targetId)
-    {
-        if (PlayerControl.LocalPlayer.PlayerId != revoId)
-        {
-            RoleRpcs.SendSetCurrentDrawTarget(PlayerControl.LocalPlayer.NetId, revoId, targetId);
-        }
-    }
-    public static void ResetCurrentDrawTarget(byte arsonistId) => SetCurrentDrawTargetRPC(arsonistId, 255);
     public static bool IsDrawPlayer(PlayerControl arsonist, PlayerControl target)
     {
         if (arsonist == null && target == null && IsDraw == null) return false;
@@ -175,7 +167,6 @@ internal class Revolutionist : RoleBase
         {
             RevolutionistTimer.TryAdd(killer.PlayerId, (target, 0f));
             NotifyRoles(SpecifySeer: killer, SpecifyTarget: target);
-            SetCurrentDrawTargetRPC(killer.PlayerId, target.PlayerId);
             killer.RpcSetVentInteraction();
         }
         return false;
@@ -196,7 +187,6 @@ internal class Revolutionist : RoleBase
             {
                 RevolutionistTimer.Remove(playerId);
                 NotifyRoles(SpecifySeer: player);
-                ResetCurrentDrawTarget(playerId);
             }
             else
             {
@@ -214,7 +204,6 @@ internal class Revolutionist : RoleBase
                     IsDraw[(playerId, rvTargetId)] = true;
                     SetDrawPlayerRPC(player, rv_target, true);
                     NotifyRoles(SpecifySeer: player, SpecifyTarget: rv_target);
-                    ResetCurrentDrawTarget(playerId);
                     if (IRandom.Instance.Next(100) < RevolutionistKillProbability.GetInt() && !rv_target.IsTransformedNeutralApocalypse())
                     {
                         rvTargetId.SetDeathReason(PlayerState.DeathReason.Sacrifice);
@@ -236,7 +225,6 @@ internal class Revolutionist : RoleBase
                     {
                         RevolutionistTimer.Remove(playerId);
                         NotifyRoles(SpecifySeer: player, SpecifyTarget: rv_target);
-                        ResetCurrentDrawTarget(playerId);
                         Logger.Info($"Canceled: {player.GetNameWithRole()}", "Revolutionist");
                     }
                 }
