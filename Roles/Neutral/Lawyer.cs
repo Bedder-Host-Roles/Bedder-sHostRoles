@@ -19,19 +19,19 @@ internal class Lawyer : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.NeutralBenign;
     //==================================================================\\
 
-    private static OptionItem CanTargetImpostor;
-    private static OptionItem CanTargetNeutralKiller;
-    private static OptionItem CanTargetNeutralApoc;
-    private static OptionItem CanTargetCoven;
-    private static OptionItem CanTargetCrewmate;
-    private static OptionItem CanTargetJester;
-    private static OptionItem ShouldChangeRoleAfterTargetDeath;
-    private static OptionItem ChangeRolesAfterTargetKilled;
-    private static OptionItem KnowTargetRole;
-    private static OptionItem TargetKnowsLawyer;
-    private static OptionItem HasImpostorVision;
+    private static OptionItem CanTargetImpostor {get; set;}
+    private static OptionItem CanTargetNeutralKiller { get; set; }
+    private static OptionItem CanTargetNeutralApoc { get; set; }
+    private static OptionItem CanTargetCoven { get; set; }
+    private static OptionItem CanTargetCrewmate { get; set; }
+    private static OptionItem CanTargetJester { get; set; }
+    private static OptionItem ShouldChangeRoleAfterTargetDeath { get; set; }
+    private static OptionItem ChangeRolesAfterTargetKilled { get; set; }
+    private static OptionItem KnowTargetRole { get; set; }
+    private static OptionItem TargetKnowsLawyer { get; set; }
+    private static OptionItem HasImpostorVision { get; set; }
 
-    public static HashSet<byte> TargetList = [];
+    public static readonly HashSet<byte> TargetList = [];
     private byte TargetId;
 
     public static readonly List<string> ChangeRoles = new List<string>();
@@ -85,7 +85,6 @@ internal class Lawyer : RoleBase
             CustomRoleManager.CheckDeadBodyOthers.Add(OthersAfterPlayerDeathTask);
 
             List<PlayerControl> targetList = [];
-            var rand = IRandom.Instance;
             foreach (var target in Main.EnumeratePlayerControls())
             {
                 if (playerId == target.PlayerId) continue;
@@ -147,7 +146,7 @@ internal class Lawyer : RoleBase
         writer.Write(TargetId);
         LegacyRpcSenders.SendSyncRoleSkill(PlayerControl.LocalPlayer.NetId, _Player.NetId, writer);
     }
-    public override void ReceiveRPC(MessageReader reader, PlayerControl NaN)
+    public override void ReceiveRPC(MessageReader reader, PlayerControl pc)
     {
         bool SetTarget = reader.ReadBoolean();
         byte targetId = reader.ReadByte();
@@ -175,21 +174,21 @@ internal class Lawyer : RoleBase
         ChangeRole(inMeeting);
     }
     public static bool TargetKnowLawyer => TargetKnowsLawyer.GetBool();
-    public override bool KnowRoleTarget(PlayerControl player, PlayerControl target)
+    public override bool KnowRoleTarget(PlayerControl seer, PlayerControl target)
     {
         if (!KnowTargetRole.GetBool()) return false;
-        return player.Is(CustomRoles.Lawyer) && IsTarget(target.PlayerId);
+        return seer.Is(CustomRoles.Lawyer) && IsTarget(target.PlayerId);
     }
 
-    public override string GetMarkOthers(PlayerControl seer, PlayerControl target, bool isForMeeting = false)
+    public override string GetMarkOthers(PlayerControl seer, PlayerControl seen, bool isForMeeting = false)
     {
         if (TargetId == byte.MaxValue) return string.Empty;
 
-        if ((!seer.IsAlive() || seer.Is(CustomRoles.Lawyer)) && IsTarget(target.PlayerId))
+        if ((!seer.IsAlive() || seer.Is(CustomRoles.Lawyer)) && IsTarget(seen.PlayerId))
         {
             return Utils.ColorString(Utils.GetRoleColor(CustomRoles.Lawyer), "♦");
         }
-        else if (seer.IsAlive() && TargetKnowsLawyer.GetBool() && IsTarget(seer.PlayerId) && _state.PlayerId == target.PlayerId)
+        else if (seer.IsAlive() && TargetKnowsLawyer.GetBool() && IsTarget(seer.PlayerId) && _state.PlayerId == seen.PlayerId)
         {
             return Utils.ColorString(Utils.GetRoleColor(CustomRoles.Lawyer), "♦");
         }

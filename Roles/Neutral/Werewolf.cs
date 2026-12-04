@@ -15,10 +15,10 @@ internal class Werewolf : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.NeutralKilling;
     //==================================================================\\
 
-    private static OptionItem KillCooldown;
-    private static OptionItem MaulRadius;
-    private static OptionItem CanVent;
-    private static OptionItem HasImpostorVision;
+    private static OptionItem KillCooldown {get; set;}
+    private static OptionItem MaulRadius {get; set;}
+    private static OptionItem CanVent {get; set;}
+    private static OptionItem HasImpostorVision {get; set;}
 
     public override void SetupCustomOption()
     {
@@ -32,7 +32,7 @@ internal class Werewolf : RoleBase
         HasImpostorVision = BooleanOptionItem.Create(Id + 13, GeneralOption.ImpostorVision, true, TabGroup.NeutralRoles, false).SetParent(CustomRoleSpawnChances[CustomRoles.Werewolf]);
     }
     public override void SetKillCooldown(byte id) => Main.AllPlayerKillCooldown[id] = KillCooldown.GetFloat();
-    public override void ApplyGameOptions(IGameOptions opt, byte id) => opt.SetVision(HasImpostorVision.GetBool());
+    public override void ApplyGameOptions(IGameOptions opt, byte playerId) => opt.SetVision(HasImpostorVision.GetBool());
     public override void SetAbilityButtonText(HudManager hud, byte playerId) => hud.KillButton.OverrideText(Translator.GetString("WerewolfKillButtonText"));
 
     public override bool CanUseKillButton(PlayerControl pc) => true;

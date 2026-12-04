@@ -21,13 +21,13 @@ internal class PlagueBearer : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.NeutralApocalypse;
     //==================================================================\\
 
-    private static OptionItem PlagueBearerCooldownOpt;
-    public static OptionItem PestilenceCooldownOpt;
-    private static OptionItem PlagueBearerCanVent;
-    private static OptionItem PlagueBearerHasImpostorVision;
-    public static OptionItem PestilenceCanVent;
-    public static OptionItem PestilenceHasImpostorVision;
-    public static OptionItem PestilenceKillsGuessers;
+    private static OptionItem PlagueBearerCooldownOpt {get; set;}
+    public static OptionItem PestilenceCooldownOpt {get; private set;}
+    private static OptionItem PlagueBearerCanVent {get; set;}
+    private static OptionItem PlagueBearerHasImpostorVision {get; set;}
+    public static OptionItem PestilenceCanVent {get; private set;}
+    public static OptionItem PestilenceHasImpostorVision {get; private set;}
+    public static OptionItem PestilenceKillsGuessers {get; private set;}
 
     private static readonly Dictionary<byte, HashSet<byte>> PlaguedList = [];
 
@@ -88,7 +88,7 @@ internal class PlagueBearer : RoleBase
         writer.Write(target.PlayerId);
         LegacyRpcSenders.SendSyncRoleSkill(PlayerControl.LocalPlayer.NetId, pc.NetId, writer);
     }
-    public override void ReceiveRPC(MessageReader reader, PlayerControl NaN)
+    public override void ReceiveRPC(MessageReader reader, PlayerControl pc)
     {
         byte PlagueBearerId = reader.ReadByte();
         byte PlaguedId = reader.ReadByte();
@@ -103,23 +103,11 @@ internal class PlagueBearer : RoleBase
             var plagueBearer = plagueBearerId.GetPlayer();
             if (plagueBearer == null || !plagueBearer.IsAlive()) continue;
 
-            if (target.Is(CustomRoles.PlagueBearer) && !isDisconnectOrSelfKill)
-            {
-                PlaguedList[plagueBearerId].Add(seer.PlayerId);
-                SendRPC(plagueBearer, seer);
-                needCheck = true;
-            }
-            else if (isDisconnectOrSelfKill)
+            if (isDisconnectOrSelfKill)
             {
                 needCheck = true;
             }
-            else if (Targets.Contains(seer.PlayerId) && !Targets.Contains(target.PlayerId))
-            {
-                PlaguedList[plagueBearerId].Add(target.PlayerId);
-                SendRPC(plagueBearer, target);
-                needCheck = true;
-            }
-            else if (!Targets.Contains(seer.PlayerId) && Targets.Contains(target.PlayerId))
+            else if ((target.Is(CustomRoles.PlagueBearer) && !isDisconnectOrSelfKill) || (Targets.Contains(seer.PlayerId) && !Targets.Contains(target.PlayerId)) || (!Targets.Contains(seer.PlayerId) && Targets.Contains(target.PlayerId)))
             {
                 PlaguedList[plagueBearerId].Add(seer.PlayerId);
                 SendRPC(plagueBearer, seer);
@@ -201,7 +189,7 @@ internal class PlagueBearer : RoleBase
         }
         return true;
     }
-    private void OnPlayerDead(PlayerControl killer, PlayerControl deadBody, bool inMeeting)
+    private static void OnPlayerDead(PlayerControl killer, PlayerControl deadBody, bool inMeeting)
     {
         if (HasEnabled)
         {
@@ -214,9 +202,9 @@ internal class PlagueBearer : RoleBase
     }
     public override string GetMark(PlayerControl seer, PlayerControl seen, bool isForMeeting = false)
         => IsPlagued(seer.PlayerId, seen.PlayerId) ? ColorString(GetRoleColor(CustomRoles.PlagueBearer), "⦿") : string.Empty;
-    public override string GetMarkOthers(PlayerControl seer, PlayerControl target, bool isForMeeting = false)
+    public override string GetMarkOthers(PlayerControl seer, PlayerControl seen, bool isForMeeting = false)
     {
-        if (playerIdList.Any() && IsPlagued(playerIdList.First(), target.PlayerId) && seer.IsNeutralApocalypse() && seer.PlayerId != playerIdList.First() && !Main.PlayerStates[seer.PlayerId].IsFalseRole)
+        if (playerIdList.Any() && IsPlagued(playerIdList.First(), seen.PlayerId) && seer.IsNeutralApocalypse() && seer.PlayerId != playerIdList.First() && !Main.PlayerStates[seer.PlayerId].IsFalseRole)
         {
             return ColorString(GetRoleColor(CustomRoles.PlagueBearer), "⦿");
         }
@@ -262,12 +250,12 @@ internal class Pestilence : RoleBase
         return true;
     }
 
-    public override bool OnRoleGuess(bool isUI, PlayerControl target, PlayerControl pc, CustomRoles role, ref bool guesserSuicide)
+    public override bool OnRoleGuess(bool isUI, PlayerControl target, PlayerControl guesser, CustomRoles role, ref bool guesserSuicide)
     {
         if (PlagueBearer.PestilenceKillsGuessers.GetBool())
         {
             if (role != CustomRoles.Pestilence) return false;
-            pc.ShowInfoMessage(isUI, GetString("GuessPestilence"));
+            guesser.ShowInfoMessage(isUI, GetString("GuessPestilence"));
 
             guesserSuicide = true;
             Logger.Msg($"Is Active: {guesserSuicide}", "guesserSuicide - Pestilence");

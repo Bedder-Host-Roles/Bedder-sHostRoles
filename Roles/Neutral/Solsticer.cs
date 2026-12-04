@@ -6,6 +6,7 @@ using BHR.Roles.Core;
 using static BHR.MeetingHudStartPatch;
 using static BHR.Options;
 using static BHR.Translator;
+using System;
 
 namespace BHR.Roles.Neutral;
 
@@ -19,21 +20,21 @@ internal class Solsticer : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.NeutralChaos;
     //==================================================================\\
 
-    private static OptionItem EveryOneKnowSolsticer;
-    private static OptionItem SolsticerCanVent;
-    private static OptionItem SolsticerKnowKiller;
-    public static OptionItem SolsticerCanGuess;
-    private static OptionItem SolsticerSpeed;
-    private static OptionItem AddTasksPreDeadPlayer;
-    private static OptionItem RemainingTasksToBeWarned;
+    private static OptionItem EveryOneKnowSolsticer {get; set;}
+    private static OptionItem SolsticerCanVent {get; set;}
+    private static OptionItem SolsticerKnowKiller {get; set;}
+    public static OptionItem SolsticerCanGuess {get; private set;}
+    private static OptionItem SolsticerSpeed {get; set;}
+    private static OptionItem AddTasksPreDeadPlayer {get; set;}
+    private static OptionItem RemainingTasksToBeWarned {get; set;}
 
-    private static byte playerid = byte.MaxValue;
-    private static bool patched = false;
-    public static int AddShortTasks = 0;
-    private static int Count = 0;
-    private static bool warningActived = false;
-    private static bool CanGuess = true;
-    private static string MurderMessage = string.Empty;
+    private static byte Playerid {get; set;} = byte.MaxValue;
+    private static bool Patched {get; set;} = false;
+    public static int AddShortTasks {get; set;} = 0;
+    private static int Count {get; set;} = 0;
+    private static bool WarningActived {get; set;} = false;
+    private static bool CanGuess {get; set;} = true;
+    private static string MurderMessage {get; set;} = string.Empty;
 
     public override void SetupCustomOption()
     {
@@ -56,9 +57,9 @@ internal class Solsticer : RoleBase
     }
     public override void Init()
     {
-        playerid = byte.MaxValue;
-        warningActived = false;
-        patched = false;
+        Playerid = byte.MaxValue;
+        WarningActived = false;
+        Patched = false;
         AddShortTasks = 0;
         Count = 0;
         CanGuess = true;
@@ -67,14 +68,14 @@ internal class Solsticer : RoleBase
 
     public override void Add(byte playerId)
     {
-        playerid = playerId;
+        Playerid = playerId;
 
     }
-    public override void ApplyGameOptions(IGameOptions opt, byte id)
+    public override void ApplyGameOptions(IGameOptions opt, byte playerId)
     {
         AURoleOptions.EngineerCooldown = 1f;
         AURoleOptions.EngineerInVentMaxTime = 0f;
-        AURoleOptions.PlayerSpeedMod = !patched ? SolsticerSpeed.GetFloat() : 0.5f;
+        AURoleOptions.PlayerSpeedMod = !Patched ? SolsticerSpeed.GetFloat() : 0.5f;
     } //Enabled Solsticer can vent
 
     public override bool HasTasks(NetworkedPlayerInfo player, CustomRoles role, bool ForRecompute) => !ForRecompute;
@@ -86,7 +87,7 @@ internal class Solsticer : RoleBase
         // Sycn for modded clients
         SendRPC();
 
-        if (patched)
+        if (Patched)
         {
             ResetTasks(player);
         }
@@ -105,14 +106,14 @@ internal class Solsticer : RoleBase
         return true;
     }
 
-    public override string GetSuffixOthers(PlayerControl seer, PlayerControl target, bool IsForMeeting = false)
+    public override string GetSuffixOthers(PlayerControl seer, PlayerControl seen, bool isForMeeting = false)
     {
-        if (IsForMeeting || !warningActived || seer.Is(CustomRoles.Solsticer)) return string.Empty;
-        if (seer.PlayerId != target.PlayerId && !target.Is(CustomRoles.Solsticer)) return string.Empty;
+        if (isForMeeting || !WarningActived || seer.Is(CustomRoles.Solsticer)) return string.Empty;
+        if (seer.PlayerId != seen.PlayerId && !seen.Is(CustomRoles.Solsticer)) return string.Empty;
 
         var warning = "⚠";
-        if (IsSolsticerTarget(seer, onlyKiller: true) && !target.Is(CustomRoles.Solsticer))
-            warning += TargetArrow.GetArrows(seer, playerid);
+        if (IsSolsticerTarget(seer, onlyKiller: true) && !seen.Is(CustomRoles.Solsticer))
+            warning += TargetArrow.GetArrows(seer, Playerid);
 
         return Utils.ColorString(Utils.GetRoleColor(CustomRoles.Solsticer), warning);
     }
@@ -122,7 +123,7 @@ internal class Solsticer : RoleBase
         {
             TargetArrow.Add(target.PlayerId, pc.PlayerId);
         }
-        warningActived = true;
+        WarningActived = true;
         SendRPC();
         Utils.NotifyRoles(SpecifyTarget: pc);
     }
@@ -139,7 +140,7 @@ internal class Solsticer : RoleBase
             ReportDeadBodyPatch.CanReport[target.PlayerId] = false;
             target.Notify(string.Format(GetString("SolsticerMurdered"), killer.GetRealName()));
             target.RpcGuardAndKill();
-            patched = true;
+            Patched = true;
             target.MarkDirtySettings();
             ResetTasks(target);
             if (EveryOneKnowSolsticer.GetBool())
@@ -165,12 +166,12 @@ internal class Solsticer : RoleBase
             ResetTasks(pc);
         }
         MurderMessage = "";
-        patched = false;
+        Patched = false;
     }
     public override void OnFixedUpdate(PlayerControl player, bool lowLoad, long nowTime, int timerLowLoad)
     {
         if (lowLoad) return;
-        if (patched)
+        if (Patched)
         {
             Count--;
 
@@ -183,13 +184,13 @@ internal class Solsticer : RoleBase
             if (dis < 1f)
                 return;
 
-            if (!patched) return;
+            if (!Patched) return;
             player.RpcTeleport(pos);
         }
         else if (GameStates.IsInGame)
         {
             var playerId = player.PlayerId;
-            if (Main.AllPlayerSpeed[playerId] != SolsticerSpeed.GetFloat())
+            if (Math.Abs(Main.AllPlayerSpeed[playerId] - SolsticerSpeed.GetFloat()) > 0.001f)
             {
                 Main.AllPlayerSpeed[playerId] = SolsticerSpeed.GetFloat();
                 player.MarkDirtySettings();
@@ -199,7 +200,7 @@ internal class Solsticer : RoleBase
     private void SendRPC()
     {
         var writer = MessageWriter.Get(SendOption.Reliable); //SyncSolsticerNotify
-        var taskState = Utils.GetPlayerById(playerid).GetPlayerTaskState();
+        var taskState = Utils.GetPlayerById(Playerid).GetPlayerTaskState();
         if (taskState != null)
         {
             writer.Write(taskState.AllTasksCount);
@@ -210,19 +211,19 @@ internal class Solsticer : RoleBase
             writer.Write(0);
             writer.Write(0);
         }
-        writer.Write(playerid);
+        writer.Write(Playerid);
         LegacyRpcSenders.SendSyncRoleSkill(PlayerControl.LocalPlayer.NetId, _Player.NetId, writer);
     }
-    public override void ReceiveRPC(MessageReader reader, PlayerControl NaN)
+    public override void ReceiveRPC(MessageReader reader, PlayerControl pc)
     {
         Logger.Info("syncsolsticer", "solsticer");
         int AllCount = reader.ReadInt32();
         int CompletedCount = reader.ReadInt32();
-        playerid = reader.ReadByte();
+        Playerid = reader.ReadByte();
 
         if (AllCount != byte.MaxValue && CompletedCount != byte.MaxValue)
         {
-            var taskState = Utils.GetPlayerById(playerid).GetPlayerTaskState();
+            var taskState = Utils.GetPlayerById(Playerid).GetPlayerTaskState();
             taskState.AllTasksCount = AllCount;
             taskState.CompletedTasksCount = CompletedCount;
         }
@@ -240,20 +241,20 @@ internal class Solsticer : RoleBase
         pc.RpcGuardAndKill();
         pc.Notify(GetString("SolsticerTasksReset"));
         Main.EnumeratePlayerControls().Do(x => TargetArrow.Remove(x.PlayerId, pc.PlayerId));
-        warningActived = false;
+        WarningActived = false;
         SendRPC();
     }
     public static void SetShortTasksToAdd()
     {
-        var TotalPlayer = Main.PlayerStates.Count(x => x.Value.Disconnected == false);
+        var TotalPlayer = Main.PlayerStates.Count(x => !x.Value.Disconnected);
         var AlivePlayer = Main.AllAlivePlayerControls.Count;
 
         AddShortTasks = (int)((TotalPlayer - AlivePlayer) * AddTasksPreDeadPlayer.GetFloat());
     }
-    public override bool CheckMisGuessed(bool isUI, PlayerControl pc, PlayerControl target, CustomRoles role, ref bool guesserSuicide)
+    public override bool CheckMisGuessed(bool isUI, PlayerControl guesser, PlayerControl target, CustomRoles role, ref bool guesserSuicide)
     {
-        var dp = guesserSuicide ? pc : target;
-        if (pc.PlayerId == target.PlayerId)
+        var dp = guesserSuicide ? guesser : target;
+        if (guesser.PlayerId == target.PlayerId)
         {
             CanGuess = false;
             _ = new LateTask(() => { Utils.SendMessage(GetString("SolsticerMisGuessed"), dp.PlayerId, Utils.ColorString(Utils.GetRoleColor(CustomRoles.Solsticer), GetString("GuessKillTitle")), true); }, 0.6f, "Solsticer MisGuess Msg");
@@ -261,27 +262,27 @@ internal class Solsticer : RoleBase
         }
         return false;
     }
-    public override bool OnRoleGuess(bool isUI, PlayerControl target, PlayerControl pc, CustomRoles role, ref bool guesserSuicide)
+    public override bool OnRoleGuess(bool isUI, PlayerControl target, PlayerControl guesser, CustomRoles role, ref bool guesserSuicide)
     {
         if (role == CustomRoles.Solsticer)
         {
-            pc.ShowInfoMessage(isUI, GetString("GuessSolsticer"));
+            guesser.ShowInfoMessage(isUI, GetString("GuessSolsticer"));
             return true;
         }
         return false;
     }
-    public override bool GuessCheck(bool isUI, PlayerControl pc, PlayerControl target, CustomRoles role, ref bool guesserSuicide)
+    public override bool GuessCheck(bool isUI, PlayerControl guesser, PlayerControl target, CustomRoles role, ref bool guesserSuicide)
     {
         if (!CanGuess || !SolsticerCanGuess.GetBool())
         {
-            pc.ShowInfoMessage(isUI, GetString("SolsticerGuessMax"));
+            guesser.ShowInfoMessage(isUI, GetString("SolsticerGuessMax"));
             return true;
         }
         return false;
     }
     public override void OnReportDeadBody(PlayerControl reporter, NetworkedPlayerInfo target)
     {
-        patched = false;
+        Patched = false;
     }
     public override void OnMeetingHudStart(PlayerControl pc)
     {

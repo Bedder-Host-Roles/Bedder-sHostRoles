@@ -20,14 +20,14 @@ internal class Cultist : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.NeutralKilling;
     //==================================================================\\
 
-    private static OptionItem CharmCooldown;
-    private static OptionItem CharmCooldownIncrese;
-    private static OptionItem CharmMax;
-    private static OptionItem KnowTargetRole;
-    private static OptionItem TargetKnowOtherTarget;
-    private static OptionItem CanCharmNeutral;
-    private static OptionItem CanCharmCoven;
-    public static OptionItem CharmedCountMode;
+    private static OptionItem CharmCooldown {get; set;}
+    private static OptionItem CharmCooldownIncrese {get; set;}
+    private static OptionItem CharmMax {get; set;}
+    private static OptionItem KnowTargetRole {get; set;}
+    private static OptionItem TargetKnowOtherTarget {get; set;}
+    private static OptionItem CanCharmNeutral {get; set;}
+    private static OptionItem CanCharmCoven {get; set;}
+    public static OptionItem CharmedCountMode {get; private set;}
 
     [Obfuscation(Exclude = true)]
     private enum CharmedCountModeSelectList
@@ -61,7 +61,7 @@ internal class Cultist : RoleBase
         var currentAbilityUse = id.GetAbilityUseLimit();
         Main.AllPlayerKillCooldown[id] = currentAbilityUse >= 1 ? CharmCooldown.GetFloat() + (CharmMax.GetInt() - currentAbilityUse) * CharmCooldownIncrese.GetFloat() : 300f;
     }
-    public override bool CanUseKillButton(PlayerControl player) => player.GetAbilityUseLimit() >= 1;
+    public override bool CanUseKillButton(PlayerControl pc) => pc.GetAbilityUseLimit() >= 1;
     public override bool OnCheckMurderAsKiller(PlayerControl killer, PlayerControl target)
     {
         if (Mini.Age < 18 && (target.Is(CustomRoles.NiceMini) || target.Is(CustomRoles.EvilMini)))

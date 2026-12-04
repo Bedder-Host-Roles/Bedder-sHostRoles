@@ -28,11 +28,10 @@ internal class Cupid : RoleBase
     private static readonly Dictionary<byte, byte?> firstArrow = [];
     private static readonly Dictionary<byte, bool> isProtecting = [];
 
-    // Your arrow couldn’t charm the target
-    private static OptionItem CharmCooldown;
-    public static OptionItem LoversKnowCupid;
-    private static OptionItem ProtectCooldown;
-    private static OptionItem ProtectDuration;
+    private static OptionItem CharmCooldown {get; set;}
+    public static OptionItem LoversKnowCupid {get; private set;}
+    private static OptionItem ProtectCooldown {get; set;}
+    private static OptionItem ProtectDuration {get; set;}
 
     public override void SetupCustomOption()
     {
@@ -82,7 +81,7 @@ internal class Cupid : RoleBase
 
         LegacyRpcSenders.SendSyncRoleSkill(PlayerControl.LocalPlayer.NetId, _Player.NetId, writer);
     }
-    public override void ReceiveRPC(MessageReader reader, PlayerControl NaN)
+    public override void ReceiveRPC(MessageReader reader, PlayerControl pc)
     {
         cupidArrows.Clear();
         var count = reader.ReadInt16();
@@ -244,7 +243,7 @@ internal class Cupid : RoleBase
 
         if (poly.cupid.Is(CustomRoles.Cupid))
         {
-
+            // Cupid is the first player, no need to swap
         }
         else if (poly.p1.Is(CustomRoles.Cupid))
         {
@@ -265,7 +264,7 @@ internal class Cupid : RoleBase
     {
         AURoleOptions.ShapeshifterCooldown = CharmCooldown.GetFloat();
     }
-    public override void SetAbilityButtonText(HudManager hud, byte id)
+    public override void SetAbilityButtonText(HudManager hud, byte playerId)
     {
         hud.KillButton.OverrideText(GetString("Cupid.Protect"));
         hud.AbilityButton.OverrideText(GetString("Cupid.Charm"));

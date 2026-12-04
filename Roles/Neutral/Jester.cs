@@ -18,14 +18,14 @@ internal class Jester : RoleBase
     public override bool BlockMoveInVent(PlayerControl pc) => CantMoveInVents.GetBool();
     //==================================================================\\
 
-    private static OptionItem CanUseMeetingButton;
-    private static OptionItem HasImpostorVision;
-    private static OptionItem CanVent;
-    public static OptionItem CantMoveInVents;
-    private static OptionItem MeetingsNeededForWin;
-    private static OptionItem HideJesterVote;
-    public static OptionItem SunnyboyChance;
-    private static OptionItem RevealJesterUponEjection;
+    private static OptionItem CanUseMeetingButton { get; set; }
+    private static OptionItem HasImpostorVision { get; set; }
+    private static OptionItem CanVent { get; set; }
+    public static OptionItem CantMoveInVents { get; private set; }
+    private static OptionItem MeetingsNeededForWin { get; set; }
+    private static OptionItem HideJesterVote { get; set; }
+    public static OptionItem SunnyboyChance { get; private set; }
+    private static OptionItem RevealJesterUponEjection { get; set; }
 
     public override void SetupCustomOption()
     {
@@ -55,7 +55,7 @@ internal class Jester : RoleBase
         AURoleOptions.EngineerInVentMaxTime = 0f;
         opt.SetVision(HasImpostorVision.GetBool());
     }
-    public override bool HideVote(PlayerVoteArea votedPlayer) => HideJesterVote.GetBool();
+    public override bool HideVote(PlayerVoteArea PVA) => HideJesterVote.GetBool();
     public override bool OnCheckStartMeeting(PlayerControl reporter) => CanUseMeetingButton.GetBool();
 
     public override void CheckExile(NetworkedPlayerInfo exiled, ref bool DecidedWinner, bool isMeetingHud, ref string name)
@@ -82,13 +82,10 @@ internal class Jester : RoleBase
                 foreach (var executionerId in Executioner.playerIdList)
                 {
                     var executioner = executionerId.GetPlayer();
-                    if (executioner.IsAlive() && executioner.GetRoleClass() is Executioner executionerClass)
+                    if (executioner.IsAlive() && executioner.GetRoleClass() is Executioner executionerClass && executionerClass.IsTarget(exiled.PlayerId))
                     {
-                        if (executionerClass.IsTarget(exiled.PlayerId))
-                        {
-                            CustomWinnerHolder.AdditionalWinnerTeams.Add(AdditionalWinners.Executioner);
-                            CustomWinnerHolder.WinnerIds.Add(executionerId);
-                        }
+                        CustomWinnerHolder.AdditionalWinnerTeams.Add(AdditionalWinners.Executioner);
+                        CustomWinnerHolder.WinnerIds.Add(executionerId);
                     }
                 }
                 DecidedWinner = true;

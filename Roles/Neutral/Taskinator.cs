@@ -15,11 +15,11 @@ internal class Taskinator : PariahManager
     public override Custom_RoleType ThisRoleType => Custom_RoleType.NeutralPariah;
     //==================================================================\\
 
-    private static OptionItem TaskMarkPerRoundOpt;
+    private static OptionItem TaskMarkPerRoundOpt {get; set;}
 
     private readonly HashSet<int> TaskIndex = [];
 
-    private static int maxTasksMarkedPerRound = new();
+    private static int MaxTasksMarkedPerRound {get; set;} = new();
 
     public override void SetupCustomOption()
     {
@@ -32,7 +32,7 @@ internal class Taskinator : PariahManager
     public override void Init()
     {
         TaskIndex.Clear();
-        maxTasksMarkedPerRound = TaskMarkPerRoundOpt.GetInt();
+        MaxTasksMarkedPerRound = TaskMarkPerRoundOpt.GetInt();
     }
     public override void Add(byte playerId)
     {
@@ -53,35 +53,35 @@ internal class Taskinator : PariahManager
         AURoleOptions.EngineerCooldown = 1f;
         AURoleOptions.EngineerInVentMaxTime = 0f;
     }
-    public override void OnOthersTaskComplete(PlayerControl player, PlayerTask task, bool playerIsOverridden, PlayerControl realPlayer)
+    public override void OnOthersTaskComplete(PlayerControl pc, PlayerTask task, bool playerIsOverridden, PlayerControl realPlayer)
     {
-        if (player == null || _Player == null) return;
-        if (!player.IsAlive()) return;
+        if (pc == null || _Player == null) return;
+        if (!pc.IsAlive()) return;
 
         var taskinator = _Player;
-        byte playerId = player.PlayerId;
+        byte playerId = pc.PlayerId;
 
-        if (player.Is(CustomRoles.Taskinator))
+        if (pc.Is(CustomRoles.Taskinator))
         {
             var abilityUseLimit = playerId.GetAbilityUseLimit();
-            if (abilityUseLimit >= maxTasksMarkedPerRound)
+            if (abilityUseLimit >= MaxTasksMarkedPerRound)
             {
-                Logger.Info($"Max task per round ({abilityUseLimit}) reached for {player.GetNameWithRole()}", "Taskinator");
+                Logger.Info($"Max task per round ({abilityUseLimit}) reached for {pc.GetNameWithRole()}", "Taskinator");
                 return;
             }
             TaskIndex.Add(task.Index);
-            player.RpcIncreaseAbilityUseLimitBy(1);
-            player.Notify(GetString("TaskinatorBombPlanted"));
+            pc.RpcIncreaseAbilityUseLimitBy(1);
+            pc.Notify(GetString("TaskinatorBombPlanted"));
         }
-        else if (TaskIndex.Contains(task.Index) && taskinator.RpcCheckAndMurder(player, true))
+        else if (TaskIndex.Contains(task.Index) && taskinator.RpcCheckAndMurder(pc, true))
         {
             TaskIndex.Remove(task.Index);
 
-            player.SetDeathReason(PlayerState.DeathReason.Bombed);
-            player.RpcMurderPlayer(player);
-            player.SetRealKiller(taskinator);
+            pc.SetDeathReason(PlayerState.DeathReason.Bombed);
+            pc.RpcMurderPlayer(pc);
+            pc.SetRealKiller(taskinator);
 
-            Logger.Info($"{player.GetAllRoleName()} died because of {taskinator.GetNameWithRole()}", "Taskinator");
+            Logger.Info($"{pc.GetAllRoleName()} died because of {taskinator.GetNameWithRole()}", "Taskinator");
         }
     }
 }

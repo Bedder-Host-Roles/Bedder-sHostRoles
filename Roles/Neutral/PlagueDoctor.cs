@@ -22,22 +22,22 @@ internal class PlagueDoctor : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.NeutralKilling;
     //==================================================================\\
 
-    private static OptionItem OptionInfectLimit;
-    private static OptionItem OptionInfectWhenKilled;
-    private static OptionItem OptionInfectTime;
-    private static OptionItem OptionInfectDistance;
-    private static OptionItem OptionInfectInactiveTime;
-    private static OptionItem OptionInfectCanInfectSelf;
-    private static OptionItem OptionInfectCanInfectVent;
+    private static OptionItem OptionInfectLimit {get; set;}
+    private static OptionItem OptionInfectWhenKilled {get; set;}
+    private static OptionItem OptionInfectTime {get; set;}
+    private static OptionItem OptionInfectDistance {get; set;}
+    private static OptionItem OptionInfectInactiveTime {get; set;}
+    private static OptionItem OptionInfectCanInfectSelf {get; set;}
+    private static OptionItem OptionInfectCanInfectVent {get; set;}
 
     private bool InfectActive;
     private bool LateCheckWin;
-    private static bool InfectWhenKilled;
+    private static bool InfectWhenKilled {get; set;}
     private float InfectTime;
     private float InfectDistance;
-    private static float InfectInactiveTime;
-    private static bool CanInfectSelf;
-    private static bool CanInfectVent;
+    private static float InfectInactiveTime {get; set;}
+    private static bool CanInfectSelf {get; set;}
+    private static bool CanInfectVent {get; set;}
 
     private static readonly Dictionary<byte, float> InfectInfos = [];
 
@@ -94,7 +94,7 @@ internal class PlagueDoctor : RoleBase
 
     public override bool CanUseKillButton(PlayerControl pc) => pc.GetAbilityUseLimit() > 0;
 
-    public override void ApplyGameOptions(IGameOptions opt, byte id) => opt.SetVision(false);
+    public override void ApplyGameOptions(IGameOptions opt, byte playerId) => opt.SetVision(false);
 
     public override void SetAbilityButtonText(HudManager hud, byte playerId)
     {
@@ -112,7 +112,7 @@ internal class PlagueDoctor : RoleBase
         writer.Write(rate);
         LegacyRpcSenders.SendSyncRoleSkill(PlayerControl.LocalPlayer.NetId, _Player.NetId, writer);
     }
-    public override void ReceiveRPC(MessageReader reader, PlayerControl NaN)
+    public override void ReceiveRPC(MessageReader reader, PlayerControl pc)
     {
         var targetId = reader.ReadByte();
         var rate = reader.ReadSingle();
@@ -141,7 +141,7 @@ internal class PlagueDoctor : RoleBase
     {
         LateCheckWin = true;
     }
-    public override void OnReportDeadBody(PlayerControl W, NetworkedPlayerInfo L)
+    public override void OnReportDeadBody(PlayerControl reporter, NetworkedPlayerInfo target)
     {
         InfectActive = false;
     }
@@ -212,23 +212,22 @@ internal class PlagueDoctor : RoleBase
         InfectInactiveTime, "ResetInfectInactiveTime");
     }
 
-    public override string GetMarkOthers(PlayerControl seer, PlayerControl seen, bool IsForMeeting = false)
+    public override string GetMarkOthers(PlayerControl seer, PlayerControl seen, bool isForMeeting = false)
     {
         if (!CanInfect(seen)) return string.Empty;
         if (!seer.Is(CustomRoles.PlagueDoctor) && seer.IsAlive()) return string.Empty;
         return Utils.ColorString(Utils.GetRoleColor(CustomRoles.PlagueDoctor), GetInfectRateCharactor(seen));
     }
-    public override string GetLowerTextOthers(PlayerControl seer, PlayerControl seen = null, bool IsForMeeting = false, bool znowupierdol = false)
+    public override string GetLowerTextOthers(PlayerControl seer, PlayerControl seen = null, bool isForMeeting = false, bool isForHud = false)
     {
         seen ??= seer;
         if (!seen.Is(CustomRoles.PlagueDoctor)) return string.Empty;
         if (!seer.Is(CustomRoles.PlagueDoctor) && seer.IsAlive()) return string.Empty;
 
         var str = new StringBuilder(40);
-        foreach (PlayerControl player in Main.EnumerateAlivePlayerControls())
+        foreach (PlayerControl player in Main.EnumerateAlivePlayerControls().Where(p => !p.Is(CustomRoles.PlagueDoctor)))
         {
-            if (!player.Is(CustomRoles.PlagueDoctor))
-                str.Append(GetInfectRateCharactor(player));
+            str.Append(GetInfectRateCharactor(player));
         }
         return Utils.ColorString(Utils.GetRoleColor(CustomRoles.PlagueDoctor), str.ToString());
     }

@@ -19,11 +19,11 @@ internal class Revolutionist : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.NeutralChaos;
     //==================================================================\\
 
-    private static OptionItem RevolutionistDrawTime;
-    private static OptionItem RevolutionistCooldown;
-    private static OptionItem RevolutionistDrawCount;
-    private static OptionItem RevolutionistKillProbability;
-    private static OptionItem RevolutionistVentCountDown;
+    private static OptionItem RevolutionistDrawTime {get; set;}
+    private static OptionItem RevolutionistCooldown {get; set;}
+    private static OptionItem RevolutionistDrawCount {get; set;}
+    private static OptionItem RevolutionistKillProbability {get; set;}
+    private static OptionItem RevolutionistVentCountDown {get; set;}
 
 
     public static readonly Dictionary<(byte, byte), bool> IsDraw = [];
@@ -32,24 +32,22 @@ internal class Revolutionist : RoleBase
     private static readonly Dictionary<byte, long> RevolutionistLastTime = [];
     private static readonly Dictionary<byte, int> RevolutionistCountdown = [];
 
-    private static byte CurrentDrawTarget = byte.MaxValue;
-
     public override void SetupCustomOption()
     {
-        SetupRoleOptions(15200, TabGroup.NeutralRoles, CustomRoles.Revolutionist);
-        RevolutionistDrawTime = FloatOptionItem.Create(15202, GeneralOption.AbilityDuration, new(0f, 10f, 1f), 3f, TabGroup.NeutralRoles, false)
+        SetupRoleOptions(Id, TabGroup.NeutralRoles, CustomRoles.Revolutionist);
+        RevolutionistDrawTime = FloatOptionItem.Create(Id + 2, GeneralOption.AbilityDuration, new(0f, 10f, 1f), 3f, TabGroup.NeutralRoles, false)
             .SetParent(CustomRoleSpawnChances[CustomRoles.Revolutionist])
             .SetValueFormat(OptionFormat.Seconds);
-        RevolutionistCooldown = FloatOptionItem.Create(15203, GeneralOption.AbilityCooldown, new(5f, 100f, 1f), 10f, TabGroup.NeutralRoles, false)
+        RevolutionistCooldown = FloatOptionItem.Create(Id + 3, GeneralOption.AbilityCooldown, new(5f, 100f, 1f), 10f, TabGroup.NeutralRoles, false)
             .SetParent(CustomRoleSpawnChances[CustomRoles.Revolutionist])
             .SetValueFormat(OptionFormat.Seconds);
-        RevolutionistDrawCount = IntegerOptionItem.Create(15204, "RevolutionistDrawCount", new(1, 14, 1), 6, TabGroup.NeutralRoles, false)
+        RevolutionistDrawCount = IntegerOptionItem.Create(Id + 4, "RevolutionistDrawCount", new(1, 14, 1), 6, TabGroup.NeutralRoles, false)
             .SetParent(CustomRoleSpawnChances[CustomRoles.Revolutionist])
             .SetValueFormat(OptionFormat.Players);
-        RevolutionistKillProbability = IntegerOptionItem.Create(15205, "RevolutionistKillProbability", new(0, 100, 5), 15, TabGroup.NeutralRoles, false)
+        RevolutionistKillProbability = IntegerOptionItem.Create(Id + 5, "RevolutionistKillProbability", new(0, 100, 5), 15, TabGroup.NeutralRoles, false)
             .SetParent(CustomRoleSpawnChances[CustomRoles.Revolutionist])
             .SetValueFormat(OptionFormat.Percent);
-        RevolutionistVentCountDown = FloatOptionItem.Create(15206, "RevolutionistVentCountDown", new(1f, 180f, 1f), 15f, TabGroup.NeutralRoles, false)
+        RevolutionistVentCountDown = FloatOptionItem.Create(Id + 6, "RevolutionistVentCountDown", new(1f, 180f, 1f), 15f, TabGroup.NeutralRoles, false)
             .SetParent(CustomRoleSpawnChances[CustomRoles.Revolutionist])
             .SetValueFormat(OptionFormat.Seconds);
     }
@@ -60,7 +58,6 @@ internal class Revolutionist : RoleBase
         RevolutionistStart.Clear();
         RevolutionistLastTime.Clear();
         RevolutionistCountdown.Clear();
-        CurrentDrawTarget = byte.MaxValue;
     }
     public override void Add(byte playerId)
     {
@@ -119,21 +116,10 @@ internal class Revolutionist : RoleBase
 
     private static void SetCurrentDrawTargetRPC(byte revoId, byte targetId)
     {
-        if (PlayerControl.LocalPlayer.PlayerId == revoId)
-        {
-            CurrentDrawTarget = targetId;
-        }
-        else
+        if (PlayerControl.LocalPlayer.PlayerId != revoId)
         {
             RoleRpcs.SendSetCurrentDrawTarget(PlayerControl.LocalPlayer.NetId, revoId, targetId);
         }
-    }
-    public static void ReceiveSetCurrentDrawTarget(MessageReader reader)
-    {
-        byte RevolutionistId = reader.ReadByte();
-        byte doTargetId = reader.ReadByte();
-        if (PlayerControl.LocalPlayer.PlayerId == RevolutionistId)
-            CurrentDrawTarget = doTargetId;
     }
     public static void ResetCurrentDrawTarget(byte arsonistId) => SetCurrentDrawTargetRPC(arsonistId, 255);
     public static bool IsDrawPlayer(PlayerControl arsonist, PlayerControl target)
@@ -166,19 +152,21 @@ internal class Revolutionist : RoleBase
         }
         return (draw, all);
     }
-    public override string GetMark(PlayerControl seer, PlayerControl target = null, bool isForMeeting = false)
+    public override string GetMark(PlayerControl seer, PlayerControl seen, bool isForMeeting = false)
     {
-        if (IsDrawPlayer(seer, target))
+        if (IsDrawPlayer(seer, seen))
             return $"<color={GetRoleColorCode(CustomRoles.Revolutionist)}>●</color>";
 
-        if (RevolutionistTimer.TryGetValue(seer.PlayerId, out var re_kvp) && re_kvp.Item1 == target)
+        if (RevolutionistTimer.TryGetValue(seer.PlayerId, out var re_kvp) && re_kvp.Item1 == seen)
             return $"<color={GetRoleColorCode(CustomRoles.Revolutionist)}>○</color>";
 
         return string.Empty;
     }
 
+    private static int GetRevolutionistCountdown(byte playerId)
+        => RevolutionistCountdown.TryGetValue(playerId, out var x) ? x : 10;
     public override string GetLowerText(PlayerControl seer, PlayerControl seen = null, bool isForMeeting = false, bool isForHud = false)
-        => !isForMeeting ? ColorString(GetRoleColor(CustomRoles.Revolutionist), string.Format(GetString("EnterVentWinCountDown"), RevolutionistCountdown.TryGetValue(seer.PlayerId, out var x) ? x : 10)) : string.Empty;
+        => !isForMeeting ? ColorString(GetRoleColor(CustomRoles.Revolutionist), string.Format(GetString("EnterVentWinCountDown"), GetRevolutionistCountdown(seer.PlayerId))) : string.Empty;
 
     public override bool OnCheckMurderAsKiller(PlayerControl killer, PlayerControl target)
     {
@@ -304,15 +292,15 @@ internal class Revolutionist : RoleBase
             }
         }
     }
-    public override bool OnCoEnterVentOthers(PlayerPhysics __instance, int ventId)
+    public override bool OnCoEnterVentOthers(PlayerPhysics physics, int ventId)
     {
-        if (AmongUsClient.Instance.IsGameStarted && IsDrawDone(__instance.myPlayer))
+        if (AmongUsClient.Instance.IsGameStarted && IsDrawDone(physics.myPlayer))
         {
-            if (!CustomWinnerHolder.CheckForConvertedWinner(__instance.myPlayer.PlayerId))
+            if (!CustomWinnerHolder.CheckForConvertedWinner(physics.myPlayer.PlayerId))
             {
                 CustomWinnerHolder.ResetAndSetWinner(CustomWinner.Revolutionist);
-                GetDrawPlayerCount(__instance.myPlayer.PlayerId, out var x);
-                CustomWinnerHolder.WinnerIds.Add(__instance.myPlayer.PlayerId);
+                GetDrawPlayerCount(physics.myPlayer.PlayerId, out var x);
+                CustomWinnerHolder.WinnerIds.Add(physics.myPlayer.PlayerId);
                 foreach (var apc in x.ToArray())
                     CustomWinnerHolder.WinnerIds.Add(apc.PlayerId);
             }

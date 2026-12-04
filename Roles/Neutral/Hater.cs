@@ -16,19 +16,19 @@ internal class Hater : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.NeutralBenign;
     //==================================================================\\
 
-    private static OptionItem ChooseConverted;
-    private static OptionItem MisFireKillTarget;
-    private static OptionItem CanKillLovers;
-    private static OptionItem CanKillMadmate;
-    private static OptionItem CanKillCharmed;
-    private static OptionItem CanKillAdmired;
-    private static OptionItem CanKillSidekicks;
-    private static OptionItem CanKillEgoists;
-    private static OptionItem CanKillInfected;
-    private static OptionItem CanKillContagious;
-    private static OptionItem CanKillEnchanted;
+    private static OptionItem ChooseConverted { get; set; }
+    private static OptionItem MisFireKillTarget { get; set; }
+    private static OptionItem CanKillLovers { get; set; }
+    private static OptionItem CanKillMadmate { get; set; }
+    private static OptionItem CanKillCharmed { get; set; }
+    private static OptionItem CanKillAdmired { get; set; }
+    private static OptionItem CanKillSidekicks { get; set; }
+    private static OptionItem CanKillEgoists { get; set; }
+    private static OptionItem CanKillInfected { get; set; }
+    private static OptionItem CanKillContagious { get; set; }
+    private static OptionItem CanKillEnchanted { get; set; }
 
-    public static bool isWon = false; // There's already a playerIdList, so replaced this with a boolean value
+    public static bool IsWon {get; set;} = false; // There's already a playerIdList, so replaced this with a boolean value
 
     public override void SetupCustomOption()
     {
@@ -49,7 +49,7 @@ internal class Hater : RoleBase
     public override void Init()
     {
         playerIdList.Clear();
-        isWon = false;
+        IsWon = false;
     }
 
     public override void Add(byte playerId)
@@ -58,22 +58,7 @@ internal class Hater : RoleBase
             playerIdList.Add(playerId);
     }
     public override bool CanUseKillButton(PlayerControl pc) => true;
-    public override bool OnCheckMurderAsKiller(PlayerControl killer, PlayerControl target)
-    {
-        if (killer == null || target == null) return false;
-        if (killer.PlayerId == target.PlayerId) return true;  // Return true to allow suicides
-
-        if (target.GetCustomSubRoles().Any(addOn => addOn.IsConverted() || addOn is CustomRoles.Admired or CustomRoles.Lovers)
-            || IsConvertedMainRole(target.GetCustomRole()))
-        {
-            if (!ChooseConverted.GetBool())
-            {
-                isWon = true; // Only win if target can be killed - this kills the target if they can be killed
-                Logger.Info($"{killer.GetRealName()} killed right target case 1", "Hater");
-                return true;
-            }
-            else if (
-                ((target.Is(CustomRoles.Madmate) || target.Is(CustomRoles.Gangster)) && CanKillMadmate.GetBool())
+    private static bool IsTargetKillable(PlayerControl target) => ((target.Is(CustomRoles.Madmate) || target.Is(CustomRoles.Gangster)) && CanKillMadmate.GetBool())
                 || ((target.Is(CustomRoles.Charmed) || target.Is(CustomRoles.Cultist)) && CanKillCharmed.GetBool())
                 || (target.Is(CustomRoles.Lovers) && CanKillLovers.GetBool())
                 || ((target.Is(CustomRoles.Romantic) || target.Is(CustomRoles.RuthlessRomantic) || target.Is(CustomRoles.VengefulRomantic)
@@ -84,10 +69,25 @@ internal class Hater : RoleBase
                 || ((target.Is(CustomRoles.Infected) || target.Is(CustomRoles.Infectious)) && CanKillInfected.GetBool())
                 || ((target.Is(CustomRoles.Contagious) || target.Is(CustomRoles.Virus)) && CanKillContagious.GetBool())
                 || ((target.Is(CustomRoles.Admired) || target.Is(CustomRoles.Admirer)) && CanKillAdmired.GetBool())
-                || ((target.Is(CustomRoles.Enchanted) || target.Is(CustomRoles.Ritualist)) && CanKillEnchanted.GetBool())
-                )
+                || ((target.Is(CustomRoles.Enchanted) || target.Is(CustomRoles.Ritualist)) && CanKillEnchanted.GetBool());
+
+    public override bool OnCheckMurderAsKiller(PlayerControl killer, PlayerControl target)
+    {
+        if (killer == null || target == null) return false;
+        if (killer.PlayerId == target.PlayerId) return true;  // Return true to allow suicides
+
+        if (target.GetCustomSubRoles().Any(addOn => addOn.IsConverted() || addOn is CustomRoles.Admired or CustomRoles.Lovers)
+            || IsConvertedMainRole(target.GetCustomRole()))
+        {
+            if (!ChooseConverted.GetBool())
             {
-                isWon = true; // Only win if target can be killed - this kills the target if they can be killed
+                IsWon = true; // Only win if target can be killed - this kills the target if they can be killed
+                Logger.Info($"{killer.GetRealName()} killed right target case 1", "Hater");
+                return true;
+            }
+            else if (IsTargetKillable(target))
+            {
+                IsWon = true; // Only win if target can be killed - this kills the target if they can be killed
                 Logger.Info($"{killer.GetRealName()} killed right target case 2", "Hater");
                 return true;
             }

@@ -19,30 +19,30 @@ internal class Jackal : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.NeutralKilling;
     //==================================================================\\
 
-    private static OptionItem KillCooldown;
-    private static OptionItem CanVent;
-    private static OptionItem CanUsesSabotage;
-    public static OptionItem CanWinBySabotageWhenNoImpAlive;
-    public static OptionItem HasImpostorVision;
-    private static OptionItem OptionResetKillCooldownWhenSbGetKilled;
-    private static OptionItem ResetKillCooldownWhenSbGetKilled;
-    private static OptionItem ResetKillCooldownOn;
-    private static OptionItem JackalCanKillSidekick;
-    private static OptionItem CanRecruitSidekick;
-    public static OptionItem SidekickRecruitLimitOpt;
-    public static OptionItem SidekickCountMode;
-    private static OptionItem SidekickAssignMode;
-    public static OptionItem KillCooldownSK;
-    public static OptionItem SidekickCanKillWhenJackalAlive;
-    public static OptionItem SidekickTurnIntoJackal;
-    public static OptionItem RestoreLimitOnNewJackal;
-    public static OptionItem CanVentSK;
-    public static OptionItem CanUseSabotageSK;
-    private static OptionItem SidekickCanKillJackal;
-    private static OptionItem SidekickCanKillSidekick;
-    private static OptionItem CanRecruitImpostor;
-    private static OptionItem CanRecruitNeutral;
-    private static OptionItem CanRecruitCoven;
+    private static OptionItem KillCooldown {get; set;}
+    private static OptionItem CanVent {get; set;}
+    private static OptionItem CanUsesSabotage {get; set;}
+    public static OptionItem CanWinBySabotageWhenNoImpAlive {get; set;}
+    public static OptionItem HasImpostorVision {get; private set;}
+    private static OptionItem OptionResetKillCooldownWhenSbGetKilled {get; set;}
+    private static OptionItem ResetKillCooldownWhenSbGetKilled {get; set;}
+    private static OptionItem ResetKillCooldownOn {get; set;}
+    private static OptionItem JackalCanKillSidekick {get; set;}
+    private static OptionItem CanRecruitSidekick {get; set;}
+    public static OptionItem SidekickRecruitLimitOpt {get; private set;}
+    public static OptionItem SidekickCountMode {get; private set;}
+    private static OptionItem SidekickAssignMode {get; set;}
+    public static OptionItem KillCooldownSK {get; private set;}
+    public static OptionItem SidekickCanKillWhenJackalAlive {get; private set;}
+    public static OptionItem SidekickTurnIntoJackal {get; private set;}
+    public static OptionItem RestoreLimitOnNewJackal {get; private set;}
+    public static OptionItem CanVentSK {get; private set;}
+    public static OptionItem CanUseSabotageSK {get; private set;}
+    private static OptionItem SidekickCanKillJackal {get; set;}
+    private static OptionItem SidekickCanKillSidekick {get; set;}
+    private static OptionItem CanRecruitImpostor {get; set;}
+    private static OptionItem CanRecruitNeutral {get; set;}
+    private static OptionItem CanRecruitCoven {get; set;}
 
     private bool hasConverted;
 
@@ -140,7 +140,7 @@ internal class Jackal : RoleBase
             CustomRoleManager.CheckDeadBodyOthers.Remove(OnPlayersDead);
     }
 
-    public override void ApplyGameOptions(IGameOptions opt, byte babuyaga) => opt.SetVision(HasImpostorVision.GetBool());
+    public override void ApplyGameOptions(IGameOptions opt, byte playerId) => opt.SetVision(HasImpostorVision.GetBool());
     public override void SetKillCooldown(byte id) => Main.AllPlayerKillCooldown[id] = KillCooldown.GetFloat();
 
     public override bool CanUseKillButton(PlayerControl pc) => true;
@@ -226,10 +226,10 @@ internal class Jackal : RoleBase
             if (inMeeting)
             {
                 Utils.SendMessage(string.Format(GetString("Jackal_OnBecomeNewJackalMeeting"), target.GetRealName(true)), newJackal.PlayerId);
-                foreach (var player in Main.EnumeratePlayerControls().Where(x => x.Is(CustomRoles.Recruit) || x.Is(CustomRoles.Sidekick)))
+                foreach (var playerId in Main.EnumeratePlayerControls().Where(x => x.Is(CustomRoles.Recruit) || x.Is(CustomRoles.Sidekick)).Select(x => x.PlayerId))
                 {
-                    if (player.PlayerId == newJackal.PlayerId) continue;
-                    Utils.SendMessage(string.Format(GetString("Jackal_OnNewJackalSelectedMeeting"), target.GetRealName(true), newJackal.GetRealName(true)), player.PlayerId);
+                    if (playerId == newJackal.PlayerId) continue;
+                    Utils.SendMessage(string.Format(GetString("Jackal_OnNewJackalSelectedMeeting"), target.GetRealName(true), newJackal.GetRealName(true)), playerId);
                 }
             }
 
@@ -288,13 +288,10 @@ internal class Jackal : RoleBase
                 Logger.Info($"Jackal {killer.GetNameWithRole()} assigned {role} to {target.GetNameWithRole()}", "Jackal");
 
                 // Remove other team converted roles first
-                foreach (var x in target.GetCustomSubRoles())
+                foreach (var x in target.GetCustomSubRoles().Where(x => x.IsBetrayalAddonV2() && x != addon))
                 {
-                    if (x.IsBetrayalAddonV2() && x != addon)
-                    {
-                        Main.PlayerStates[target.PlayerId].RemoveSubRole(x);
-                        Main.PlayerStates[target.PlayerId].SubRoles.Remove(CustomRoles.Rascal);
-                    }
+                    Main.PlayerStates[target.PlayerId].RemoveSubRole(x);
+                    Main.PlayerStates[target.PlayerId].SubRoles.Remove(CustomRoles.Rascal);
                 }
 
                 target.GetRoleClass()?.OnRemove(target.PlayerId);
@@ -349,13 +346,10 @@ internal class Jackal : RoleBase
                 if (TargetCanBeSidekick)
                 {
                     // Remove other team converted roles first
-                    foreach (var x in target.GetCustomSubRoles())
+                    foreach (var x in target.GetCustomSubRoles().Where(x => x.IsBetrayalAddonV2() && x != addon))
                     {
-                        if (x.IsBetrayalAddonV2() && x != addon)
-                        {
-                            Main.PlayerStates[target.PlayerId].RemoveSubRole(x);
-                            Main.PlayerStates[target.PlayerId].SubRoles.Remove(CustomRoles.Rascal);
-                        }
+                        Main.PlayerStates[target.PlayerId].RemoveSubRole(x);
+                        Main.PlayerStates[target.PlayerId].SubRoles.Remove(CustomRoles.Rascal);
                     }
                     target.GetRoleClass()?.OnRemove(target.PlayerId);
                     target.RpcChangeRoleBasis(role);
@@ -490,12 +484,9 @@ internal class Jackal : RoleBase
 
     public override bool CheckMurderOnOthersTarget(PlayerControl killer, PlayerControl target)
     {
-        if (!JackalCanKillSidekick.GetBool())
-        {
-            // Jackal can kill Sidekick/Recruit
-            if (killer.Is(CustomRoles.Jackal) && (target.Is(CustomRoles.Sidekick) || target.Is(CustomRoles.Recruit)))
-                return true;
-        }
+        // Jackal can kill Sidekick/Recruit
+        if (!JackalCanKillSidekick.GetBool() &&killer.Is(CustomRoles.Jackal) && (target.Is(CustomRoles.Sidekick) || target.Is(CustomRoles.Recruit)))
+            return true;
 
         if (!SidekickCanKillSidekick.GetBool())
         {
@@ -508,12 +499,9 @@ internal class Jackal : RoleBase
                 return true;
         }
 
-        if (!SidekickCanKillJackal.GetBool())
-        {
-            // Recruit/Sidekick can kill Jackal
-            if (target.Is(CustomRoles.Jackal) && (killer.Is(CustomRoles.Sidekick) || killer.Is(CustomRoles.Recruit)))
-                return true;
-        }
+        // Recruit/Sidekick can kill Jackal
+        if (!SidekickCanKillJackal.GetBool() && target.Is(CustomRoles.Jackal) && (killer.Is(CustomRoles.Sidekick) || killer.Is(CustomRoles.Recruit)))
+            return true;
         return false;
     }
 }
@@ -526,10 +514,6 @@ internal class Sidekick : RoleBase
     public override CustomRoles ThisRoleBase => CustomRoles.Impostor;
     public override Custom_RoleType ThisRoleType => Custom_RoleType.NeutralKilling;
 
-    public override void Init()
-    {
-
-    }
     public override void Add(byte playerId)
     {
         Main.PlayerStates[playerId].taskState.hasTasks = false;
@@ -541,19 +525,11 @@ internal class Sidekick : RoleBase
         }
     }
     public override void SetKillCooldown(byte id) => Main.AllPlayerKillCooldown[id] = Jackal.KillCooldownSK.GetFloat();
-    public override void ApplyGameOptions(IGameOptions opt, byte ico) => opt.SetVision(Jackal.HasImpostorVision.GetBool());
-    public override bool CanUseKillButton(PlayerControl player) => Jackal.SidekickCanKillWhenJackalAlive.GetBool() || !CustomRoles.Jackal.RoleExist();
-    public override bool CanUseImpostorVentButton(PlayerControl player) => Jackal.CanVentSK.GetBool();
-    public override bool CanUseSabotage(PlayerControl player) => Jackal.CanUseSabotageSK.GetBool();
+    public override void ApplyGameOptions(IGameOptions opt, byte playerId) => opt.SetVision(Jackal.HasImpostorVision.GetBool());
+    public override bool CanUseKillButton(PlayerControl pc) => Jackal.SidekickCanKillWhenJackalAlive.GetBool() || !CustomRoles.Jackal.RoleExist();
+    public override bool CanUseImpostorVentButton(PlayerControl pc) => Jackal.CanVentSK.GetBool();
+    public override bool CanUseSabotage(PlayerControl pc) => Jackal.CanUseSabotageSK.GetBool();
     public override string GetProgressText(byte playerId, bool comms) => string.Empty;
-
-    //public override bool KnowRoleTarget(PlayerControl seer, PlayerControl target) => SidekickKnowRole(target);
-    //public override string PlayerKnowTargetColor(PlayerControl seer, PlayerControl target) => SidekickKnowRole(target) ? Main.roleColors[CustomRoles.Jackal] : string.Empty;
-
-    //private static bool SidekickKnowRole(PlayerControl target)
-    //{
-    //    return target.Is(CustomRoles.Jackal) || target.Is(CustomRoles.Recruit) || target.Is(CustomRoles.Sidekick);
-    //}
 
     public override void SetAbilityButtonText(HudManager hud, byte playerId)
     {

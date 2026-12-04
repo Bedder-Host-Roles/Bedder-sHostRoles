@@ -17,8 +17,8 @@ internal class Imitator : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.NeutralBenign;
     //==================================================================\\
 
-    private static OptionItem RememberCooldown;
-    private static OptionItem IncompatibleNeutralMode;
+    private static OptionItem RememberCooldown { get; set; }
+    private static OptionItem IncompatibleNeutralMode { get; set; }
 
     [Obfuscation(Exclude = true)]
 
@@ -43,7 +43,7 @@ internal class Imitator : RoleBase
         playerId.SetAbilityUseLimit(1);
     }
     public override void SetKillCooldown(byte id) => Main.AllPlayerKillCooldown[id] = RememberCooldown.GetFloat();
-    public override bool CanUseKillButton(PlayerControl player) => player.GetAbilityUseLimit() > 0;
+    public override bool CanUseKillButton(PlayerControl pc) => pc.GetAbilityUseLimit() > 0;
     public override bool OnCheckMurderAsKiller(PlayerControl killer, PlayerControl target)
     {
         var role = target.Is(CustomRoles.Narc) ? CustomRoles.Sheriff : target.GetCustomRole();

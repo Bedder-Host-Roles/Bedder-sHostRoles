@@ -16,19 +16,19 @@ internal class Executioner : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.NeutralEvil;
     //==================================================================\\
 
-    private static OptionItem CanTargetImpostor;
-    private static OptionItem CanTargetNeutralKiller;
-    private static OptionItem CanTargetNeutralBenign;
-    private static OptionItem CanTargetNeutralEvil;
-    private static OptionItem CanTargetNeutralChaos;
-    private static OptionItem CanTargetNeutralPariah;
-    private static OptionItem CanTargetNeutralApocalypse;
-    private static OptionItem CanTargetCoven;
-    public static OptionItem KnowTargetRole;
-    private static OptionItem ChangeRolesAfterTargetKilled;
-    private static OptionItem RevealExeTargetUponEjection;
+    private static OptionItem CanTargetImpostor {get; set;}
+    private static OptionItem CanTargetNeutralKiller {get; set;}
+    private static OptionItem CanTargetNeutralBenign {get; set;}
+    private static OptionItem CanTargetNeutralEvil {get; set;}
+    private static OptionItem CanTargetNeutralChaos {get; set;}
+    private static OptionItem CanTargetNeutralPariah {get; set;}
+    private static OptionItem CanTargetNeutralApocalypse {get; set;}
+    private static OptionItem CanTargetCoven {get; set;}
+    public static OptionItem KnowTargetRole {get; private set;}
+    private static OptionItem ChangeRolesAfterTargetKilled {get; set;}
+    private static OptionItem RevealExeTargetUponEjection {get; set;}
 
-    public static HashSet<byte> TargetList = [];
+    public static readonly HashSet<byte> TargetList = [];
     private byte TargetId;
 
     public static readonly CustomRoles[] CRoleChangeRoles =
@@ -87,38 +87,7 @@ internal class Executioner : RoleBase
         var executioner = _Player;
         if (AmongUsClient.Instance.AmHost && executioner.IsAlive())
         {
-            List<PlayerControl> targetList = [];
-            var rand = IRandom.Instance;
-            foreach (var target in Main.EnumeratePlayerControls())
-            {
-                if (playerId == target.PlayerId) continue;
-                else if (!CanTargetImpostor.GetBool() && target.Is(Custom_Team.Impostor)) continue;
-                else if (!CanTargetNeutralApocalypse.GetBool() && target.GetCustomRole().IsNA()) continue;
-                else if (!CanTargetNeutralKiller.GetBool() && target.GetCustomRole().IsNK()) continue;
-                else if (!CanTargetNeutralBenign.GetBool() && target.GetCustomRole().IsNB()) continue;
-                else if (!CanTargetNeutralPariah.GetBool() && target.GetCustomRole().IsNP()) continue;
-                else if (!CanTargetNeutralEvil.GetBool() && target.GetCustomRole().IsNE()) continue;
-                else if (!CanTargetNeutralChaos.GetBool() && target.GetCustomRole().IsNC()) continue;
-                else if (!CanTargetCoven.GetBool() && target.Is(Custom_Team.Coven)) continue;
-                if (target.GetCustomRole() is CustomRoles.GM or CustomRoles.SuperStar or CustomRoles.NiceMini or CustomRoles.EvilMini or CustomRoles.Solsticer or CustomRoles.Workaholic) continue;
-                if (Lovers.AreLovers(executioner, target)) continue;
-
-                targetList.Add(target);
-            }
-            if (targetList.Any())
-            {
-                var selectedTarget = targetList.RandomElement();
-                TargetId = selectedTarget.PlayerId;
-                TargetList.Add(selectedTarget.PlayerId);
-
-                SendRPC(SetTarget: true);
-                Logger.Info($"{executioner?.GetNameWithRole()}:{selectedTarget.GetNameWithRole()}", "Executioner");
-            }
-            else
-            {
-                Logger.Warn("Warning! No suitableable target was found for executioner, switching role", "Executioner.Add");
-                ChangeRole();
-            }
+            SetTarget();
         }
     }
     public override void Remove(byte playerId)
@@ -151,6 +120,47 @@ internal class Executioner : RoleBase
         {
             TargetId = byte.MaxValue;
             TargetList.Remove(targetId);
+        }
+    }
+
+    private static bool IsValidTarget(PlayerControl executioner, PlayerControl target)
+    {
+        return !(executioner.PlayerId == target.PlayerId || 
+            (!CanTargetImpostor.GetBool() && target.Is(Custom_Team.Impostor)) ||
+            (!CanTargetNeutralApocalypse.GetBool() && target.GetCustomRole().IsNA()) ||
+            (!CanTargetNeutralKiller.GetBool() && target.GetCustomRole().IsNK()) ||
+            (!CanTargetNeutralBenign.GetBool() && target.GetCustomRole().IsNB()) ||
+            (!CanTargetNeutralPariah.GetBool() && target.GetCustomRole().IsNP()) ||
+            (!CanTargetNeutralEvil.GetBool() && target.GetCustomRole().IsNE()) ||
+            (!CanTargetNeutralChaos.GetBool() && target.GetCustomRole().IsNC()) ||
+            (!CanTargetCoven.GetBool() && target.Is(Custom_Team.Coven)) ||
+            target.GetCustomRole() is CustomRoles.GM or CustomRoles.SuperStar or CustomRoles.NiceMini or CustomRoles.EvilMini or CustomRoles.Solsticer or CustomRoles.Workaholic ||
+            Lovers.AreLovers(executioner, target));
+    }
+
+    private void SetTarget()
+    {
+        var executioner = _Player;
+        List<PlayerControl> targetList = [];
+        foreach (var target in Main.EnumeratePlayerControls())
+        {
+            if (!IsValidTarget(executioner, target)) continue;
+
+            targetList.Add(target);
+        }
+        if (targetList.Any())
+        {
+            var selectedTarget = targetList.RandomElement();
+            TargetId = selectedTarget.PlayerId;
+            TargetList.Add(selectedTarget.PlayerId);
+
+            SendRPC(SetTarget: true);
+            Logger.Info($"{executioner?.GetNameWithRole()}:{selectedTarget.GetNameWithRole()}", "Executioner");
+        }
+        else
+        {
+            Logger.Warn("Warning! No suitableable target was found for executioner, switching role", "Executioner.Add");
+            ChangeRole();
         }
     }
 
@@ -225,14 +235,14 @@ internal class Executioner : RoleBase
             ChangeRole();
     }
 
-    public override bool KnowRoleTarget(PlayerControl player, PlayerControl target)
+    public override bool KnowRoleTarget(PlayerControl seer, PlayerControl target)
     {
         if (!KnowTargetRole.GetBool()) return false;
-        return player.Is(CustomRoles.Executioner) && IsTarget(target.PlayerId);
+        return seer.Is(CustomRoles.Executioner) && IsTarget(target.PlayerId);
     }
-    public override string GetMarkOthers(PlayerControl seer, PlayerControl target, bool isForMeeting = false)
+    public override string GetMarkOthers(PlayerControl seer, PlayerControl seen, bool isForMeeting = false)
     {
-        if ((!seer.IsAlive() || seer.Is(CustomRoles.Executioner)) && IsTarget(target.PlayerId))
+        if ((!seer.IsAlive() || seer.Is(CustomRoles.Executioner)) && IsTarget(seen.PlayerId))
         {
             return Utils.ColorString(Utils.GetRoleColor(CustomRoles.Executioner), "♦");
         }

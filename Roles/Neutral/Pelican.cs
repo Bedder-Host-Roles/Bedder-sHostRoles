@@ -24,15 +24,15 @@ internal class Pelican : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.NeutralKilling;
     //==================================================================\\
 
-    private static OptionItem KillCooldown;
-    private static OptionItem HasImpostorVision;
-    private static OptionItem CanVent;
+    private static OptionItem KillCooldown {get; set;}
+    private static OptionItem HasImpostorVision {get; set;}
+    private static OptionItem CanVent {get; set;}
 
     private static readonly Dictionary<byte, HashSet<byte>> eatenList = [];
     private static readonly Dictionary<byte, float> originalSpeed = [];
-    public static Dictionary<byte, Vector2> PelicanLastPosition = [];
+    public static readonly Dictionary<byte, Vector2> PelicanLastPosition = [];
 
-    private static int Count = 0;
+    private static int Count {get; set;} = 0;
 
     public override void SetupCustomOption()
     {
@@ -75,7 +75,7 @@ internal class Pelican : RoleBase
         }
         LegacyRpcSenders.SendSyncRoleSkill(PlayerControl.LocalPlayer.NetId, _Player.NetId, writer);
     }
-    public override void ReceiveRPC(MessageReader reader, PlayerControl NaN)
+    public override void ReceiveRPC(MessageReader reader, PlayerControl pc)
     {
         byte playerId = reader.ReadByte();
 
@@ -95,10 +95,7 @@ internal class Pelican : RoleBase
     private static bool IsEaten(PlayerControl pc, byte id) => eatenList.TryGetValue(pc.PlayerId, out var list) && list.Contains(id);
     public static bool IsEaten(byte id)
     {
-        foreach (var el in eatenList)
-            if (el.Value.Contains(id))
-                return true;
-        return false;
+        return eatenList.Any(el => el.Value.Contains(id));
     }
     public static bool CanEat(PlayerControl pc, byte id)
     {
@@ -107,12 +104,9 @@ internal class Pelican : RoleBase
         var target = id.GetPlayer();
 
         var penguins = GetRoleBasesByType<Penguin>()?.ToList();
-        if (penguins != null)
+        if (penguins != null && penguins.Any(pg => target.PlayerId == pg.AbductVictim?.PlayerId))
         {
-            if (penguins.Any(pg => target.PlayerId == pg.AbductVictim?.PlayerId))
-            {
-                return false;
-            }
+            return false;
         }
 
         return target != null && target.CanBeTeleported() && !target.IsTransformedNeutralApocalypse() && !Medic.IsProtected(target.PlayerId) && !target.Is(CustomRoles.GM) && !IsEaten(pc, id);
@@ -130,9 +124,9 @@ internal class Pelican : RoleBase
             _ => throw new System.NotImplementedException(),
         };
     }
-    public override void ApplyGameOptions(IGameOptions opt, byte id) => opt.SetVision(HasImpostorVision.GetBool());
+    public override void ApplyGameOptions(IGameOptions opt, byte playerId) => opt.SetVision(HasImpostorVision.GetBool());
 
-    public override string GetProgressText(byte playerId, bool coooms)
+    public override string GetProgressText(byte playerId, bool comms)
     {
         var eatenNum = 0;
         var ProgressText = new StringBuilder();
@@ -169,24 +163,24 @@ internal class Pelican : RoleBase
         Logger.Info($"{pc.GetRealName()} eat player => {target.GetRealName()}", "Pelican");
     }
 
-    public override void OnReportDeadBody(PlayerControl Nah_Id, NetworkedPlayerInfo win)
+    public override void OnReportDeadBody(PlayerControl reporter, NetworkedPlayerInfo target)
     {
         foreach (var pc in eatenList)
         {
             foreach (var tar in pc.Value)
             {
-                var target = tar.GetPlayer();
+                var tarPlayer = tar.GetPlayer();
                 var killer = pc.Key.GetPlayer();
-                if (killer == null || target == null) continue;
+                if (killer == null || tarPlayer == null) continue;
                 Main.AllPlayerSpeed[tar] = Main.AllPlayerSpeed[tar] - 0.5f + originalSpeed[tar];
                 ReportDeadBodyPatch.CanReport[tar] = true;
-                if (target.IsTransformedNeutralApocalypse()) continue;
-                target.RpcExileV2();
-                target.SetRealKiller(killer);
+                if (tarPlayer.IsTransformedNeutralApocalypse()) continue;
+                tarPlayer.RpcExileV2();
+                tarPlayer.SetRealKiller(killer);
                 tar.SetDeathReason(PlayerState.DeathReason.Eaten);
-                Main.PlayerStates[target.PlayerId].SetDead();
-                MurderPlayerPatch.AfterPlayerDeathTasks(killer, target, true);
-                Logger.Info($"{killer.GetRealName()} digested {target.GetRealName()}", "Pelican");
+                Main.PlayerStates[tarPlayer.PlayerId].SetDead();
+                MurderPlayerPatch.AfterPlayerDeathTasks(killer, tarPlayer, true);
+                Logger.Info($"{killer.GetRealName()} digested {tarPlayer.GetRealName()}", "Pelican");
             }
             eatenList[pc.Key].Clear();
         }
@@ -217,11 +211,11 @@ internal class Pelican : RoleBase
         }
         return true;
     }
-    public override void OnMurderPlayerAsTarget(PlayerControl SLAT, PlayerControl pelican, bool inMeeting, bool isSuicide)
+    public override void OnMurderPlayerAsTarget(PlayerControl killer, PlayerControl target, bool inMeeting, bool isSuicide)
     {
         if (inMeeting) return;
 
-        ReturnEatenPlayerBack(pelican);
+        ReturnEatenPlayerBack(target);
     }
     private void ReturnEatenPlayerBack(PlayerControl pelican)
     {

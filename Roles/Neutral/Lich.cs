@@ -23,13 +23,13 @@ internal class Lich : RoleBase
     public override CustomRoles ThisRoleBase => CustomRoles.Impostor;
     public override Custom_RoleType ThisRoleType => Custom_RoleType.NeutralApocalypse;
     //==================================================================\\
-    private static OptionItem LichPointsOpt;
-    private static OptionItem GetPassiveCharges;
-    public static OptionItem LichCanVent;
-    private static OptionItem LichHasImpostorVision;
+    private static OptionItem LichPointsOpt {get; set;}
+    private static OptionItem GetPassiveCharges {get; set;}
+    public static OptionItem LichCanVent {get; private set;}
+    private static OptionItem LichHasImpostorVision {get; set;}
 
-    private static byte TargetId;
-    private static PlayerControl LichPlayer;
+    private static byte TargetId {get; set;}
+    private static PlayerControl LichPlayer {get; set;}
 
     // Roles Decieved (that are implemented so far): Necroview, Sleuth, CopyCat, Forensic, Enigma, FortuneTeller, Inspector, Investigator, Oracle, Psychic, Snitch, Consigliere, Visionary
     // Probably Decieved (needs testing): Mimic, Potion Master, Overseer, etc.
@@ -76,20 +76,20 @@ internal class Lich : RoleBase
         writer.Write(TargetId);
         LegacyRpcSenders.SendSyncRoleSkill(PlayerControl.LocalPlayer.NetId, _Player.NetId, writer);
     }
-    public override void ReceiveRPC(MessageReader reader, PlayerControl NaN)
+    public override void ReceiveRPC(MessageReader reader, PlayerControl pc)
     {
         byte target = reader.ReadByte();
 
         TargetId = target;
     }
 
-    public override string GetMark(PlayerControl seer, PlayerControl seen = null, bool isForMeeting = false)
+    public override string GetMark(PlayerControl seer, PlayerControl seen, bool isForMeeting = false)
         => TargetId == seen.PlayerId ? Utils.ColorString(Utils.GetRoleColor(CustomRoles.Lich), "§") : string.Empty;
 
-    public override string GetMarkOthers(PlayerControl seer, PlayerControl target, bool isForMeeting = false)
+    public override string GetMarkOthers(PlayerControl seer, PlayerControl seen, bool isForMeeting = false)
     {
         if (_Player == null) return string.Empty;
-        if (TargetId == target.PlayerId && seer.IsNeutralApocalypse() && seer.PlayerId != _Player.PlayerId && !Main.PlayerStates[seer.PlayerId].IsFalseRole)
+        if (TargetId == seen.PlayerId && seer.IsNeutralApocalypse() && seer.PlayerId != _Player.PlayerId && !Main.PlayerStates[seer.PlayerId].IsFalseRole)
         {
             return Utils.ColorString(Utils.GetRoleColor(CustomRoles.Lich), "§");
         }
@@ -120,7 +120,7 @@ internal class Lich : RoleBase
         Logger.Info($"{killer.GetNameWithRole()} cursed {target.GetNameWithRole()}", "Lich");
         return false;
     }
-    public override void OnReportDeadBody(PlayerControl player, NetworkedPlayerInfo netInf)
+    public override void OnReportDeadBody(PlayerControl reporter, NetworkedPlayerInfo target)
     {
         if (_Player == null || !_Player.IsAlive() || !GetPassiveCharges.GetBool()) return;
 
@@ -137,8 +137,6 @@ internal class Lich : RoleBase
     {
         if (_Player == null || !_Player.IsAlive()) return;
         if (TargetId == byte.MaxValue) return;
-
-        var playerId = _Player.PlayerId;
 
         TargetId = byte.MaxValue;
         _Player.RpcIncreaseAbilityUseLimitBy(1);
@@ -237,9 +235,9 @@ internal class Lich : RoleBase
             if (Main.PlayerStates[seerId].IsDead) return false;
 
             var seerRole = Main.PlayerStates[seerId].MainRole;
-            var seerSubRoles = Main.PlayerStates[seerId].SubRoles;
+            // var seerSubRoles = Main.PlayerStates[seerId].SubRoles;
             var targetRole = Main.PlayerStates[targetId].MainRole;
-            var targetSubRoles = Main.PlayerStates[targetId].SubRoles;
+            // var targetSubRoles = Main.PlayerStates[targetId].SubRoles;
 
             if (seerRole is CustomRoles.GM || targetRole is CustomRoles.GM) return false;
 
@@ -268,7 +266,7 @@ internal class Lich : RoleBase
         }
     }
     
-    public override void SetAbilityButtonText(HudManager hud, byte id)
+    public override void SetAbilityButtonText(HudManager hud, byte playerId)
     {
         hud.KillButton.OverrideText(GetString("LichKillButtonText"));
     }

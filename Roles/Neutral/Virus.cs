@@ -21,14 +21,14 @@ internal class Virus : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.NeutralKilling;
     //==================================================================\\
 
-    private static OptionItem KillCooldown;
-    private static OptionItem InfectMax;
-    private static OptionItem CanVent;
-    private static OptionItem ImpostorVision;
-    private static OptionItem KnowTargetRole;
-    public static OptionItem TargetKnowOtherTarget;
-    private static OptionItem KillInfectedPlayerAfterMeeting;
-    public static OptionItem ContagiousCountMode;
+    private static OptionItem KillCooldown {get; set;}
+    private static OptionItem InfectMax {get; set;}
+    private static OptionItem CanVent {get; set;}
+    private static OptionItem ImpostorVision {get; set;}
+    private static OptionItem KnowTargetRole {get; set;}
+    public static OptionItem TargetKnowOtherTarget {get; private set;}
+    private static OptionItem KillInfectedPlayerAfterMeeting {get; set;}
+    public static OptionItem ContagiousCountMode {get; private set;}
 
     private readonly HashSet<byte> InfectedBodies = [];
     private readonly HashSet<byte> InfectedPlayer = [];

@@ -14,7 +14,7 @@ internal class Innocent : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.NeutralEvil;
     //==================================================================\\
 
-    private static OptionItem InnocentCanWinByImp;
+    private static OptionItem InnocentCanWinByImp {get; set;}
     private bool TargetIsKilled = false;
 
     public override void SetupCustomOption()
@@ -62,16 +62,7 @@ internal class Innocent : RoleBase
             }
             else
             {
-                bool isInnocentWinConverted = false;
-                foreach (var Innocent in innocentArray)
-                {
-                    if (CustomWinnerHolder.CheckForConvertedWinner(Innocent.PlayerId))
-                    {
-                        isInnocentWinConverted = true;
-                        break;
-                    }
-                }
-                if (!isInnocentWinConverted)
+                if (!innocentArray.Any(i => CustomWinnerHolder.CheckForConvertedWinner(i.PlayerId)))
                 {
                     if (DecidedWinner)
                     {

@@ -6,6 +6,7 @@ using BHR.Roles.Core;
 using UnityEngine;
 using static BHR.Options;
 using static BHR.Translator;
+using MonoMod.Utils;
 
 namespace BHR.Roles.Neutral;
 
@@ -20,16 +21,16 @@ internal class Wraith : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.NeutralKilling;
     //==================================================================\\
 
-    private static OptionItem WraithCooldown;
-    private static OptionItem WraithDuration;
-    private static OptionItem WraithVentNormallyOnCooldown;
-    private static OptionItem HasImpostorVision;
+    private static OptionItem WraithCooldown {get; set;}
+    private static OptionItem WraithDuration {get; set;}
+    private static OptionItem WraithVentNormallyOnCooldown {get; set;}
+    private static OptionItem HasImpostorVision {get; set;}
 
-    private static Dictionary<byte, long> InvisTime = [];
+    private static readonly Dictionary<byte, long> InvisTime = [];
     private static readonly Dictionary<byte, long> lastTime = [];
     private static readonly Dictionary<byte, int> ventedId = [];
 
-    private static long lastFixedTime = 0;
+    private static long lastFixedTime {get; set;} = 0;
 
     public override void SetupCustomOption()
     {
@@ -55,7 +56,7 @@ internal class Wraith : RoleBase
         writer.Write((lastTime.TryGetValue(pc.PlayerId, out var y) ? y : -1).ToString());
         LegacyRpcSenders.SendSyncRoleSkill(PlayerControl.LocalPlayer.NetId, _Player.NetId, writer);
     }
-    public override void ReceiveRPC(MessageReader reader, PlayerControl NaN)
+    public override void ReceiveRPC(MessageReader reader, PlayerControl pc)
     {
         InvisTime.Clear();
         lastTime.Clear();
@@ -68,7 +69,7 @@ internal class Wraith : RoleBase
         => GameStates.IsInTask && !InvisTime.ContainsKey(id) && !lastTime.ContainsKey(id);
     private static bool IsInvis(byte id) => InvisTime.ContainsKey(id);
 
-    public override void OnReportDeadBody(PlayerControl pa, NetworkedPlayerInfo dum)
+    public override void OnReportDeadBody(PlayerControl reporter, NetworkedPlayerInfo target)
     {
         foreach (var wraithId in _playerIdList.ToArray())
         {
@@ -130,20 +131,19 @@ internal class Wraith : RoleBase
                     SendRPC(pc);
                     continue;
                 }
-                else if (remainTime <= 10)
-                {
-                    if (!pc.IsModded()) pc.Notify(string.Format(GetString("WraithInvisStateCountdown"), remainTime + 1));
-                }
+                else if (remainTime <= 10 && !pc.IsModded()) pc.Notify(string.Format(GetString("WraithInvisStateCountdown"), remainTime + 1));
+
                 newList.Add(it.Key, it.Value);
             }
             InvisTime.Where(x => !newList.ContainsKey(x.Key)).Do(x => refreshList.Add(x.Key));
-            InvisTime = newList;
+            InvisTime.Clear();
+            InvisTime.AddRange(newList);
             refreshList.Do(x => SendRPC(Utils.GetPlayerById(x)));
         }
     }
-    public override void OnCoEnterVent(PlayerPhysics __instance, int ventId)
+    public override void OnCoEnterVent(PlayerPhysics physics, int ventId)
     {
-        var pc = __instance.myPlayer;
+        var pc = physics.myPlayer;
         if (!AmongUsClient.Instance.AmHost || IsInvis(pc.PlayerId)) return;
         _ = new LateTask(() =>
         {
@@ -152,7 +152,7 @@ internal class Wraith : RoleBase
                 ventedId.Remove(pc.PlayerId);
                 ventedId.Add(pc.PlayerId, ventId);
 
-                __instance.RpcBootFromVentDesync(ventId, pc);
+                physics.RpcBootFromVentDesync(ventId, pc);
 
                 InvisTime.Add(pc.PlayerId, Utils.GetTimeStamp());
                 SendRPC(pc);
@@ -162,13 +162,13 @@ internal class Wraith : RoleBase
             {
                 if (!WraithVentNormallyOnCooldown.GetBool())
                 {
-                    __instance.myPlayer.MyPhysics.RpcBootFromVent(ventId);
+                    physics.myPlayer.MyPhysics.RpcBootFromVent(ventId);
                     pc.Notify(GetString("WraithInvisInCooldown"));
                 }
             }
         }, 0.8f, "Wraith Vent");
     }
-    public override void ApplyGameOptions(IGameOptions opt, byte id) => opt.SetVision(HasImpostorVision.GetBool());
+    public override void ApplyGameOptions(IGameOptions opt, byte playerId) => opt.SetVision(HasImpostorVision.GetBool());
     public override bool CanUseKillButton(PlayerControl pc) => pc.IsAlive();
     public override bool CanUseImpostorVentButton(PlayerControl pc) => true;
     public override void OnEnterVent(PlayerControl pc, Vent vent)
@@ -182,16 +182,16 @@ internal class Wraith : RoleBase
         pc?.MyPhysics?.RpcBootFromVent(vent.Id);
         pc.Notify(GetString("WraithInvisStateOut"));
     }
-    public override string GetLowerText(PlayerControl pc, PlayerControl seen = null, bool isForMeeting = false, bool isForHud = false)
+    public override string GetLowerText(PlayerControl seer, PlayerControl seen = null, bool isForMeeting = false, bool isForHud = false)
     {
-        if (pc == null || !GameStates.IsInTask || !PlayerControl.LocalPlayer.IsAlive()) return "";
+        if (seer == null || !GameStates.IsInTask || !PlayerControl.LocalPlayer.IsAlive()) return "";
         var str = new StringBuilder();
-        if (IsInvis(pc.PlayerId))
+        if (IsInvis(seer.PlayerId))
         {
-            var remainTime = InvisTime[pc.PlayerId] + (long)WraithDuration.GetFloat() - Utils.GetTimeStamp();
+            var remainTime = InvisTime[seer.PlayerId] + (long)WraithDuration.GetFloat() - Utils.GetTimeStamp();
             str.Append(string.Format(GetString("WraithInvisStateCountdown"), remainTime + 1));
         }
-        else if (lastTime.TryGetValue(pc.PlayerId, out var time))
+        else if (lastTime.TryGetValue(seer.PlayerId, out var time))
         {
             var cooldown = time + (long)WraithCooldown.GetFloat() - Utils.GetTimeStamp();
             str.Append(string.Format(GetString("WraithInvisCooldownRemain"), cooldown + 1));

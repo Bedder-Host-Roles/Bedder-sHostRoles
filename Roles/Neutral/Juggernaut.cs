@@ -14,11 +14,11 @@ internal class Juggernaut : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.NeutralKilling;
     //==================================================================\\
 
-    private static OptionItem DefaultKillCooldown;
-    private static OptionItem ReduceKillCooldown;
-    private static OptionItem MinKillCooldown;
-    private static OptionItem HasImpostorVision;
-    private static OptionItem CanVent;
+    private static OptionItem DefaultKillCooldown {get; set;}
+    private static OptionItem ReduceKillCooldown { get; set; }
+    private static OptionItem MinKillCooldown { get; set; }
+    private static OptionItem HasImpostorVision { get; set; }
+    private static OptionItem CanVent { get; set; }
 
     private static readonly Dictionary<byte, float> NowCooldown = [];
 

@@ -18,24 +18,24 @@ internal class Doomsayer : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.NeutralEvil;
     //==================================================================\\
 
-    private static OptionItem DoomsayerAmountOfGuessesToWin;
-    private static OptionItem DCanGuessImpostors;
-    private static OptionItem DCanGuessCrewmates;
-    private static OptionItem DCanGuessNeutrals;
-    private static OptionItem DCanGuessCoven;
-    private static OptionItem DCanGuessAdt;
-    private static OptionItem AdvancedSettings;
-    private static OptionItem MaxNumberOfGuessesPerMeeting;
-    private static OptionItem KillCorrectlyGuessedPlayers;
-    public static OptionItem DoesNotSuicideWhenMisguessing;
-    private static OptionItem MisguessRolePrevGuessRoleUntilNextMeeting;
-    private static OptionItem ImpostorVision;
+    private static OptionItem DoomsayerAmountOfGuessesToWin {get; set;}
+    private static OptionItem DCanGuessImpostors {get; set;}
+    private static OptionItem DCanGuessCrewmates {get; set;}
+    private static OptionItem DCanGuessNeutrals {get; set;}
+    private static OptionItem DCanGuessCoven {get; set;}
+    private static OptionItem DCanGuessAdt {get; set;}
+    private static OptionItem AdvancedSettings {get; set;}
+    private static OptionItem MaxNumberOfGuessesPerMeeting {get; set;}
+    private static OptionItem KillCorrectlyGuessedPlayers {get; set;}
+    public static OptionItem DoesNotSuicideWhenMisguessing {get; private set;}
+    private static OptionItem MisguessRolePrevGuessRoleUntilNextMeeting {get; set;}
+    private static OptionItem ImpostorVision {get; set;}
 
     private readonly HashSet<CustomRoles> GuessedRoles = [];
 
     private int GuessesCount = 0;
     private int GuessesCountPerMeeting = 0;
-    private static bool CantGuess = false;
+    private static bool CantGuess {get; set;} = false;
 
     public override void SetupCustomOption()
     {
@@ -76,7 +76,7 @@ internal class Doomsayer : RoleBase
     {
         playerId.SetAbilityUseLimit(GuessesCount);
     }
-    public override void ApplyGameOptions(IGameOptions opt, byte id) => opt.SetVision(ImpostorVision.GetBool());
+    public override void ApplyGameOptions(IGameOptions opt, byte playerId) => opt.SetVision(ImpostorVision.GetBool());
     public override string GetProgressText(byte playerId, bool comms)
     {
         var ProgressText = new StringBuilder();
@@ -86,7 +86,7 @@ internal class Doomsayer : RoleBase
         ProgressText.Append(ColorString(TextColor, ColorString(Color.white, " - ") + $"({playerId.GetAbilityUseLimit()}/{DoomsayerAmountOfGuessesToWin.GetInt()})"));
         return ProgressText.ToString();
     }
-    public static bool CheckCantGuess = CantGuess;
+    public static bool CheckCantGuess => CantGuess;
 
     private void CheckCountGuess(PlayerControl doomsayer)
     {
@@ -100,7 +100,7 @@ internal class Doomsayer : RoleBase
         }
     }
 
-    public override void OnReportDeadBody(PlayerControl goku, NetworkedPlayerInfo solos)
+    public override void OnReportDeadBody(PlayerControl reporter, NetworkedPlayerInfo target)
     {
         if (!AdvancedSettings.GetBool()) return;
 

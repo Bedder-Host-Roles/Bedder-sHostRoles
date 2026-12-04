@@ -17,8 +17,8 @@ internal class Pursuer : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.NeutralBenign;
     //==================================================================\\
 
-    private static OptionItem PursuerSkillCooldown;
-    private static OptionItem PursuerSkillLimitTimes;
+    private static OptionItem PursuerSkillCooldown {get; set;}
+    private static OptionItem PursuerSkillLimitTimes {get; set;}
 
     private readonly HashSet<byte> notActiveList = [];
     private readonly HashSet<byte> clientList = [];
@@ -47,13 +47,13 @@ internal class Pursuer : RoleBase
     private bool IsClient(byte playerId) => clientList.Contains(playerId);
     private bool CanBeClient(PlayerControl pc) => pc != null && pc.IsAlive() && !GameStates.IsMeeting && !IsClient(pc.PlayerId);
     private bool CanSeel() => _Player?.PlayerId.GetAbilityUseLimit() > 0;
-    public override bool OnCheckMurderAsKiller(PlayerControl pc, PlayerControl target)
+    public override bool OnCheckMurderAsKiller(PlayerControl killer, PlayerControl target)
     {
-        if (pc == null || target == null || !pc.Is(CustomRoles.Pursuer)) return false;
+        if (killer == null || target == null || !killer.Is(CustomRoles.Pursuer)) return false;
         if (target.Is(CustomRoles.SerialKiller)) return false;
         if (!(CanBeClient(target) && CanSeel())) return false;
 
-        pc.RpcRemoveAbilityUse();
+        killer.RpcRemoveAbilityUse();
 
         if (target.Is(CustomRoles.KillingMachine))
         {
@@ -69,38 +69,37 @@ internal class Pursuer : RoleBase
         clientList.Add(target.PlayerId);
 
         if (!Options.DisableShieldAnimations.GetBool())
-            pc.RpcGuardAndKill(pc);
+            killer.RpcGuardAndKill(killer);
 
-        notActiveList.Add(pc.PlayerId);
+        notActiveList.Add(killer.PlayerId);
 
-        pc.SetKillCooldown();
-        pc.RPCPlayCustomSound("Bet");
+        killer.SetKillCooldown();
+        killer.RPCPlayCustomSound("Bet");
 
-        Utils.NotifyRoles(SpecifySeer: pc);
-        Logger.Info($"Counterfeiters {pc.GetRealName()} sell counterfeits to {target.GetRealName()}", "Pursuer");
+        Utils.NotifyRoles(SpecifySeer: killer);
+        Logger.Info($"Counterfeiters {killer.GetRealName()} sell counterfeits to {target.GetRealName()}", "Pursuer");
         return false;
     }
-    public override bool CheckMurderOnOthersTarget(PlayerControl pc, PlayerControl _)  // Target of Pursuer attempt to murder someone
+    public override bool CheckMurderOnOthersTarget(PlayerControl killer, PlayerControl target)  // Target of Pursuer attempt to murder someone
     {
-        if (!IsClient(pc.PlayerId) || notActiveList.Contains(pc.PlayerId)) return false;
+        if (!IsClient(killer.PlayerId) || notActiveList.Contains(killer.PlayerId)) return false;
 
         byte cfId = byte.MaxValue;
         foreach (var cf in clientList)
-            if (cf == pc.PlayerId) cfId = cf;
+            if (cf == killer.PlayerId) cfId = cf;
 
         if (cfId == byte.MaxValue) return false;
 
-        var killer = Utils.GetPlayerById(cfId);
-        var target = pc;
-        if (killer == null) return false;
-        if (target.GetCustomRole() is not CustomRoles.SerialKiller or CustomRoles.Pursuer or CustomRoles.Deputy or CustomRoles.Deceiver or CustomRoles.Poisoner)
+        var realKiller = Utils.GetPlayerById(cfId);
+        var tar = killer;
+        if (realKiller == null) return false;
+        if (tar.GetCustomRole() is not CustomRoles.SerialKiller or CustomRoles.Pursuer or CustomRoles.Deputy or CustomRoles.Deceiver or CustomRoles.Poisoner)
         {
-            target.SetDeathReason(PlayerState.DeathReason.Misfire);
-            target.RpcMurderPlayer(target);
-            target.SetRealKiller(killer);
+            tar.SetDeathReason(PlayerState.DeathReason.Misfire);
+            tar.RpcMurderPlayer(tar);
+            tar.SetRealKiller(realKiller);
         }
 
-        Logger.Info($"赝品商 {pc.GetRealName()} 的客户 {target.GetRealName()} 因使用赝品走火自杀", "Pursuer");
         return true;
     }
     public override void SetAbilityButtonText(HudManager hud, byte playerId)

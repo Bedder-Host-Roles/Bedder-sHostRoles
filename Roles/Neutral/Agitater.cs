@@ -16,18 +16,18 @@ internal class Agitater : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.NeutralKilling;
     //==================================================================\\
 
-    private static OptionItem BombExplodeCooldown;
-    private static OptionItem PassCooldown;
-    private static OptionItem AgitaterCanGetBombed;
-    private static OptionItem AgiTaterBombCooldown;
-    private static OptionItem AgitaterAutoReportBait;
-    private static OptionItem HasImpostorVision;
+    private static OptionItem BombExplodeCooldown {get; set;}
+    private static OptionItem PassCooldown {get; set;}
+    private static OptionItem AgitaterCanGetBombed {get; set;}
+    private static OptionItem AgiTaterBombCooldown {get; set;}
+    private static OptionItem AgitaterAutoReportBait {get; set;}
+    private static OptionItem HasImpostorVision {get; set;}
 
-    public static byte CurrentBombedPlayer = byte.MaxValue;
-    public static byte LastBombedPlayer = byte.MaxValue;
-    public static bool AgitaterHasBombed = false;
-    public static long? CurrentBombedPlayerTime = new();
-    public static long? AgitaterBombedTime = new();
+    public static byte CurrentBombedPlayer {get; private set;} = byte.MaxValue;
+    public static byte LastBombedPlayer {get; private set;} = byte.MaxValue;
+    public static bool AgitaterHasBombed {get; private set;} = false;
+    public static long? CurrentBombedPlayerTime {get; private set;} = new();
+    public static long? AgitaterBombedTime {get; private set;} = new();
 
 
     public override void SetupCustomOption()
@@ -73,7 +73,7 @@ internal class Agitater : RoleBase
     }
     public override bool CanUseKillButton(PlayerControl pc) => true;
     public override void SetKillCooldown(byte id) => Main.AllPlayerKillCooldown[id] = AgiTaterBombCooldown.GetFloat();
-    public override void ApplyGameOptions(IGameOptions opt, byte id) => opt.SetVision(HasImpostorVision.GetBool());
+    public override void ApplyGameOptions(IGameOptions opt, byte playerId) => opt.SetVision(HasImpostorVision.GetBool());
 
     public override bool OnCheckMurderAsKiller(PlayerControl killer, PlayerControl target)
     {
@@ -114,20 +114,20 @@ internal class Agitater : RoleBase
         return false;
     }
 
-    public override void OnReportDeadBody(PlayerControl reported, NetworkedPlayerInfo agitatergoatedrole)
+    public override void OnReportDeadBody(PlayerControl reporter, NetworkedPlayerInfo target)
     {
         if (CurrentBombedPlayer == byte.MaxValue) return;
-        var target = Utils.GetPlayerById(CurrentBombedPlayer);
+        var tar = Utils.GetPlayerById(CurrentBombedPlayer);
         var killer = _Player;
-        if (target == null || killer == null) return;
+        if (tar == null || killer == null) return;
 
         CurrentBombedPlayer.SetDeathReason(PlayerState.DeathReason.Bombed);
         Main.PlayerStates[CurrentBombedPlayer].SetDead();
-        target.RpcExileV2();
-        target.SetRealKiller(killer);
-        MurderPlayerPatch.AfterPlayerDeathTasks(killer, target, true);
+        tar.RpcExileV2();
+        tar.SetRealKiller(killer);
+        MurderPlayerPatch.AfterPlayerDeathTasks(killer, tar, true);
         ResetBomb();
-        Logger.Info($"{killer.GetRealName()} bombed {target.GetRealName()} on report", "Agitater");
+        Logger.Info($"{killer.GetRealName()} bombed {tar.GetRealName()} on report", "Agitater");
     }
     private void OnFixedUpdateOthers(PlayerControl player, bool lowLoad, long nowTime)
     {
@@ -202,7 +202,7 @@ internal class Agitater : RoleBase
         LegacyRpcSenders.SendSyncRoleSkill(PlayerControl.LocalPlayer.NetId, _Player.NetId, writer);
     }
 
-    public override void ReceiveRPC(MessageReader reader, PlayerControl NaN)
+    public override void ReceiveRPC(MessageReader reader, PlayerControl pc)
     {
         CurrentBombedPlayer = reader.ReadByte();
         LastBombedPlayer = reader.ReadByte();

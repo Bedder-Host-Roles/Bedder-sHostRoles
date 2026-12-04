@@ -16,11 +16,11 @@ internal class Workaholic : RoleBase
     //==================================================================\\
     public override bool HasTasks(NetworkedPlayerInfo player, CustomRoles role, bool ForRecompute) => !ForRecompute;
 
-    public static OptionItem WorkaholicCannotWinAtDeath;
-    public static OptionItem WorkaholicVentCooldown;
-    public static OptionItem WorkaholicVisibleToEveryone;
-    public static OptionItem WorkaholicGiveAdviceAlive;
-    public static OptionItem WorkaholicCanGuess;
+    public static OptionItem WorkaholicCannotWinAtDeath {get; private set;}
+    public static OptionItem WorkaholicVentCooldown {get; private set;}
+    public static OptionItem WorkaholicVisibleToEveryone {get; private set;}
+    public static OptionItem WorkaholicGiveAdviceAlive {get; private set;}
+    public static OptionItem WorkaholicCanGuess {get; private set;}
 
     public static readonly HashSet<byte> WorkaholicAlive = [];
 
@@ -81,13 +81,13 @@ internal class Workaholic : RoleBase
 
         return true;
     }
-    public override void OnMeetingHudStart(PlayerControl player)
+    public override void OnMeetingHudStart(PlayerControl pc)
     {
-        if (MeetingStates.FirstMeeting && player.IsAlive() && WorkaholicGiveAdviceAlive.GetBool() && !WorkaholicCannotWinAtDeath.GetBool() && !GhostIgnoreTasks.GetBool())
+        if (MeetingStates.FirstMeeting && pc.IsAlive() && WorkaholicGiveAdviceAlive.GetBool() && !WorkaholicCannotWinAtDeath.GetBool() && !GhostIgnoreTasks.GetBool())
         {
-            foreach (var pc in Main.EnumerateAlivePlayerControls().Where(x => x.Is(CustomRoles.Workaholic)).ToArray())
+            foreach (var workaholic in Main.EnumerateAlivePlayerControls().Where(x => x.Is(CustomRoles.Workaholic)).ToArray())
             {
-                WorkaholicAlive.Add(pc.PlayerId);
+                WorkaholicAlive.Add(workaholic.PlayerId);
             }
             List<string> workaholicAliveList = [];
             foreach (var whId in WorkaholicAlive.ToArray())
@@ -98,18 +98,18 @@ internal class Workaholic : RoleBase
             AddMsg(string.Format(GetString("WorkaholicAdviceAlive"), string.Join(separator, workaholicAliveList)), 255, Utils.ColorString(Utils.GetRoleColor(CustomRoles.Workaholic), GetString("Workaholic").ToUpper()));
         }
     }
-    public override bool OnRoleGuess(bool isUI, PlayerControl target, PlayerControl pc, CustomRoles role, ref bool guesserSuicide)
+    public override bool OnRoleGuess(bool isUI, PlayerControl target, PlayerControl guesser, CustomRoles role, ref bool guesserSuicide)
     {
         if (role != CustomRoles.Workaholic) return false;
         if (WorkaholicVisibleToEveryone.GetBool())
         {
-            if (!isUI) Utils.SendMessage(GetString("GuessWorkaholic"), pc.PlayerId);
-            else pc.ShowPopUp(GetString("GuessWorkaholic"));
+            if (!isUI) Utils.SendMessage(GetString("GuessWorkaholic"), guesser.PlayerId);
+            else guesser.ShowPopUp(GetString("GuessWorkaholic"));
             return true;
         }
         return false;
     }
-    public override bool GuessCheck(bool isUI, PlayerControl guesser, PlayerControl pc, CustomRoles role, ref bool guesserSuicide)
+    public override bool GuessCheck(bool isUI, PlayerControl guesser, PlayerControl target, CustomRoles role, ref bool guesserSuicide)
     {
         if (!WorkaholicCanGuess.GetBool())
         {

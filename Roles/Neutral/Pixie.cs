@@ -20,10 +20,10 @@ internal class Pixie : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.NeutralBenign;
     //==================================================================\\
 
-    private static OptionItem PixiePointsToWin;
-    private static OptionItem PixieMaxTargets;
-    private static OptionItem PixieMarkCD;
-    private static OptionItem PixieSuicideOpt;
+    private static OptionItem PixiePointsToWin {get; set;}
+    private static OptionItem PixieMaxTargets {get; set;}
+    private static OptionItem PixieMarkCD {get; set;}
+    private static OptionItem PixieSuicideOpt {get; set;}
 
     private static readonly Dictionary<byte, HashSet<byte>> PixieTargets = [];
 
@@ -85,7 +85,7 @@ internal class Pixie : RoleBase
         LegacyRpcSenders.SendSyncRoleSkill(PlayerControl.LocalPlayer.NetId, _Player.NetId, writer);
     }
 
-    public override void ReceiveRPC(MessageReader reader, PlayerControl NaN)
+    public override void ReceiveRPC(MessageReader reader, PlayerControl pc)
     {
         byte pixieId = reader.ReadByte();
         byte targetId = reader.ReadByte();
@@ -128,9 +128,9 @@ internal class Pixie : RoleBase
         return false;
     }
 
-    public override void OnPlayerExiled(PlayerControl pc, NetworkedPlayerInfo exiled)
+    public override void OnPlayerExiled(PlayerControl player, NetworkedPlayerInfo exiled)
     {
-        byte pixieId = pc.PlayerId;
+        byte pixieId = player.PlayerId;
         if (PixieTargets.ContainsKey(pixieId))
         {
             if (exiled != null)
@@ -140,14 +140,14 @@ internal class Pixie : RoleBase
 
                 if (PixieTargets[pixieId].Contains(exiled.PlayerId))
                 {
-                    pc.RpcIncreaseAbilityUseLimitBy(1);
+                    player.RpcIncreaseAbilityUseLimitBy(1);
                 }
                 else if (PixieSuicideOpt.GetBool()
                     && PixieTargets[pixieId].Any(eid => eid.GetPlayer()?.IsAlive() == true))
                 {
-                    pc.SetRealKiller(pc);
+                    player.SetRealKiller(player);
                     CheckForEndVotingPatch.TryAddAfterMeetingDeathPlayers(PlayerState.DeathReason.Suicide, pixieId);
-                    Logger.Info($"{pc.GetNameWithRole()} committed suicide because target not exiled and target(s) were alive during ejection", "Pixie");
+                    Logger.Info($"{player.GetNameWithRole()} committed suicide because target not exiled and target(s) were alive during ejection", "Pixie");
                 }
             }
             PixieTargets[pixieId].Clear();

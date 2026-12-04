@@ -20,9 +20,9 @@ internal class Shroud : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.NeutralKilling;
     //==================================================================\\
 
-    private static OptionItem ShroudCooldown;
-    private static OptionItem CanVent;
-    private static OptionItem HasImpostorVision;
+    private static OptionItem ShroudCooldown {get; set;}
+    private static OptionItem CanVent {get; set;}
+    private static OptionItem HasImpostorVision {get; set;}
 
     private static readonly Dictionary<byte, byte> ShroudList = [];
 
@@ -50,7 +50,7 @@ internal class Shroud : RoleBase
         writer.Write(targetId);
         LegacyRpcSenders.SendSyncRoleSkill(PlayerControl.LocalPlayer.NetId, _Player.NetId, writer);
     }
-    public override void ReceiveRPC(MessageReader reader, PlayerControl NaN)
+    public override void ReceiveRPC(MessageReader reader, PlayerControl pc)
     {
         var typeId = reader.ReadByte();
         var shroudId = reader.ReadByte();
@@ -70,7 +70,7 @@ internal class Shroud : RoleBase
         }
     }
 
-    public override void ApplyGameOptions(IGameOptions opt, byte id) => opt.SetVision(HasImpostorVision.GetBool());
+    public override void ApplyGameOptions(IGameOptions opt, byte playerId) => opt.SetVision(HasImpostorVision.GetBool());
 
     public override void SetKillCooldown(byte id) => Main.AllPlayerKillCooldown[id] = ShroudCooldown.GetFloat();
     public override bool CanUseKillButton(PlayerControl pc) => true;
@@ -124,27 +124,24 @@ internal class Shroud : RoleBase
                 var min = targetDistance.OrderBy(c => c.Value).FirstOrDefault();
                 var target = min.Key.GetPlayer();
                 var KillRange = ExtendedPlayerControl.GetKillDistances();
-                if (min.Value <= KillRange && !shroud.inVent && !shroud.inMovingPlat && !target.inVent && !target.inMovingPlat)
+                if (min.Value <= KillRange && !shroud.inVent && !shroud.inMovingPlat && !target.inVent && !target.inMovingPlat && shroud.RpcCheckAndMurder(target, true))
                 {
-                    if (shroud.RpcCheckAndMurder(target, true))
-                    {
-                        RPC.PlaySoundRPC(Sounds.KillSound, shroudId);
-                        target.SetDeathReason(PlayerState.DeathReason.Shrouded);
-                        shroud.RpcMurderPlayer(target);
-                        target.SetRealKiller(Utils.GetPlayerById(shroudId));
-                        Utils.MarkEveryoneDirtySettings();
-                        ShroudList.Remove(shroud.PlayerId);
-                        SendRPC(byte.MaxValue, shroud.PlayerId, 2);
-                        Utils.NotifyRoles(SpecifySeer: shroudId.GetPlayer(), SpecifyTarget: shroud, ForceLoop: true);
-                    }
+                    RPC.PlaySoundRPC(Sounds.KillSound, shroudId);
+                    target.SetDeathReason(PlayerState.DeathReason.Shrouded);
+                    shroud.RpcMurderPlayer(target);
+                    target.SetRealKiller(Utils.GetPlayerById(shroudId));
+                    Utils.MarkEveryoneDirtySettings();
+                    ShroudList.Remove(shroud.PlayerId);
+                    SendRPC(byte.MaxValue, shroud.PlayerId, 2);
+                    Utils.NotifyRoles(SpecifySeer: shroudId.GetPlayer(), SpecifyTarget: shroud, ForceLoop: true);
                 }
             }
         }
     }
 
-    public override void OnPlayerExiled(PlayerControl shroud, NetworkedPlayerInfo exiled)
+    public override void OnPlayerExiled(PlayerControl player, NetworkedPlayerInfo exiled)
     {
-        if (!shroud.IsAlive() || (exiled != null && exiled.PlayerId == shroud.PlayerId))
+        if (!player.IsAlive() || (exiled != null && exiled.PlayerId == player.PlayerId))
         {
             ShroudList.Clear();
             SendRPC(byte.MaxValue, byte.MaxValue, 0);
@@ -169,8 +166,8 @@ internal class Shroud : RoleBase
         }
     }
 
-    public override string GetMarkOthers(PlayerControl seer, PlayerControl target, bool isMeeting = false)
-        => isMeeting && ShroudList.ContainsKey(target.PlayerId) ? Utils.ColorString(Utils.GetRoleColor(CustomRoles.Shroud), "◈") : string.Empty;
+    public override string GetMarkOthers(PlayerControl seer, PlayerControl seen, bool isForMeeting = false)
+        => isForMeeting && ShroudList.ContainsKey(seen.PlayerId) ? Utils.ColorString(Utils.GetRoleColor(CustomRoles.Shroud), "◈") : string.Empty;
 
     public override void SetAbilityButtonText(HudManager hud, byte playerId)
     {

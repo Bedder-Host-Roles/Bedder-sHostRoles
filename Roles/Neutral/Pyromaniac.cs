@@ -16,11 +16,11 @@ internal class Pyromaniac : RoleBase
     //==================================================================\\
     public override Sprite GetKillButtonSprite(PlayerControl player, bool shapeshifting) => CustomButton.Get("Pyromaniac");
 
-    private static OptionItem KillCooldown;
-    private static OptionItem DouseCooldown;
-    private static OptionItem BurnCooldown;
-    private static OptionItem CanVent;
-    private static OptionItem HasImpostorVision;
+    private static OptionItem KillCooldown {get; set;}
+    private static OptionItem DouseCooldown {get; set;}
+    private static OptionItem BurnCooldown {get; set;}
+    private static OptionItem CanVent {get; set;}
+    private static OptionItem HasImpostorVision {get; set;}
 
     private static readonly HashSet<byte> DousedList = [];
 
@@ -47,7 +47,7 @@ internal class Pyromaniac : RoleBase
         pc.AddDoubleTrigger();
     }
     public override void SetKillCooldown(byte id) => Main.AllPlayerKillCooldown[id] = KillCooldown.GetFloat();
-    public override void ApplyGameOptions(IGameOptions opt, byte id) => opt.SetVision(HasImpostorVision.GetBool());
+    public override void ApplyGameOptions(IGameOptions opt, byte playerId) => opt.SetVision(HasImpostorVision.GetBool());
     public override bool CanUseKillButton(PlayerControl pc) => true;
     public override bool CanUseImpostorVentButton(PlayerControl pc) => CanVent.GetBool();
 

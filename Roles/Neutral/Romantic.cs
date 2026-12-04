@@ -21,21 +21,21 @@ internal class Romantic : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.NeutralBenign;
     //==================================================================\\
 
-    public static bool isProtect = false;
-    public static bool isRomanticAlive = true;
-    public static bool isPartnerProtected = false;
+    public static bool IsProtect {get; private set;} = false;
+    public static bool IsRomanticAlive {get; private set;}= true;
+    public static bool IsPartnerProtected {get; private set;} = false;
 
-    public static OptionItem BetCooldown;
-    private static OptionItem ProtectCooldown;
-    private static OptionItem ProtectDuration;
-    private static OptionItem KnowTargetRole;
-    private static OptionItem BetTargetKnowRomantic;
-    public static OptionItem VengefulKCD;
-    public static OptionItem VengefulCanVent;
-    public static OptionItem RuthlessKCD;
-    public static OptionItem RuthlessCanVent;
+    public static OptionItem BetCooldown {get; private set;}
+    private static OptionItem ProtectCooldown {get; set;}
+    private static OptionItem ProtectDuration {get; set;}
+    private static OptionItem KnowTargetRole {get; set;}
+    private static OptionItem BetTargetKnowRomantic {get; set;}
+    public static OptionItem VengefulKCD {get; set;}
+    public static OptionItem VengefulCanVent {get; set;}
+    public static OptionItem RuthlessKCD {get; set;}
+    public static OptionItem RuthlessCanVent {get; set;}
 
-    public static byte VengefulTargetId;
+    public static byte VengefulTargetId {get; set;}
     private static readonly Dictionary<byte, int> BetTimes = [];
     public static readonly Dictionary<byte, byte> BetPlayer = [];
 
@@ -62,8 +62,8 @@ internal class Romantic : RoleBase
         VengefulTargetId = byte.MaxValue;
         BetTimes.Clear();
         BetPlayer.Clear();
-        isProtect = false;
-        isPartnerProtected = false;
+        IsProtect = false;
+        IsPartnerProtected = false;
     }
     public override void Add(byte playerId)
     {
@@ -86,7 +86,7 @@ internal class Romantic : RoleBase
         writer.Write(BetPlayer.TryGetValue(playerId, out var player) ? player : byte.MaxValue);
         LegacyRpcSenders.SendSyncRoleSkill(PlayerControl.LocalPlayer.NetId, _Player.NetId, writer);
     }
-    public override void ReceiveRPC(MessageReader reader, PlayerControl NaN)
+    public override void ReceiveRPC(MessageReader reader, PlayerControl pc)
     {
         byte PlayerId = reader.ReadByte();
         int Times = reader.ReadInt32();
@@ -99,24 +99,23 @@ internal class Romantic : RoleBase
         if (Target != byte.MaxValue)
             BetPlayer.Add(PlayerId, Target);
     }
-    public override bool CanUseKillButton(PlayerControl player) => true;
+    public override bool CanUseKillButton(PlayerControl pc) => true;
     public override void SetKillCooldown(byte id)
     {
         if (BetTimes.TryGetValue(id, out var times) && times < 1)
         {
             Main.AllPlayerKillCooldown[id] = ProtectCooldown.GetFloat();
-            return;
         }
         else Main.AllPlayerKillCooldown[id] = BetCooldown.GetFloat();
     }
-    public override bool KnowRoleTarget(PlayerControl player, PlayerControl target)
+    public override bool KnowRoleTarget(PlayerControl seer, PlayerControl target)
     {
         if (!KnowTargetRole.GetBool()) return false;
-        return player.Is(CustomRoles.Romantic) && BetPlayer.TryGetValue(player.PlayerId, out var tar) && tar == target.PlayerId;
+        return seer.Is(CustomRoles.Romantic) && BetPlayer.TryGetValue(seer.PlayerId, out var tar) && tar == target.PlayerId;
     }
     public override void SetAbilityButtonText(HudManager hud, byte playerId)
     {
-        if (!isProtect)
+        if (!IsProtect)
             hud.KillButton.OverrideText(GetString("RomanticPartnerButtonText"));
         else
             hud.KillButton.OverrideText(GetString("RomanticProtectButtonText"));
@@ -131,9 +130,9 @@ internal class Romantic : RoleBase
             killer.Notify(Utils.ColorString(Utils.GetRoleColor(CustomRoles.Cultist), GetString("CantRecruit")));
             return false;
         }
-        if (!BetTimes.TryGetValue(killer.PlayerId, out var times) || times < 1) isProtect = true;
+        if (!BetTimes.TryGetValue(killer.PlayerId, out var times) || times < 1) IsProtect = true;
 
-        if (!isProtect)
+        if (!IsProtect)
         {
             BetTimes[killer.PlayerId]--;
 
@@ -160,7 +159,7 @@ internal class Romantic : RoleBase
             if (BetPlayer.TryGetValue(killer.PlayerId, out var originalTarget))
             {
                 var tpc = Utils.GetPlayerById(originalTarget);
-                isPartnerProtected = true;
+                IsPartnerProtected = true;
                 killer.ResetKillCooldown();
                 killer.SetKillCooldown();
                 killer.RPCPlayCustomSound("Shield");
@@ -170,7 +169,7 @@ internal class Romantic : RoleBase
                 _ = new LateTask(() =>
                 {
                     if (!GameStates.IsInTask || !tpc.IsAlive()) return;
-                    isPartnerProtected = false;
+                    IsPartnerProtected = false;
                     killer.Notify(GetString("ProtectingOver"));
                     tpc.Notify(GetString("ProtectingOver"));
                     killer.SetKillCooldown();
@@ -181,9 +180,9 @@ internal class Romantic : RoleBase
         return false;
     }
     public override bool CheckMurderOnOthersTarget(PlayerControl killer, PlayerControl target)
-        => isPartnerProtected && BetPlayer.ContainsValue(target.PlayerId);
+        => IsPartnerProtected && BetPlayer.ContainsValue(target.PlayerId);
 
-    public override void OnMurderPlayerAsTarget(PlayerControl killer, PlayerControl target, bool inMeeting, bool isSuicide) => isRomanticAlive = false;
+    public override void OnMurderPlayerAsTarget(PlayerControl killer, PlayerControl target, bool inMeeting, bool isSuicide) => IsRomanticAlive = false;
 
     public override string GetMark(PlayerControl seer, PlayerControl seen, bool isForMeeting = false)
     {
@@ -193,34 +192,34 @@ internal class Romantic : RoleBase
             ? Utils.ColorString(Utils.GetRoleColor(CustomRoles.Romantic), "♥") : string.Empty;
     }
 
-    public override string GetMarkOthers(PlayerControl seer, PlayerControl target, bool isForMeeting = false)
+    public override string GetMarkOthers(PlayerControl seer, PlayerControl seen, bool isForMeeting = false)
     {
         if (!seer.Is(CustomRoles.Romantic) && BetTargetKnowRomantic.GetBool())
         {
-            if (seer == target && seer.IsAlive() && BetPlayer.ContainsValue(seer.PlayerId))
+            if (seer == seen && seer.IsAlive() && BetPlayer.ContainsValue(seer.PlayerId))
             {
                 return Utils.ColorString(Utils.GetRoleColor(CustomRoles.Romantic), "♥");
             }
-            else if (seer != target && seer.IsAlive() && BetPlayer.ContainsKey(target.PlayerId) && BetPlayer.ContainsValue(seer.PlayerId))
+            else if (seer != seen && seer.IsAlive() && BetPlayer.ContainsKey(seen.PlayerId) && BetPlayer.ContainsValue(seer.PlayerId))
             {
                 return Utils.ColorString(Utils.GetRoleColor(CustomRoles.Romantic), "♥");
             }
-            else if (seer != target && !seer.IsAlive() && BetPlayer.ContainsValue(target.PlayerId))
+            else if (seer != seen && !seer.IsAlive() && BetPlayer.ContainsValue(seen.PlayerId))
             {
                 return Utils.ColorString(Utils.GetRoleColor(CustomRoles.Romantic), "♥");
             }
         }
         return string.Empty;
     }
-    public override string GetProgressText(byte playerId, bool cooms)
+    public override string GetProgressText(byte playerId, bool comms)
     {
         var player = Utils.GetPlayerById(playerId);
         if (player == null) return null;
         return Utils.ColorString(BetTimes.TryGetValue(playerId, out var timesV1) && timesV1 >= 1 ? Color.white : Utils.GetRoleColor(CustomRoles.Romantic), $"<color=#ffffff>-</color> {(BetTimes.TryGetValue(playerId, out var timesV2) && timesV2 >= 1 && timesV2 >= 1 ? "♡" : "♥")}");
     }
-    public override void OnReportDeadBody(PlayerControl ugandan, NetworkedPlayerInfo knuckles)
+    public override void OnReportDeadBody(PlayerControl reporter, NetworkedPlayerInfo target)
     {
-        isPartnerProtected = false;
+        IsPartnerProtected = false;
     }
     public override void OnPlayerExiled(PlayerControl player, NetworkedPlayerInfo exiled)
     {
@@ -235,7 +234,7 @@ internal class Romantic : RoleBase
             ChangeRole(player, true);
         }
     }
-    private void OthersAfterPlayerDeathTask(PlayerControl killer, PlayerControl player, bool inMeeting)
+    private static void OthersAfterPlayerDeathTask(PlayerControl killer, PlayerControl player, bool inMeeting)
     {
         ChangeRole(player, inMeeting);
     }
@@ -332,20 +331,20 @@ internal class VengefulRomantic : RoleBase
     public override Custom_RoleType ThisRoleType => new Romantic().ThisRoleType;
     //==================================================================\\
 
-    public static bool hasKilledKiller = false;
-    public static Dictionary<byte, byte> VengefulTarget = [];
+    public static bool HasKilledKiller {get; private set;} = false;
+    public static readonly Dictionary<byte, byte> VengefulTarget = [];
 
     public override void Init()
     {
         VengefulTarget.Clear();
-        hasKilledKiller = false;
+        HasKilledKiller = false;
     }
     public override void Add(byte playerId)
     {
         VengefulTarget.Add(playerId, Romantic.VengefulTargetId);
     }
 
-    public override bool CanUseKillButton(PlayerControl player) => !player.Data.IsDead && player.IsAlive() && !hasKilledKiller;
+    public override bool CanUseKillButton(PlayerControl pc) => !pc.Data.IsDead && pc.IsAlive() && !HasKilledKiller;
 
     public override bool OnCheckMurderAsKiller(PlayerControl killer, PlayerControl target)
     {
@@ -353,7 +352,7 @@ internal class VengefulRomantic : RoleBase
 
         if (VengefulTarget.TryGetValue(killer.PlayerId, out var PartnerKiller) && target.PlayerId == PartnerKiller)
         {
-            hasKilledKiller = true;
+            HasKilledKiller = true;
             return true;
         }
         else
@@ -369,11 +368,11 @@ internal class VengefulRomantic : RoleBase
     }
     public override Sprite GetKillButtonSprite(PlayerControl player, bool shapeshifting) => CustomButton.Get("RomanticKill");
 
-    public override string GetProgressText(byte playerId, bool cooms)
+    public override string GetProgressText(byte playerId, bool comms)
     {
         var player = Utils.GetPlayerById(playerId);
         if (player == null) return null;
-        return Utils.ColorString(hasKilledKiller ? Color.green : Utils.GetRoleColor(CustomRoles.VengefulRomantic), $"<color=#777777>-</color> {((hasKilledKiller) ? "♥" : "♡")}");
+        return Utils.ColorString(HasKilledKiller ? Color.green : Utils.GetRoleColor(CustomRoles.VengefulRomantic), $"<color=#777777>-</color> {(HasKilledKiller ? "♥" : "♡")}");
     }
     public void SendRPC(byte playerId)
     {
@@ -382,7 +381,7 @@ internal class VengefulRomantic : RoleBase
         writer.Write(VengefulTarget.TryGetValue(playerId, out var player) ? player : byte.MaxValue);
         LegacyRpcSenders.SendSyncRoleSkill(PlayerControl.LocalPlayer.NetId, _Player.NetId, writer);
     }
-    public override void ReceiveRPC(MessageReader reader, PlayerControl NaN)
+    public override void ReceiveRPC(MessageReader reader, PlayerControl pc)
     {
         byte PlayerId = reader.ReadByte();
         byte Target = reader.ReadByte();
@@ -402,14 +401,7 @@ internal class RuthlessRomantic : RoleBase
     public override CustomRoles ThisRoleBase => new Romantic().ThisRoleBase;
     public override Custom_RoleType ThisRoleType => Custom_RoleType.NeutralKilling;
     //==================================================================\\
-    public override void Init()
-    {
-
-    }
-    public override void Add(byte playerId)
-    {
-
-    }
+    
     public override void SetKillCooldown(byte id) => Main.AllPlayerKillCooldown[id] = Romantic.RuthlessKCD.GetFloat();
     public override bool CanUseKillButton(PlayerControl pc) => true;
     public override bool CanUseImpostorVentButton(PlayerControl pc) => Romantic.RuthlessCanVent.GetBool();

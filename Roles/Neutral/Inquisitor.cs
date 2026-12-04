@@ -24,12 +24,12 @@ internal class Inquisitor : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.NeutralChaos;
     //==================================================================\\
 
-    private static OptionItem KillCooldown;
-    private static OptionItem OptionHereticCount;
-    private static OptionItem OptionDiesOnMiss;
+    private static OptionItem KillCooldown { get; set; }
+    private static OptionItem OptionHereticCount { get; set; }
+    private static OptionItem OptionDiesOnMiss { get; set; }
 
-    private static int hereticCount;
-    private static bool diesOnMiss;
+    private static int HereticCount { get; set; }
+    private static bool DiesOnMiss { get; set; }
 
     private int actualHereticCount;
 
@@ -71,8 +71,8 @@ internal class Inquisitor : RoleBase
     public override void Add(byte playerId)
     {
         CurrentKillCooldown = KillCooldown.GetFloat();
-        hereticCount = OptionHereticCount.GetInt();
-        diesOnMiss = OptionDiesOnMiss.GetBool();
+        HereticCount = OptionHereticCount.GetInt();
+        DiesOnMiss = OptionDiesOnMiss.GetBool();
 
         var inquisitor = _Player;
         Targets[inquisitor.PlayerId] = [];
@@ -82,79 +82,87 @@ internal class Inquisitor : RoleBase
 
         if (AmongUsClient.Instance.AmHost && inquisitor.IsAlive())
         {
-            CustomRoleManager.CheckDeadBodyOthers.Add(OthersAfterPlayerDeathTask);
-
-            List<PlayerControl> targetList = [];
-            var rand = IRandom.Instance;
-            foreach (var target in Main.EnumeratePlayerControls())
-            {
-                if (playerId == target.PlayerId) continue;
-                else if (Targets[inquisitor.PlayerId].Contains(target.PlayerId)) continue;
-                if (NotTargetable.Contains(target.GetCustomRole())) continue;
-                if (Lovers.AreLovers(inquisitor, target)) continue;
-
-                targetList.Add(target);
-            }
-
-            if (targetList.Any())
-            {
-                StringBuilder sb = new();
-                var selectedTarget = targetList.RandomElement();
-                Targets[inquisitor.PlayerId].Add(selectedTarget.PlayerId);
-                TargetRoles[selectedTarget.PlayerId] = selectedTarget.GetCustomRole();
-
-                HashSet<Custom_Team> teams = [selectedTarget.GetCustomRole().GetCustomRoleTeam()];
-                int teamFound = 0;
-                for (int i = 1; i < hereticCount; i++)
-                {
-                    if (targetList.Count + teamFound <= i) break;
-
-                    selectedTarget = targetList.RandomElement();
-
-                    if (Targets[inquisitor.PlayerId].Contains(selectedTarget.PlayerId))
-                    {
-                        i--;
-                        continue;
-                    }
-
-                    if (teams.Count == 1 && teams.Contains(selectedTarget.GetCustomRole().GetCustomRoleTeam()))
-                    {
-                        teamFound += 1;
-                        i--;
-                        continue;
-                    }
-
-                    Targets[inquisitor.PlayerId].Add(selectedTarget.PlayerId);
-                    TargetRoles[selectedTarget.PlayerId] = selectedTarget.GetCustomRole();
-                    sb.Append(selectedTarget.GetCustomRole());
-
-                    teams.Add(selectedTarget.GetCustomRole().GetCustomRoleTeam());
-
-                    if (teams.Count > 1) teamFound = 0;
-                }
-
-                actualHereticCount = Targets[inquisitor.PlayerId].Count;
-                AliveHeretics[inquisitor.PlayerId] = actualHereticCount;
-
-                Logger.Info($"{inquisitor?.GetNameWithRole()}:{sb}", "Inquisitor");
-            }
-            else
-            {
-                Logger.Info($"Wow, no targets for inquisitor to select! Changing inquisitor role to other", "Inquisitor");
-
-                // Unable to find a target? Try to turn to opportunist
-                var changedRole = CustomRoles.Opportunist;
-
-                inquisitor.GetRoleClass()?.OnRemove(playerId);
-                inquisitor.RpcSetCustomRole(changedRole);
-                inquisitor.GetRoleClass()?.OnAdd(playerId);
-            }
+            SetTargets(playerId);
         }
     }
     public override void Remove(byte playerId)
     {
         Targets.Remove(_Player.PlayerId);
         CustomRoleManager.CheckDeadBodyOthers.Remove(OthersAfterPlayerDeathTask);
+    }
+
+    private void SetTargets(byte playerId)
+    {
+        CustomRoleManager.CheckDeadBodyOthers.Add(OthersAfterPlayerDeathTask);
+
+        var inquisitor = _Player;
+
+        List<PlayerControl> targetList = [];
+        foreach (var target in Main.EnumeratePlayerControls())
+        {
+            if (playerId == target.PlayerId) continue;
+            else if (Targets[inquisitor.PlayerId].Contains(target.PlayerId)) continue;
+            if (NotTargetable.Contains(target.GetCustomRole())) continue;
+            if (Lovers.AreLovers(inquisitor, target)) continue;
+
+            targetList.Add(target);
+        }
+
+        if (targetList.Any())
+        {
+            StringBuilder sb = new();
+            var selectedTarget = targetList.RandomElement();
+            Targets[inquisitor.PlayerId].Add(selectedTarget.PlayerId);
+            TargetRoles[selectedTarget.PlayerId] = selectedTarget.GetCustomRole();
+
+            HashSet<Custom_Team> teams = [selectedTarget.GetCustomRole().GetCustomRoleTeam()];
+            int teamFound = 0;
+            int i = 1;
+            while (i < HereticCount)
+            {
+                if (targetList.Count + teamFound <= i) break;
+
+                selectedTarget = targetList.RandomElement();
+
+                if (Targets[inquisitor.PlayerId].Contains(selectedTarget.PlayerId))
+                {
+                    i--;
+                    continue;
+                }
+
+                if (teams.Count == 1 && teams.Contains(selectedTarget.GetCustomRole().GetCustomRoleTeam()))
+                {
+                    teamFound += 1;
+                    i--;
+                    continue;
+                }
+
+                Targets[inquisitor.PlayerId].Add(selectedTarget.PlayerId);
+                TargetRoles[selectedTarget.PlayerId] = selectedTarget.GetCustomRole();
+                sb.Append(selectedTarget.GetCustomRole());
+
+                teams.Add(selectedTarget.GetCustomRole().GetCustomRoleTeam());
+
+                if (teams.Count > 1) teamFound = 0;
+                i++;
+            }
+
+            actualHereticCount = Targets[inquisitor.PlayerId].Count;
+            AliveHeretics[inquisitor.PlayerId] = actualHereticCount;
+
+            Logger.Info($"{inquisitor?.GetNameWithRole()}:{sb}", "Inquisitor");
+        }
+        else
+        {
+            Logger.Info($"Wow, no targets for inquisitor to select! Changing inquisitor role to other", "Inquisitor");
+
+            // Unable to find a target? Try to turn to opportunist
+            var changedRole = CustomRoles.Opportunist;
+
+            inquisitor.GetRoleClass()?.OnRemove(playerId);
+            inquisitor.RpcSetCustomRole(changedRole);
+            inquisitor.GetRoleClass()?.OnAdd(playerId);
+        }
     }
 
     public override void SetKillCooldown(byte id) => Main.AllPlayerKillCooldown[id] = IsUseKillButton(Utils.GetPlayerById(id)) ? CurrentKillCooldown : 300f;
@@ -174,7 +182,7 @@ internal class Inquisitor : RoleBase
                 return true;
             }
 
-            if (diesOnMiss)
+            if (DiesOnMiss)
             {
                 killer.SetDeathReason(PlayerState.DeathReason.Misfire);
                 killer.RpcMurderPlayer(killer);
@@ -218,12 +226,9 @@ internal class Inquisitor : RoleBase
     public static bool GetInquisitorsIfHeretic(PlayerControl target, out HashSet<byte> inquisitors)
     {
         inquisitors = [];
-        foreach (var heretics in Targets)
+        foreach (var heretics in Targets.Where(h => h.Value.Contains(target.PlayerId)))
         {
-            if (heretics.Value.Contains(target.PlayerId))
-            {
-                inquisitors.Add(heretics.Key);
-            }
+            inquisitors.Add(heretics.Key);
         }
 
         return inquisitors.Any();
@@ -284,13 +289,10 @@ internal class Inquisitor : RoleBase
     {
         var inquisitorId = _Player.PlayerId;
 
-        if (AliveHeretics[_Player.PlayerId] <= 0)
+        if (AliveHeretics[_Player.PlayerId] <= 0 && !CustomWinnerHolder.CheckForConvertedWinner(inquisitorId))
         {
-            if (!CustomWinnerHolder.CheckForConvertedWinner(inquisitorId))
-            {
-                CustomWinnerHolder.ResetAndSetWinner(CustomWinner.Inquisitor);
-                CustomWinnerHolder.WinnerIds.Add(inquisitorId);
-            }
+            CustomWinnerHolder.ResetAndSetWinner(CustomWinner.Inquisitor);
+            CustomWinnerHolder.WinnerIds.Add(inquisitorId);
         }
     }
 
@@ -302,7 +304,7 @@ internal class Inquisitor : RoleBase
     }
     private static int GetHereticsLeft(PlayerControl player)
     {
-        if (player == null) return hereticCount;
+        if (player == null) return HereticCount;
 
         return AliveHeretics[player.PlayerId];
     }

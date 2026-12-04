@@ -19,12 +19,12 @@ internal class Follower : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.NeutralBenign;
     //==================================================================\\
 
-    private static OptionItem MaxBetTimes;
-    private static OptionItem BetCooldown;
-    private static OptionItem BetCooldownIncrese;
-    private static OptionItem MaxBetCooldown;
-    private static OptionItem KnowTargetRole;
-    private static OptionItem BetTargetKnowFollower;
+    private static OptionItem MaxBetTimes {get; set;}
+    private static OptionItem BetCooldown {get; set;}
+    private static OptionItem BetCooldownIncrese {get; set;}
+    private static OptionItem MaxBetCooldown {get; set;}
+    private static OptionItem KnowTargetRole {get; set;}
+    private static OptionItem BetTargetKnowFollower {get; set;}
 
     public static readonly Dictionary<byte, byte> BetPlayer = [];
 
@@ -69,7 +69,7 @@ internal class Follower : RoleBase
     }
 
     private static bool CanKillButton(PlayerControl player) => player.GetAbilityUseLimit() > 0;
-    public override bool CanUseKillButton(PlayerControl player) => CanKillButton(player);
+    public override bool CanUseKillButton(PlayerControl pc) => CanKillButton(pc);
     public override void SetKillCooldown(byte id)
     {
         if (id.GetAbilityUseLimit() < 1)
@@ -117,20 +117,20 @@ internal class Follower : RoleBase
         Logger.Info($" {killer.GetNameWithRole()} => {target.GetNameWithRole()}", "Follower");
         return false;
     }
-    public override string GetMarkOthers(PlayerControl seer, PlayerControl target, bool isForMeeting = false)
+    public override string GetMarkOthers(PlayerControl seer, PlayerControl seen, bool isForMeeting = false)
     {
-        if (target == null) return string.Empty;
+        if (seen == null) return string.Empty;
 
         if (!seer.Is(CustomRoles.Follower))
         {
             if (!BetTargetKnowFollower.GetBool()) return string.Empty;
-            return (BetPlayer.TryGetValue(target.PlayerId, out var x) && seer.PlayerId == x) ?
+            return (BetPlayer.TryGetValue(seen.PlayerId, out var x) && seer.PlayerId == x) ?
                 Utils.ColorString(Utils.GetRoleColor(CustomRoles.Follower), "♦") : string.Empty;
         }
         var GetValue = BetPlayer.TryGetValue(seer.PlayerId, out var targetId);
-        return GetValue && targetId == target.PlayerId ? Utils.ColorString(Utils.GetRoleColor(CustomRoles.Follower), "♦") : string.Empty;
+        return GetValue && targetId == seen.PlayerId ? Utils.ColorString(Utils.GetRoleColor(CustomRoles.Follower), "♦") : string.Empty;
     }
-    public override string GetProgressText(byte playerId, bool coooms)
+    public override string GetProgressText(byte playerId, bool comms)
     {
         var player = playerId.GetPlayer();
         if (player == null) return string.Empty;

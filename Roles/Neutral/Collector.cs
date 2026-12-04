@@ -16,7 +16,7 @@ internal class Collector : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.NeutralChaos;
     //==================================================================\\
 
-    private static OptionItem CollectorCollectAmount;
+    private static OptionItem CollectorCollectAmount {get; set;}
 
     private static readonly Dictionary<byte, byte> CollectorVoteFor = [];
 
@@ -36,7 +36,7 @@ internal class Collector : RoleBase
     {
         playerId.SetAbilityUseLimit(0);
     }
-    public override string GetProgressText(byte playerId, bool cooms)
+    public override string GetProgressText(byte playerId, bool comms)
     {
         var ProgressText = new StringBuilder();
         Color TextColor = Utils.GetRoleColor(CustomRoles.Collector).ShadeColor(0.25f);

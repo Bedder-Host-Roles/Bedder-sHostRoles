@@ -11,21 +11,21 @@ internal class Spiritcaller : RoleBase
     //===========================SETUP================================\\
     public override CustomRoles Role => CustomRoles.Spiritcaller;
     private const int Id = 25200;
-    public static bool HasEnabled = CustomRoleManager.HasEnabled(CustomRoles.Spiritcaller);
+    public static bool HasEnabled => CustomRoleManager.HasEnabled(CustomRoles.Spiritcaller);
     public override bool IsDesyncRole => true;
     public override CustomRoles ThisRoleBase => CustomRoles.Impostor;
     public override Custom_RoleType ThisRoleType => Custom_RoleType.NeutralKilling;
     //==================================================================\\
 
-    private static OptionItem KillCooldown;
-    private static OptionItem CanVent;
-    private static OptionItem ImpostorVision;
-    private static OptionItem SpiritMax;
-    public static OptionItem SpiritAbilityCooldown;
-    private static OptionItem SpiritFreezeTime;
-    private static OptionItem SpiritProtectTime;
-    private static OptionItem SpiritCauseVision;
-    private static OptionItem SpiritCauseVisionTime;
+    private static OptionItem KillCooldown {get; set;}
+    private static OptionItem CanVent {get; set;}
+    private static OptionItem ImpostorVision {get; set;}
+    private static OptionItem SpiritMax {get; set;}
+    public static OptionItem SpiritAbilityCooldown {get; private set;}
+    private static OptionItem SpiritFreezeTime {get; set;}
+    private static OptionItem SpiritProtectTime {get; set;}
+    private static OptionItem SpiritCauseVision {get; set;}
+    private static OptionItem SpiritCauseVisionTime {get; set;}
 
     private static readonly Dictionary<byte, long> PlayersHaunted = [];
 

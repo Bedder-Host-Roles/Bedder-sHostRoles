@@ -15,13 +15,13 @@ internal class Stalker : RoleBase
     public override Custom_RoleType ThisRoleType => SnatchesWins ? Custom_RoleType.NeutralEvil : Custom_RoleType.NeutralKilling;
     //==================================================================\\
 
-    private static OptionItem KillCooldown;
-    private static OptionItem HasImpostorVision;
-    private static OptionItem CanVent;
-    private static OptionItem CanCountNeutralKiller;
-    private static OptionItem SnatchesWin;
+    private static OptionItem KillCooldown {get; set;}
+    private static OptionItem HasImpostorVision {get; set;}
+    private static OptionItem CanVent {get; set;}
+    private static OptionItem CanCountNeutralKiller {get; set;}
+    private static OptionItem SnatchesWin {get; set;}
 
-    public static bool SnatchesWins = false;
+    public static bool SnatchesWins {get; private set;} = false;
     public static readonly Dictionary<byte, bool> IsWinKill = [];
 
     public override void SetupCustomOption()
@@ -48,9 +48,9 @@ internal class Stalker : RoleBase
     }
 
     public override void SetKillCooldown(byte id) => Main.AllPlayerKillCooldown[id] = KillCooldown.GetFloat();
-    public override bool CanUseKillButton(PlayerControl player) => true;
+    public override bool CanUseKillButton(PlayerControl pc) => true;
     public override bool CanUseImpostorVentButton(PlayerControl pc) => CanVent.GetBool();
-    public override void ApplyGameOptions(IGameOptions opt, byte id) => opt.SetVision(HasImpostorVision.GetBool());
+    public override void ApplyGameOptions(IGameOptions opt, byte playerId) => opt.SetVision(HasImpostorVision.GetBool());
     public override void OnMurderPlayerAsKiller(PlayerControl killer, PlayerControl target, bool inMeeting, bool isSuicide)
     {
         if (Utils.IsActive(SystemTypes.Electrical) || inMeeting || isSuicide) return;

@@ -17,11 +17,11 @@ internal class Pickpocket : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.NeutralKilling;
     //==================================================================\\
 
-    private static OptionItem KillCooldown;
-    private static OptionItem CanVent;
-    private static OptionItem HasImpostorVision;
-    private static OptionItem VotesPerKill;
-    private static OptionItem HideAdditionalVotes;
+    private static OptionItem KillCooldown {get; set;}
+    private static OptionItem CanVent {get; set;}
+    private static OptionItem HasImpostorVision {get; set;}
+    private static OptionItem VotesPerKill {get; set;}
+    private static OptionItem HideAdditionalVotes {get; set;}
 
     public override void SetupCustomOption()
     {
@@ -38,13 +38,13 @@ internal class Pickpocket : RoleBase
             .SetParent(CustomRoleSpawnChances[CustomRoles.Pickpocket]);
     }
     public override void SetKillCooldown(byte id) => Main.AllPlayerKillCooldown[id] = KillCooldown.GetFloat();
-    public override void ApplyGameOptions(IGameOptions opt, byte id) => opt.SetVision(HasImpostorVision.GetBool());
+    public override void ApplyGameOptions(IGameOptions opt, byte playerId) => opt.SetVision(HasImpostorVision.GetBool());
     public override bool CanUseKillButton(PlayerControl pc) => true;
     public override bool CanUseImpostorVentButton(PlayerControl pc) => CanVent.GetBool();
 
-    public override int AddRealVotesNum(PlayerVoteArea ps)
+    public override int AddRealVotesNum(PlayerVoteArea PVA)
     {
-        return (int)(Main.EnumeratePlayerControls().Count(x => x.GetRealKiller()?.PlayerId == ps.PlayerId) * VotesPerKill.GetFloat());
+        return (int)(Main.EnumeratePlayerControls().Count(x => x.GetRealKiller()?.PlayerId == PVA.PlayerId) * VotesPerKill.GetFloat());
     }
     public override void AddVisualVotes(PlayerVoteArea votedPlayer, ref List<MeetingHud.VoterState> statesList)
     {

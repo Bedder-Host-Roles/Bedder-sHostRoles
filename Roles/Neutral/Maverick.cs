@@ -12,16 +12,16 @@ internal class Maverick : RoleBase
     //===========================SETUP================================\\
     public override CustomRoles Role => CustomRoles.Maverick;
     private const int Id = 13200;
-    public static bool HasEnabled = CustomRoleManager.HasEnabled(CustomRoles.Maverick);
+    public static readonly bool HasEnabled = CustomRoleManager.HasEnabled(CustomRoles.Maverick);
     public override bool IsDesyncRole => true;
     public override CustomRoles ThisRoleBase => CustomRoles.Impostor;
     public override Custom_RoleType ThisRoleType => Custom_RoleType.NeutralBenign;
     //==================================================================\\
 
-    private static OptionItem KillCooldown;
-    private static OptionItem CanVent;
-    private static OptionItem HasImpostorVision;
-    public static OptionItem MinKillsForWin;
+    private static OptionItem KillCooldown {get; set;}
+    private static OptionItem CanVent {get; set;}
+    private static OptionItem HasImpostorVision {get; set;}
+    public static OptionItem MinKillsForWin {get; private set;}
 
     public override void SetupCustomOption()
     {
@@ -40,7 +40,7 @@ internal class Maverick : RoleBase
     public override bool CanUseKillButton(PlayerControl pc) => true;
     public override bool CanUseImpostorVentButton(PlayerControl pc) => CanVent.GetBool();
     public override void SetKillCooldown(byte id) => Main.AllPlayerKillCooldown[id] = KillCooldown.GetFloat();
-    public override void ApplyGameOptions(IGameOptions opt, byte id) => opt.SetVision(HasImpostorVision.GetBool());
+    public override void ApplyGameOptions(IGameOptions opt, byte playerId) => opt.SetVision(HasImpostorVision.GetBool());
     public override string GetProgressText(byte playerId, bool comms)
     {
         int minKills = MinKillsForWin.GetInt();

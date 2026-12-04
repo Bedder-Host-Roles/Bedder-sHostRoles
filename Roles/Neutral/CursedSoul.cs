@@ -17,12 +17,12 @@ internal class CursedSoul : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.NeutralEvil;
     //==================================================================\\
 
-    private static OptionItem CurseCooldown;
-    private static OptionItem CurseCooldownIncrese;
-    private static OptionItem CurseMax;
-    private static OptionItem KnowTargetRoleOpt;
-    private static OptionItem CanCurseNeutral;
-    private static OptionItem CanCurseCoven;
+    private static OptionItem CurseCooldown {get; set;}
+    private static OptionItem CurseCooldownIncrese {get; set;}
+    private static OptionItem CurseMax {get; set;}
+    private static OptionItem KnowTargetRoleOpt {get; set;}
+    private static OptionItem CanCurseNeutral {get; set;}
+    private static OptionItem CanCurseCoven {get; set;}
 
     public override void SetupCustomOption()
     {
@@ -42,7 +42,7 @@ internal class CursedSoul : RoleBase
         playerId.SetAbilityUseLimit(CurseMax.GetInt());
     }
     public override void SetKillCooldown(byte id) => Main.AllPlayerKillCooldown[id] = id.GetAbilityUseLimit() >= 1 ? CurseCooldown.GetFloat() + (CurseMax.GetInt() - id.GetAbilityUseLimit()) * CurseCooldownIncrese.GetFloat() : 300f;
-    public override bool CanUseKillButton(PlayerControl player) => player.GetAbilityUseLimit() >= 1;
+    public override bool CanUseKillButton(PlayerControl pc) => pc.GetAbilityUseLimit() >= 1;
 
     public override bool OnCheckMurderAsKiller(PlayerControl killer, PlayerControl target)
     {
@@ -82,8 +82,8 @@ internal class CursedSoul : RoleBase
         killer.Notify(Utils.ColorString(Utils.GetRoleColor(CustomRoles.CursedSoul), GetString("CursedSoulInvalidTarget")));
         return false;
     }
-    public override bool KnowRoleTarget(PlayerControl player, PlayerControl target)
-        => player.Is(CustomRoles.CursedSoul) && KnowTargetRoleOpt.GetBool() && target.Is(CustomRoles.Soulless);
+    public override bool KnowRoleTarget(PlayerControl seer, PlayerControl target)
+        => seer.Is(CustomRoles.CursedSoul) && KnowTargetRoleOpt.GetBool() && target.Is(CustomRoles.Soulless);
 
     public override string PlayerKnowTargetColor(PlayerControl seer, PlayerControl target)
         => KnowRoleTarget(seer, target) ? Main.roleColors[CustomRoles.Soulless] : string.Empty;

@@ -13,10 +13,10 @@ internal class Opportunist : RoleBase
     //==================================================================\\
     public override bool HasTasks(NetworkedPlayerInfo player, CustomRoles role, bool ForRecompute) => OppoImmuneToAttacksWhenTasksDone.GetBool() && !ForRecompute;
 
-    public static OptionItem OppoImmuneToAttacksWhenTasksDone;
-    private static OptionItem OpportunistCanUseVent;
-    private static OptionItem VentCoolDown;
-    private static OptionItem VentDuration;
+    public static OptionItem OppoImmuneToAttacksWhenTasksDone {get; private set;}
+    private static OptionItem OpportunistCanUseVent {get; set;}
+    private static OptionItem VentCoolDown {get; set;}
+    private static OptionItem VentDuration {get; set;}
 
     public override void SetupCustomOption()
     {
@@ -31,7 +31,7 @@ internal class Opportunist : RoleBase
             .SetParent(OpportunistCanUseVent);
         OverrideTasksData.Create(Id + 20, TabGroup.NeutralRoles, CustomRoles.Opportunist);
     }
-    public override void ApplyGameOptions(IGameOptions opt, byte id)
+    public override void ApplyGameOptions(IGameOptions opt, byte playerId)
     {
         AURoleOptions.EngineerCooldown = VentCoolDown.GetFloat();
         AURoleOptions.EngineerInVentMaxTime = VentDuration.GetFloat();

@@ -13,14 +13,14 @@ internal class Traitor : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.NeutralKilling;
     //==================================================================\\
 
-    private static OptionItem KillCooldown;
-    private static OptionItem CanVent;
-    private static OptionItem HasImpostorVision;
-    private static OptionItem CanUsesSabotage;
-    public static OptionItem KnowMadmate;
-    private static OptionItem LegacyTraitor;
-    private static OptionItem TraitorShapeshiftCD;
-    private static OptionItem TraitorShapeshiftDur;
+    private static OptionItem KillCooldown {get; set;}
+    private static OptionItem CanVent {get; set;}
+    private static OptionItem HasImpostorVision {get; set;}
+    private static OptionItem CanUsesSabotage {get; set;}
+    public static OptionItem KnowMadmate {get; private set;}
+    private static OptionItem LegacyTraitor {get; set;}
+    private static OptionItem TraitorShapeshiftCD {get; set;}
+    private static OptionItem TraitorShapeshiftDur {get; set;}
 
     public override void SetupCustomOption()
     {

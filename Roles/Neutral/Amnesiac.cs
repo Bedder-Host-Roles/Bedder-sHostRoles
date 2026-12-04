@@ -16,12 +16,12 @@ internal class Amnesiac : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.NeutralBenign;
     //==================================================================\\
 
-    private static OptionItem ImpostorVision;
-    private static OptionItem ShowArrows;
-    private static OptionItem AmnesiacCanUseVent;
-    private static OptionItem VentCoolDown;
-    private static OptionItem VentDuration;
-    private static OptionItem ReportWhenFailedRemember;
+    private static OptionItem ImpostorVision {get; set;}
+    private static OptionItem ShowArrows {get; set;}
+    private static OptionItem AmnesiacCanUseVent {get; set;}
+    private static OptionItem VentCoolDown {get; set;}
+    private static OptionItem VentDuration {get; set;}
+    private static OptionItem ReportWhenFailedRemember {get; set;}
 
     private static readonly Dictionary<byte, bool> CanUseVent = [];
 
@@ -81,9 +81,9 @@ internal class Amnesiac : RoleBase
         }
     }
 
-    public override string GetSuffix(PlayerControl seer, PlayerControl target, bool isForMeeting = false)
+    public override string GetSuffix(PlayerControl seer, PlayerControl seen, bool isForMeeting = false)
     {
-        if (isForMeeting || seer.PlayerId != target.PlayerId) return string.Empty;
+        if (isForMeeting || seer.PlayerId != seen.PlayerId) return string.Empty;
 
         if (ShowArrows.GetBool())
         {
@@ -99,62 +99,62 @@ internal class Amnesiac : RoleBase
                 LocateArrow.RemoveAllTarget(apc);
             }
     }
-    public override bool OnCheckReportDeadBody(PlayerControl __instance, NetworkedPlayerInfo deadBody, PlayerControl killer)
+    public override bool OnCheckReportDeadBody(PlayerControl reporter, NetworkedPlayerInfo deadBody, PlayerControl killer)
     {
-        if (__instance.PlayerId != _Player.PlayerId) return true;
+        if (reporter.PlayerId != _Player.PlayerId) return true;
 
         bool isSuccess = false;
         if (Main.PlayerStates.TryGetValue(deadBody.PlayerId, out var targetPlayerStates))
         {
             if (targetPlayerStates.MainRole == CustomRoles.Amnesiac)
             {
-                __instance.Notify(Utils.ColorString(Utils.GetRoleColor(CustomRoles.Amnesiac), GetString("RememberedAmnesiac")));
+                reporter.Notify(Utils.ColorString(Utils.GetRoleColor(CustomRoles.Amnesiac), GetString("RememberedAmnesiac")));
             }
 
             if (targetPlayerStates.MainRole.IsGhostRole())
             {
                 if (GhostRoleAssign.GhostGetPreviousRole.TryGetValue(targetPlayerStates.PlayerId, out var role) && !role.IsGhostRole())
                 {
-                    __instance.GetRoleClass()?.OnRemove(__instance.PlayerId);
-                    __instance.RpcChangeRoleBasis(role);
-                    __instance.RpcSetCustomRole(role);
-                    __instance.GetRoleClass()?.OnAdd(__instance.PlayerId);
-                    if (targetPlayerStates.SubRoles.Contains(CustomRoles.Narc)) __instance.RpcSetCustomRole(CustomRoles.Narc);
+                    reporter.GetRoleClass()?.OnRemove(reporter.PlayerId);
+                    reporter.RpcChangeRoleBasis(role);
+                    reporter.RpcSetCustomRole(role);
+                    reporter.GetRoleClass()?.OnAdd(reporter.PlayerId);
+                    if (targetPlayerStates.SubRoles.Contains(CustomRoles.Narc)) reporter.RpcSetCustomRole(CustomRoles.Narc);
 
-                    __instance.RpcGuardAndKill();
-                    __instance.ResetKillCooldown();
-                    __instance.SetKillCooldown();
+                    reporter.RpcGuardAndKill();
+                    reporter.ResetKillCooldown();
+                    reporter.SetKillCooldown();
 
                     role.GetActualRoleName(out var rolename);
-                    __instance.Notify(Utils.ColorString(Utils.GetRoleColor(CustomRoles.Amnesiac), string.Format(GetString("AmnesiacRemembered"), rolename)));
+                    reporter.Notify(Utils.ColorString(Utils.GetRoleColor(CustomRoles.Amnesiac), string.Format(GetString("AmnesiacRemembered"), rolename)));
                     isSuccess = true;
                 }
                 else
                 {
-                    __instance.Notify(Utils.ColorString(Utils.GetRoleColor(CustomRoles.Amnesiac), GetString("RememberedAmnesiac")));
+                    reporter.Notify(Utils.ColorString(Utils.GetRoleColor(CustomRoles.Amnesiac), GetString("RememberedAmnesiac")));
                 }
             }
             else
             {
                 var role = targetPlayerStates.MainRole;
-                __instance.GetRoleClass()?.OnRemove(__instance.PlayerId);
-                __instance.RpcChangeRoleBasis(role);
-                __instance.RpcSetCustomRole(role);
-                __instance.GetRoleClass()?.OnAdd(__instance.PlayerId);
-                if (targetPlayerStates.SubRoles.Contains(CustomRoles.Narc)) __instance.RpcSetCustomRole(CustomRoles.Narc);
+                reporter.GetRoleClass()?.OnRemove(reporter.PlayerId);
+                reporter.RpcChangeRoleBasis(role);
+                reporter.RpcSetCustomRole(role);
+                reporter.GetRoleClass()?.OnAdd(reporter.PlayerId);
+                if (targetPlayerStates.SubRoles.Contains(CustomRoles.Narc)) reporter.RpcSetCustomRole(CustomRoles.Narc);
 
-                __instance.RpcGuardAndKill();
-                __instance.ResetKillCooldown();
-                __instance.SetKillCooldown();
+                reporter.RpcGuardAndKill();
+                reporter.ResetKillCooldown();
+                reporter.SetKillCooldown();
 
                 role.GetActualRoleName(out var rolename);
-                __instance.Notify(Utils.ColorString(Utils.GetRoleColor(CustomRoles.Amnesiac), string.Format(GetString("AmnesiacRemembered"), rolename)));
+                reporter.Notify(Utils.ColorString(Utils.GetRoleColor(CustomRoles.Amnesiac), string.Format(GetString("AmnesiacRemembered"), rolename)));
                 isSuccess = true;
             }
         }
         else
         {
-            __instance.Notify(Utils.ColorString(Utils.GetRoleColor(CustomRoles.Amnesiac), GetString("RememberedAmnesiac")));
+            reporter.Notify(Utils.ColorString(Utils.GetRoleColor(CustomRoles.Amnesiac), GetString("RememberedAmnesiac")));
         }
 
         if (!isSuccess)

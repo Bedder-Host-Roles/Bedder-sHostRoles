@@ -15,18 +15,18 @@ internal class Terrorist : RoleBase
     //==================================================================\\
     public override bool HasTasks(NetworkedPlayerInfo player, CustomRoles role, bool ForRecompute) => !ForRecompute;
 
-    public static OptionItem CanTerroristSuicideWin;
-    public static OptionItem TerroristCanGuess;
+    public static OptionItem CanTerroristSuicideWin {get; set;}
+    public static OptionItem TerroristCanGuess {get; set;}
 
     public override void SetupCustomOption()
     {
 
-        SetupRoleOptions(15400, TabGroup.NeutralRoles, CustomRoles.Terrorist);
-        CanTerroristSuicideWin = BooleanOptionItem.Create(15402, "CanTerroristSuicideWin", false, TabGroup.NeutralRoles, false)
+        SetupRoleOptions(Id, TabGroup.NeutralRoles, CustomRoles.Terrorist);
+        CanTerroristSuicideWin = BooleanOptionItem.Create(Id + 2, "CanTerroristSuicideWin", false, TabGroup.NeutralRoles, false)
             .SetParent(CustomRoleSpawnChances[CustomRoles.Terrorist]);
-        TerroristCanGuess = BooleanOptionItem.Create(15403, GeneralOption.CanGuess, true, TabGroup.NeutralRoles, false)
+        TerroristCanGuess = BooleanOptionItem.Create(Id + 3, GeneralOption.CanGuess, true, TabGroup.NeutralRoles, false)
             .SetParent(CustomRoleSpawnChances[CustomRoles.Terrorist]);
-        OverrideTasksData.Create(15404, TabGroup.NeutralRoles, CustomRoles.Terrorist);
+        OverrideTasksData.Create(Id + 4, TabGroup.NeutralRoles, CustomRoles.Terrorist);
     }
 
     public override void ApplyGameOptions(IGameOptions opt, byte playerId)
@@ -84,7 +84,7 @@ internal class Terrorist : RoleBase
             }
         }
     }
-    public override bool GuessCheck(bool isUI, PlayerControl guesser, PlayerControl pc, CustomRoles role, ref bool guesserSuicide)
+    public override bool GuessCheck(bool isUI, PlayerControl guesser, PlayerControl target, CustomRoles role, ref bool guesserSuicide)
     {
         if (!TerroristCanGuess.GetBool())
         {

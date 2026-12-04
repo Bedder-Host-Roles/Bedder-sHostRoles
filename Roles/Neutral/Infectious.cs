@@ -19,13 +19,13 @@ internal class Infectious : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.NeutralKilling;
     //==================================================================\\
 
-    private static OptionItem BiteCooldown;
-    private static OptionItem BiteMax;
-    private static OptionItem KnowTargetRole;
-    private static OptionItem TargetKnowOtherTarget;
-    private static OptionItem HasImpostorVision;
-    private static OptionItem CanVent;
-    private static OptionItem DoubleClickKill;
+    private static OptionItem BiteCooldown {get; set;}
+    private static OptionItem BiteMax { get; set; }
+    private static OptionItem KnowTargetRole { get; set; }
+    private static OptionItem TargetKnowOtherTarget { get; set; }
+    private static OptionItem HasImpostorVision { get; set; }
+    private static OptionItem CanVent { get; set; }
+    private static OptionItem DoubleClickKill { get; set; }
 
     public override void SetupCustomOption()
     {
@@ -58,10 +58,10 @@ internal class Infectious : RoleBase
     public override void ApplyGameOptions(IGameOptions opt, byte playerId) => opt.SetVision(HasImpostorVision.GetBool());
 
     public override void SetKillCooldown(byte id) => Main.AllPlayerKillCooldown[id] = BiteCooldown.GetFloat();
-    public override bool CanUseKillButton(PlayerControl player) => player.GetAbilityUseLimit() >= 1;
+    public override bool CanUseKillButton(PlayerControl pc) => pc.GetAbilityUseLimit() >= 1;
     public override bool CanUseImpostorVentButton(PlayerControl pc) => CanVent.GetBool();
 
-    private static bool InfectOrMurder(PlayerControl killer, PlayerControl target)
+    private static void InfectOrMurder(PlayerControl killer, PlayerControl target)
     {
         var addon = killer.GetBetrayalAddon(true);
         if (target.CanBeRecruitedBy(killer))
@@ -96,7 +96,7 @@ internal class Infectious : RoleBase
                 HudManager.Instance.KillButton.OverrideText($"{GetString("KillButtonText")}");
             }
 
-            return true;
+            return;
         }
 
         if (!target.CanBeRecruitedBy(killer) && !target.Is(addon) && !target.IsTransformedNeutralApocalypse())
@@ -105,8 +105,6 @@ internal class Infectious : RoleBase
         }
 
         killer.Notify(Utils.ColorString(Utils.GetRoleColor(CustomRoles.Infectious), GetString("InfectiousInvalidTarget")));
-
-        return false;
     }
     public override bool OnCheckMurderAsKiller(PlayerControl killer, PlayerControl target)
     {

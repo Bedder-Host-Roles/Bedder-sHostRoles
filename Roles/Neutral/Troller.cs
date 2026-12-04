@@ -17,8 +17,8 @@ internal class Troller : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.NeutralBenign;
     //==================================================================\\
 
-    private static OptionItem TrollsPerRound;
-    private static OptionItem CanHaveCallMeetingEvent;
+    private static OptionItem TrollsPerRound {get; set;}
+    private static OptionItem CanHaveCallMeetingEvent {get; set;}
 
     private SystemTypes CurrentActiveSabotage = SystemTypes.Hallway;
     private List<Events> AllEvents = [];
@@ -36,7 +36,6 @@ internal class Troller : RoleBase
         CooldownsResetToDefault,
         CooldownsResetToZero,
         LoseAddon,
-        /* GetBadAddon, */
         TelepostEveryoneToVents,
         PullEveryone,
         TwistEveryone,
@@ -86,11 +85,11 @@ internal class Troller : RoleBase
         AURoleOptions.EngineerInVentMaxTime = 0f;
     }
     public override void AfterMeetingTasks() => ResetAbility();
-    public override bool OnTaskComplete(PlayerControl troller, int completedTaskCount, int totalTaskCount)
+    public override bool OnTaskComplete(PlayerControl player, int completedTaskCount, int totalTaskCount)
     {
-        if (!troller.IsAlive() || troller.GetAbilityUseLimit() <= 0) return true;
+        if (!player.IsAlive() || player.GetAbilityUseLimit() <= 0) return true;
 
-        troller.RpcRemoveAbilityUse();
+        player.RpcRemoveAbilityUse();
 
         if (IsActive(SystemTypes.MushroomMixupSabotage) || IsActive(SystemTypes.Electrical))
         {
@@ -170,7 +169,7 @@ internal class Troller : RoleBase
                         shipStatusActivated.RpcUpdateSystem(randomSabotage, 128);
                         break;
                 }
-                troller.Notify(GetString("Troller_YouCausedSabotage"));
+                player.Notify(GetString("Troller_YouCausedSabotage"));
                 break;
             case Events.SabotageDisabled:
                 var shipStatusDisabled = ShipStatus.Instance;
@@ -196,7 +195,7 @@ internal class Troller : RoleBase
                             shipStatusDisabled.RpcUpdateSystem(CurrentActiveSabotage, 17);
                         break;
                 }
-                troller.Notify(GetString("Troller_YouFixedSabotage"));
+                player.Notify(GetString("Troller_YouFixedSabotage"));
                 break;
             case Events.AllDoorsOpen:
                 DoorsReset.OpenAllDoors();
@@ -210,39 +209,32 @@ internal class Troller : RoleBase
             case Events.CooldownsResetToDefault:
             case Events.CooldownsResetToZero:
                 var setToDefault = randomEvent is Events.CooldownsResetToDefault;
-                foreach (var pc in Main.EnumerateAlivePlayerControls())
+                foreach (var pc in Main.EnumerateAlivePlayerControls().Where(x => x.HasKillButton() && x.CanUseKillButton()))
                 {
-                    if (pc.HasKillButton() && pc.CanUseKillButton())
-                    {
-                        if (setToDefault)
-                            pc.SetKillCooldown();
-                        else
-                            pc.SetKillCooldown(0.3f);
+                    if (setToDefault)
+                        pc.SetKillCooldown();
+                    else
+                        pc.SetKillCooldown(0.3f);
 
-                        pc.Notify(GetString("Troller_ChangeYourCooldown"));
-                    }
+                    pc.Notify(GetString("Troller_ChangeYourCooldown"));
                 }
-                troller.Notify(GetString("Troller_YouChangedCooldown"));
+                player.Notify(GetString("Troller_YouChangedCooldown"));
                 break;
             case Events.LoseAddon:
                 var randomPC = Main.EnumerateAlivePlayerControls().RandomElement();
                 var addons = Main.PlayerStates[randomPC.PlayerId].SubRoles.ToList();
-                foreach (var role in addons)
+                foreach (var role in addons.Where(a => a is CustomRoles.LastImpostor || a.IsBetrayalAddon()))
                 {
-                    if (role is CustomRoles.LastImpostor ||
-                        role.IsBetrayalAddon())
-                    {
-                        addons.Remove(role);
-                    }
+                    addons.Remove(role);
                 }
                 if (!addons.Any())
                 {
-                    troller.Notify(GetString("Troller_NoAddons"));
+                    player.Notify(GetString("Troller_NoAddons"));
                     break;
                 }
                 var addon = addons.RandomElement();
                 Main.PlayerStates[randomPC.PlayerId].RemoveSubRole(addon);
-                troller.Notify(GetString("Troller_RemoveRandomAddon"));
+                player.Notify(GetString("Troller_RemoveRandomAddon"));
                 randomPC.Notify(GetString("Troller_RemoveYourAddon"));
                 randomPC.MarkDirtySettings();
                 break;
@@ -255,7 +247,7 @@ internal class Troller : RoleBase
             case Events.PullEveryone:
                 foreach (var pc in Main.EnumerateAlivePlayerControls().Where(x => x.CanBeTeleported()))
                 {
-                    pc.RpcTeleport(troller.GetCustomPosition());
+                    pc.RpcTeleport(player.GetCustomPosition());
                 }
                 break;
             case Events.TwistEveryone:
@@ -284,8 +276,6 @@ internal class Troller : RoleBase
                 var pcCallMeeting = Main.EnumerateAlivePlayerControls().RandomElement();
                 pcCallMeeting.NoCheckStartMeeting(null);
                 break;
-                //case Events.GetBadAddon:
-                //    break;
         }
 
         return true;

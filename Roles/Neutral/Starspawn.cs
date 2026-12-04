@@ -23,7 +23,7 @@ internal class Starspawn : PariahManager
     private static readonly Dictionary<byte, byte?> Isolated = [];
     private static readonly Dictionary<byte, HashSet<CustomRoles>> VisiterList = [];
 
-    private static OptionItem IsolateCooldown;
+    private static OptionItem IsolateCooldown {get; set;}
 
     public override void SetupCustomOption()
     {
@@ -54,7 +54,6 @@ internal class Starspawn : PariahManager
         {
             Main.Daybreak = true;
             HasDaybreak[pc.PlayerId] = false;
-            return;
         }
     }
 
@@ -106,7 +105,7 @@ internal class Starspawn : PariahManager
 
         LegacyRpcSenders.SendSyncRoleSkill(PlayerControl.LocalPlayer.NetId, _Player.NetId, writer);
     }
-    public override void ReceiveRPC(MessageReader reader, PlayerControl NaN)
+    public override void ReceiveRPC(MessageReader reader, PlayerControl pc)
     {
         var playerId = reader.ReadByte();
 
@@ -188,7 +187,7 @@ internal class Starspawn : PariahManager
         SendRPC(_Player.PlayerId);
     }
 
-    public override void SetAbilityButtonText(HudManager hud, byte id)
+    public override void SetAbilityButtonText(HudManager hud, byte playerId)
     {
         hud.KillButton.OverrideText(GetString("Starspawn.Isolate"));
     }

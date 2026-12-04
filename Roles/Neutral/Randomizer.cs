@@ -19,15 +19,15 @@ internal class Randomizer : RoleBase
     public override CustomRoles Role => CustomRoles.Randomizer;
     //================================================================\\
     
-    private static OptionItem ChanceCrew;
-    private static OptionItem ChanceImpostor;
-    private static OptionItem ChanceNeutral;
-    private static OptionItem ChanceCoven;
-    public static OptionItem CanGetNecronomicon;
-    private static OptionItem OnlyEnabledRoles;
-    private static OptionItem AllowGhostRoles;
-    private static OptionItem MinAddOns;
-    private static OptionItem MaxAddOns;
+    private static OptionItem ChanceCrew {get; set;}
+    private static OptionItem ChanceImpostor {get; set;}
+    private static OptionItem ChanceNeutral {get; set;}
+    private static OptionItem ChanceCoven {get; set;}
+    public static OptionItem CanGetNecronomicon {get; private set;}
+    private static OptionItem OnlyEnabledRoles {get; set;}
+    private static OptionItem AllowGhostRoles {get; set;}
+    private static OptionItem MinAddOns {get; set;}
+    private static OptionItem MaxAddOns {get; set;}
 
 
     public override bool CanUseKillButton(PlayerControl pc) => !pc.Is(CustomRoles.Randomizer);
@@ -104,7 +104,7 @@ internal class Randomizer : RoleBase
         pc.Notify($"You are the {CustomRoles.Randomizer.ToColoredString()}! Your role will change after each meeting.");
     }
 
-    private void AssignRandomRole(byte playerId)
+    private static void AssignRandomRole(byte playerId)
     {
         var pc = GetPlayerById(playerId);
         if (pc == null) return;
@@ -324,7 +324,7 @@ internal class Randomizer : RoleBase
     }
     private static CustomRoles GetGhostRole(byte playerId)
     {
-        var GhostRolesList = CustomRolesHelper.AllRoles.Where(role => role.IsGhostRole() && (OnlyEnabledRoles.GetBool() ? role.IsEnable() : true)).ToList();
+        var GhostRolesList = CustomRolesHelper.AllRoles.Where(role => role.IsGhostRole() && (!OnlyEnabledRoles.GetBool() || role.IsEnable())).ToList();
         if (!GhostRolesList.Any())
         {
             Logger.Warn("No ghost roles available. Defaulting to a fallback role.", "Randomizer");
@@ -349,10 +349,10 @@ internal class Randomizer : RoleBase
 
         List<CustomRoles> availableRoles = team switch
         {
-            Custom_Team.Crewmate => CustomRolesHelper.AllRoles.Where(role => role.IsCrewmate() && !role.IsAdditionRole() && !role.IsGhostRole() && (OnlyEnabledRoles.GetBool() ? role.IsEnable() : true)).ToList(),
-            Custom_Team.Impostor => CustomRolesHelper.AllRoles.Where(role => role.IsImpostor() && !role.IsAdditionRole() && !role.IsGhostRole() && (OnlyEnabledRoles.GetBool() ? role.IsEnable() : true)).ToList(),
-            Custom_Team.Neutral => CustomRolesHelper.AllRoles.Where(role => role.IsNeutral() && !role.IsAdditionRole() && !role.IsGhostRole() && (OnlyEnabledRoles.GetBool() ? role.IsEnable() : true) && role is not CustomRoles.Randomizer or CustomRoles.Lawyer).ToList(),
-            Custom_Team.Coven => CustomRolesHelper.AllRoles.Where(role => role.IsCoven() && !role.IsAdditionRole() && !role.IsGhostRole() && (OnlyEnabledRoles.GetBool() ? role.IsEnable() : true)).ToList(),
+            Custom_Team.Crewmate => [.. CustomRolesHelper.AllRoles.Where(role => role.IsCrewmate() && !role.IsAdditionRole() && !role.IsGhostRole() && (!OnlyEnabledRoles.GetBool() || role.IsEnable()))],
+            Custom_Team.Impostor => [.. CustomRolesHelper.AllRoles.Where(role => role.IsImpostor() && !role.IsAdditionRole() && !role.IsGhostRole() && (!OnlyEnabledRoles.GetBool() || role.IsEnable()))],
+            Custom_Team.Neutral => [.. CustomRolesHelper.AllRoles.Where(role => role.IsNeutral() && !role.IsAdditionRole() && !role.IsGhostRole() && (!OnlyEnabledRoles.GetBool() || role.IsEnable()) && role is not CustomRoles.Randomizer or CustomRoles.Lawyer)],
+            Custom_Team.Coven => [.. CustomRolesHelper.AllRoles.Where(role => role.IsCoven() && !role.IsAdditionRole() && !role.IsGhostRole() && (!OnlyEnabledRoles.GetBool() || role.IsEnable()))],
             _ => [] // Default empty list
         };
         if (availableRoles.Contains(CustomRoles.Randomizer))
@@ -488,7 +488,7 @@ internal class Randomizer : RoleBase
             }
             // Reset subroles
             // Main.PlayerStates[playerId].ResetSubRoles();
-            foreach (var addon in pc.GetCustomSubRoles().ToArray().Except(KeptAddons[playerId]))
+            foreach (var addon in pc.GetCustomSubRoles().Except(KeptAddons[playerId]))
             {
                 Main.PlayerStates[playerId].RemoveSubRole(addon);
             }
@@ -563,7 +563,7 @@ internal class Randomizer : RoleBase
 
                 // Randomly determine the number of add-ons to assign
                 int addOnCount = IRandom.Instance.Next(minAddOns, maxAddOns + 1);
-                List<CustomRoles> selectedAddOns = [.. CustomRolesHelper.AllRoles.Where(role => role.IsAdditionRole() && !role.IsBetrayalAddon() && !AddonBlackList(role) && (!OnlyEnabledRoles.GetBool() || role.IsEnable())).ToList()
+                List<CustomRoles> selectedAddOns = [.. CustomRolesHelper.AllRoles.Where(role => role.IsAdditionRole() && !role.IsBetrayalAddon() && !AddonBlackList(role) && (!OnlyEnabledRoles.GetBool() || role.IsEnable()))
                     .OrderBy(_ => Random.value)
                     .Take(addOnCount)];
                 foreach (var addOn in KeptAddons[playerId])
@@ -592,7 +592,7 @@ internal class Randomizer : RoleBase
             CustomRoles.Cleansed or
             CustomRoles.Admired;
     }
-    private void ResetSubRoles(byte playerId)
+    private static void ResetSubRoles(byte playerId)
     {
         var playerState = Main.PlayerStates[playerId];
         if (playerState == null) return;

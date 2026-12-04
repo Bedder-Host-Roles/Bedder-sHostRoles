@@ -11,8 +11,8 @@ internal class God : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.NeutralChaos;
     //==================================================================\\
 
-    public static OptionItem NotifyGodAlive;
-    public static OptionItem CanGuess;
+    public static OptionItem NotifyGodAlive { get; set; }
+    public static OptionItem CanGuess { get; set; }
 
     public override void SetupCustomOption()
     {

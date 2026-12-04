@@ -22,13 +22,13 @@ internal class Demon : RoleBase
     private static readonly Dictionary<byte, int> PlayerHealth = [];
     private static readonly Dictionary<byte, int> DemonHealth = [];
 
-    private static OptionItem KillCooldown;
-    private static OptionItem CanVent;
-    private static OptionItem HasImpostorVision;
-    private static OptionItem HealthMax;
-    private static OptionItem Damage;
-    private static OptionItem SelfHealthMax;
-    private static OptionItem SelfDamage;
+    private static OptionItem KillCooldown {get; set;}
+    private static OptionItem CanVent {get; set;}
+    private static OptionItem HasImpostorVision {get; set;}
+    private static OptionItem HealthMax {get; set;}
+    private static OptionItem Damage {get; set;}
+    private static OptionItem SelfHealthMax {get; set;}
+    private static OptionItem SelfDamage {get; set;}
 
     public override void SetupCustomOption()
     {
@@ -64,10 +64,10 @@ internal class Demon : RoleBase
         PlayerHealth.Clear();
     }
     public override void SetKillCooldown(byte id) => Main.AllPlayerKillCooldown[id] = KillCooldown.GetFloat();
-    public override void ApplyGameOptions(IGameOptions opt, byte id) => opt.SetVision(HasImpostorVision.GetBool());
+    public override void ApplyGameOptions(IGameOptions opt, byte playerId) => opt.SetVision(HasImpostorVision.GetBool());
 
     public override bool CanUseKillButton(PlayerControl pc) => true;
-    public override bool CanUseImpostorVentButton(PlayerControl player) => CanVent.GetBool();
+    public override bool CanUseImpostorVentButton(PlayerControl pc) => CanVent.GetBool();
 
     private void SendRPC(byte playerId)
     {
@@ -79,7 +79,7 @@ internal class Demon : RoleBase
             writer.Write(PlayerHealth[playerId]);
         LegacyRpcSenders.SendSyncRoleSkill(PlayerControl.LocalPlayer.NetId, _Player.NetId, writer);
     }
-    public override void ReceiveRPC(MessageReader reader, PlayerControl NaN)
+    public override void ReceiveRPC(MessageReader reader, PlayerControl pc)
     {
         byte PlayerId = reader.ReadByte();
         int Health = reader.ReadInt32();
@@ -138,18 +138,18 @@ internal class Demon : RoleBase
         Logger.Info($"{killer.GetRealName()} try kill {target.GetRealName()} but get damage {SelfDamage.GetInt()}", "Demon");
         return false;
     }
-    public override string GetMark(PlayerControl seer, PlayerControl target = null, bool isForMeeting = false)
+    public override string GetMark(PlayerControl seer, PlayerControl seen, bool isForMeeting = false)
     {
         if (!seer.Is(CustomRoles.Demon) || !seer.IsAlive()) return string.Empty;
 
-        if (target != null && seer.PlayerId == target.PlayerId)
+        if (seen != null && seer.PlayerId == seen.PlayerId)
         {
-            var GetValue = DemonHealth.TryGetValue(target.PlayerId, out var value);
+            var GetValue = DemonHealth.TryGetValue(seen.PlayerId, out var value);
             return GetValue && value > 0 ? Utils.ColorString(GetColor(value, true), $"【{value}/{SelfHealthMax.GetInt()}】") : string.Empty;
         }
         else
         {
-            var GetValue = PlayerHealth.TryGetValue(target.PlayerId, out var value);
+            var GetValue = PlayerHealth.TryGetValue(seen.PlayerId, out var value);
             return GetValue && value > 0 ? Utils.ColorString(GetColor(value), $"【{value}/{HealthMax.GetInt()}】") : string.Empty;
         }
     }

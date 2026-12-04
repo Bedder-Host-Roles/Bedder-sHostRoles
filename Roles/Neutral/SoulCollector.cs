@@ -19,11 +19,11 @@ internal class SoulCollector : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.NeutralApocalypse;
     //==================================================================\\
 
-    private static OptionItem SoulCollectorPointsOpt;
-    private static OptionItem GetPassiveSouls;
-    public static OptionItem SoulCollectorCanVent;
-    private static OptionItem SoulCollectorHasImpostorVision;
-    public static OptionItem DeathMeetingTimeIncrease;
+    private static OptionItem SoulCollectorPointsOpt {get; set;}
+    private static OptionItem GetPassiveSouls {get; set;}
+    public static OptionItem SoulCollectorCanVent {get; private set;}
+    private static OptionItem SoulCollectorHasImpostorVision {get; set;}
+    public static OptionItem DeathMeetingTimeIncrease {get; private set;}
 
     private byte TargetId;
 
@@ -59,20 +59,20 @@ internal class SoulCollector : RoleBase
         writer.Write(TargetId);
         LegacyRpcSenders.SendSyncRoleSkill(PlayerControl.LocalPlayer.NetId, _Player.NetId, writer);
     }
-    public override void ReceiveRPC(MessageReader reader, PlayerControl NaN)
+    public override void ReceiveRPC(MessageReader reader, PlayerControl pc)
     {
         byte target = reader.ReadByte();
 
         TargetId = target;
     }
 
-    public override string GetMark(PlayerControl seer, PlayerControl seen = null, bool isForMeeting = false)
+    public override string GetMark(PlayerControl seer, PlayerControl seen, bool isForMeeting = false)
         => TargetId == seen.PlayerId ? Utils.ColorString(Utils.GetRoleColor(CustomRoles.SoulCollector), "♠") : string.Empty;
 
-    public override string GetMarkOthers(PlayerControl seer, PlayerControl target, bool isForMeeting = false)
+    public override string GetMarkOthers(PlayerControl seer, PlayerControl seen, bool isForMeeting = false)
     {
         if (_Player == null) return string.Empty;
-        if (TargetId == target.PlayerId && seer.IsNeutralApocalypse() && seer.PlayerId != _Player.PlayerId && !Main.PlayerStates[seer.PlayerId].IsFalseRole)
+        if (TargetId == seen.PlayerId && seer.IsNeutralApocalypse() && seer.PlayerId != _Player.PlayerId && !Main.PlayerStates[seer.PlayerId].IsFalseRole)
         {
             return Utils.ColorString(Utils.GetRoleColor(CustomRoles.SoulCollector), "♠");
         }
@@ -96,7 +96,7 @@ internal class SoulCollector : RoleBase
         killer.Notify(string.Format(GetString("SoulCollectorTarget"), target.GetRealName()));
         return false;
     }
-    public override void OnReportDeadBody(PlayerControl ryuak, NetworkedPlayerInfo iscute)
+    public override void OnReportDeadBody(PlayerControl reporter, NetworkedPlayerInfo target)
     {
         if (_Player == null || !_Player.IsAlive() || !GetPassiveSouls.GetBool()) return;
 

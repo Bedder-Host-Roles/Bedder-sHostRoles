@@ -41,21 +41,21 @@ class CheckTaskCompletionPatch
 [HarmonyPatch(typeof(LogicGameFlowNormal), nameof(LogicGameFlowNormal.CheckEndCriteria))]
 class GameEndCheckerForNormal
 {
-    public static GameEndPredicate predicate;
-    public static bool GameIsEnded = false;
-    public static bool ShouldNotCheck = false;
+    public static GameEndPredicate Predicate {get; set;}
+    public static bool GameIsEnded {get; set;} = false;
+    public static bool ShouldNotCheck {get; set;} = false;
 
     public static bool Prefix()
     {
         if (!AmongUsClient.Instance.AmHost) return true;
 
-        if (predicate == null || ShouldNotCheck) return false;
+        if (Predicate == null || ShouldNotCheck) return false;
 
         if (Options.NoGameEnd.GetBool() && WinnerTeam is not CustomWinner.Draw and not CustomWinner.Error) return false;
 
         GameIsEnded = false;
         var reason = GameOverReason.ImpostorsByKill;
-        predicate.CheckForEndGame(out reason);
+        Predicate.CheckForEndGame(out reason);
 
         // FFA
         switch (Options.CurrentGameMode)
@@ -65,7 +65,7 @@ class GameEndCheckerForNormal
                 {
                     ShipStatus.Instance.enabled = false;
                     StartEndGame(reason);
-                    predicate = null;
+                    Predicate = null;
                 }
                 return false;
             case CustomGameMode.SpeedRun:
@@ -74,7 +74,7 @@ class GameEndCheckerForNormal
                     SpeedRun.RpcSyncSpeedRunStates();
                     ShipStatus.Instance.enabled = false;
                     StartEndGame(reason);
-                    predicate = null;
+                    Predicate = null;
                 }
                 return false;
         }
@@ -453,7 +453,7 @@ class GameEndCheckerForNormal
                                     AdditionalWinnerTeams.Add(AdditionalWinners.Romantic);
                                 }
                                 break;
-                            case CustomRoles.VengefulRomantic when VengefulRomantic.hasKilledKiller:
+                            case CustomRoles.VengefulRomantic when VengefulRomantic.HasKilledKiller:
                                 WinnerIds.Add(pc.PlayerId);
                                 WinnerIds.Add(Romantic.BetPlayer[pc.PlayerId]);
                                 AdditionalWinnerTeams.Add(AdditionalWinners.VengefulRomantic);
@@ -530,7 +530,7 @@ class GameEndCheckerForNormal
             // When crewmates win, show as impostor win, for displaying all names players
             //reason = reason is GameOverReason.HumansByVote or GameOverReason.HumansByTask ? GameOverReason.ImpostorByVote : reason;
             StartEndGame(reason);
-            predicate = null;
+            Predicate = null;
         }
         return false;
     }
@@ -633,9 +633,9 @@ class GameEndCheckerForNormal
         self.FinishEndGame(msg);
     }
 
-    public static void SetPredicateToNormal() => predicate = new NormalGameEndPredicate();
-    public static void SetPredicateToFFA() => predicate = new FFAGameEndPredicate();
-    public static void SetPredicateToSpeedRun() => predicate = new SpeedRunGameEndPredicate();
+    public static void SetPredicateToNormal() => Predicate = new NormalGameEndPredicate();
+    public static void SetPredicateToFFA() => Predicate = new FFAGameEndPredicate();
+    public static void SetPredicateToSpeedRun() => Predicate = new SpeedRunGameEndPredicate();
 
 
     // ===== Check Game End =====

@@ -39,13 +39,13 @@ internal class SchrodingersCat : RoleBase
         writer.Write(teammate[catID]);
         LegacyRpcSenders.SendSyncRoleSkill(PlayerControl.LocalPlayer.NetId, _Player.NetId, writer);
     }
-    public override void ReceiveRPC(MessageReader reader, PlayerControl NaN)
+    public override void ReceiveRPC(MessageReader reader, PlayerControl pc)
     {
         byte catID = reader.ReadByte();
         byte teammateID = reader.ReadByte();
         teammate[catID] = teammateID;
     }
-    public override string GetProgressText(byte catID, bool computervirus) => Utils.ColorString(Utils.GetRoleColor(CustomRoles.SchrodingersCat).ShadeColor(0.25f), $"({(teammate.TryGetValue(catID, out var value) ? (value != byte.MaxValue ? "0" : "1") : "0")})");
+    public override string GetProgressText(byte playerId, bool comms) => Utils.ColorString(Utils.GetRoleColor(CustomRoles.SchrodingersCat).ShadeColor(0.25f), $"({(!teammate.TryGetValue(playerId, out var value) || value == byte.MaxValue ? "1" : "0")})");
 
     public override bool OnCheckMurderAsTarget(PlayerControl killer, PlayerControl target)
     {
@@ -67,13 +67,13 @@ internal class SchrodingersCat : RoleBase
     }
 
 
-    public override string GetMarkOthers(PlayerControl seer, PlayerControl target, bool isForMeeting = false)
+    public override string GetMarkOthers(PlayerControl seer, PlayerControl seen, bool isForMeeting = false)
     {
-        if (seer != target && seer.IsAlive() && teammate.ContainsKey(seer.PlayerId) && teammate.ContainsValue(target.PlayerId))
+        if (seer != seen && seer.IsAlive() && teammate.ContainsKey(seer.PlayerId) && teammate.ContainsValue(seen.PlayerId))
         {
             return Utils.ColorString(Utils.GetRoleColor(CustomRoles.SchrodingersCat), " ☜");
         }
-        else if (seer != target && !seer.IsAlive() && teammate.ContainsValue(target.PlayerId))
+        else if (seer != seen && !seer.IsAlive() && teammate.ContainsValue(seen.PlayerId))
         {
             return Utils.ColorString(Utils.GetRoleColor(CustomRoles.SchrodingersCat), " ☜");
         }

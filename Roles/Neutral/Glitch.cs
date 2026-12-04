@@ -22,14 +22,14 @@ internal class Glitch : RoleBase
 
     private static readonly Dictionary<byte, long> hackedIdList = [];
 
-    public static OptionItem KillCooldown;
-    private static OptionItem HackCooldown;
-    private static OptionItem HackDuration;
-    private static OptionItem MimicCooldown;
-    private static OptionItem MimicDuration;
-    private static OptionItem CanVent;
-    private static OptionItem CanUseSabotageOpt;
-    private static OptionItem HasImpostorVision;
+    public static OptionItem KillCooldown {get; private set;}
+    private static OptionItem HackCooldown {get; set;}
+    private static OptionItem HackDuration {get; set;}
+    private static OptionItem MimicCooldown {get; set;}
+    private static OptionItem MimicDuration {get; set;}
+    private static OptionItem CanVent {get; set;}
+    private static OptionItem CanUseSabotageOpt {get; set;}
+    private static OptionItem HasImpostorVision {get; set;}
 
     public int HackCDTimer;
     public int KCDTimer;
@@ -75,7 +75,7 @@ internal class Glitch : RoleBase
     }
 
     public override void SetKillCooldown(byte id) => Main.AllPlayerKillCooldown[id] = 1f;
-    public override void ApplyGameOptions(IGameOptions opt, byte id)
+    public override void ApplyGameOptions(IGameOptions opt, byte playerId)
     {
         opt.SetVision(HasImpostorVision.GetBool());
         AURoleOptions.ShapeshifterCooldown = MimicCooldown.GetFloat();
@@ -161,19 +161,17 @@ internal class Glitch : RoleBase
             var Pname = Utils.ColorString(Utils.GetRoleColor(CustomRoles.Glitch), player.GetRealName(isMeeting: true));
             if (!NameNotifyManager.Notifies.TryGetValue(player.PlayerId, out var a) || a.All(b => b.Key != Pname)) player.Notify(Pname, 1.1f);
         }
-        if (player.IsNonHostModdedClient()) // For mooded non host players, sync kcd per second
+        // For mooded non host players, sync kcd per second
+        if (player.IsNonHostModdedClient() && LastRpcSend < nowTime)
         {
-            if (LastRpcSend < nowTime)
-            {
-                SendRPC();
-                LastRpcSend = nowTime;
-            }
+            SendRPC();
+            LastRpcSend = nowTime;
         }
     }
 
-    public override string GetLowerText(PlayerControl player, PlayerControl seen = null, bool isForMeeting = false, bool isForHud = false)
+    public override string GetLowerText(PlayerControl seer, PlayerControl seen = null, bool isForMeeting = false, bool isForHud = false)
     {
-        if (!player.IsAlive() || isForMeeting) return string.Empty;
+        if (!seer.IsAlive() || isForMeeting) return string.Empty;
 
         var sb = new StringBuilder(string.Empty);
 
@@ -239,7 +237,7 @@ internal class Glitch : RoleBase
         LegacyRpcSenders.SendSyncRoleSkill(PlayerControl.LocalPlayer.NetId, _Player.NetId, writer);
     }
 
-    public override void ReceiveRPC(MessageReader reader, PlayerControl NaN)
+    public override void ReceiveRPC(MessageReader reader, PlayerControl pc)
     {
         HackCDTimer = reader.ReadInt32();
         KCDTimer = reader.ReadInt32();

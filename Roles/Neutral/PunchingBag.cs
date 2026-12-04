@@ -16,8 +16,8 @@ internal class PunchingBag : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.NeutralEvil;
     //==================================================================\\
 
-    private static OptionItem PunchingBagKillMax;
-    private static OptionItem PunchingBagChargeCooldown;
+    private static OptionItem PunchingBagKillMax {get; set;}
+    private static OptionItem PunchingBagChargeCooldown {get; set;}
 
     private readonly HashSet<byte> BlockGuess = [];
     private readonly Dictionary<byte, float> NextChargeTime = [];
@@ -86,23 +86,23 @@ internal class PunchingBag : RoleBase
 
         return false;
     }
-    public override bool OnRoleGuess(bool isUI, PlayerControl target, PlayerControl pc, CustomRoles role, ref bool guesserSuicide)
+    public override bool OnRoleGuess(bool isUI, PlayerControl target, PlayerControl guesser, CustomRoles role, ref bool guesserSuicide)
     {
         if (role != CustomRoles.PunchingBag) return false;
-        if (BlockGuess.Contains(pc.PlayerId))
+        if (BlockGuess.Contains(guesser.PlayerId))
         {
-            pc.ShowInfoMessage(isUI, GetString("GuessPunchingBagAgain"));
+            guesser.ShowInfoMessage(isUI, GetString("GuessPunchingBagAgain"));
             return true;
         }
 
         if (!TryGainCharge(target))
         {
-            pc.ShowInfoMessage(isUI, GetString("GuessPunchingBagAgain"));
+            guesser.ShowInfoMessage(isUI, GetString("GuessPunchingBagAgain"));
             return true;
         }
 
-        pc.ShowInfoMessage(isUI, GetString("GuessPunchingBag"));
-        BlockGuess.Add(pc.PlayerId);
+        guesser.ShowInfoMessage(isUI, GetString("GuessPunchingBag"));
+        BlockGuess.Add(guesser.PlayerId);
 
         CheckWin();
         return true;
@@ -111,18 +111,15 @@ internal class PunchingBag : RoleBase
     {
         var punchingBagId = _Player.PlayerId;
 
-        if (punchingBagId.GetAbilityUseLimit() >= PunchingBagKillMax.GetInt())
+        if (punchingBagId.GetAbilityUseLimit() >= PunchingBagKillMax.GetInt() && !CustomWinnerHolder.CheckForConvertedWinner(punchingBagId))
         {
-            if (!CustomWinnerHolder.CheckForConvertedWinner(punchingBagId))
-            {
-                CustomWinnerHolder.ResetAndSetWinner(CustomWinner.PunchingBag);
-                CustomWinnerHolder.WinnerIds.Add(punchingBagId);
-            }
+            CustomWinnerHolder.ResetAndSetWinner(CustomWinner.PunchingBag);
+            CustomWinnerHolder.WinnerIds.Add(punchingBagId);
         }
     }
-    public override bool GuessCheck(bool isUI, PlayerControl pc, PlayerControl target, CustomRoles role, ref bool guesserSuicide)
+    public override bool GuessCheck(bool isUI, PlayerControl guesser, PlayerControl target, CustomRoles role, ref bool guesserSuicide)
     {
-        pc.ShowInfoMessage(isUI, GetString("GuessPunchingBagBlocked"));
+        guesser.ShowInfoMessage(isUI, GetString("GuessPunchingBagBlocked"));
         return true;
     }
 }

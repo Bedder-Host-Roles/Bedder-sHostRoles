@@ -21,12 +21,12 @@ internal class Vulture : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.NeutralChaos;
     //==================================================================\\
 
-    private static OptionItem ArrowsPointingToDeadBody;
-    private static OptionItem NumberOfReportsToWin;
-    private static OptionItem CanVent;
-    private static OptionItem VultureReportCD;
-    private static OptionItem MaxEaten;
-    private static OptionItem HasImpVision;
+    private static OptionItem ArrowsPointingToDeadBody {get; set;}
+    private static OptionItem NumberOfReportsToWin {get; set;}
+    private static OptionItem CanVent {get; set;}
+    private static OptionItem VultureReportCD {get; set;}
+    private static OptionItem MaxEaten {get; set;}
+    private static OptionItem HasImpVision {get; set;}
 
     private static readonly Dictionary<byte, int> AbilityLeftInRound = [];
     private static readonly Dictionary<byte, long> LastReport = [];
@@ -71,12 +71,11 @@ internal class Vulture : RoleBase
                     if (!DisableShieldAnimations.GetBool()) player.RpcGuardAndKill(player);
                     player.Notify(GetString("VultureCooldownUp"));
                 }
-                return;
             }, VultureReportCD.GetFloat() + 8f, "Vulture Cooldown Up In Start");  //for some reason that idk vulture cd completes 8s faster when the game starts, so I added 8f for now 
         }
     }
 
-    public override void ApplyGameOptions(IGameOptions opt, byte id)
+    public override void ApplyGameOptions(IGameOptions opt, byte playerId)
     {
         opt.SetVision(HasImpVision.GetBool());
         AURoleOptions.EngineerCooldown = 1f;
@@ -87,13 +86,10 @@ internal class Vulture : RoleBase
     {
         if (lowLoad || !player.IsAlive()) return;
 
-        if (player.GetAbilityUseLimit() >= NumberOfReportsToWin.GetInt())
+        if (player.GetAbilityUseLimit() >= NumberOfReportsToWin.GetInt() && !CustomWinnerHolder.CheckForConvertedWinner(player.PlayerId))
         {
-            if (!CustomWinnerHolder.CheckForConvertedWinner(player.PlayerId))
-            {
-                CustomWinnerHolder.ResetAndSetWinner(CustomWinner.Vulture);
-                CustomWinnerHolder.WinnerIds.Add(player.PlayerId);
-            }
+            CustomWinnerHolder.ResetAndSetWinner(CustomWinner.Vulture);
+            CustomWinnerHolder.WinnerIds.Add(player.PlayerId);
         }
     }
     public override bool OnCheckReportDeadBody(PlayerControl reporter, NetworkedPlayerInfo deadBody, PlayerControl killer)
@@ -120,7 +116,6 @@ internal class Vulture : RoleBase
                             if (!DisableShieldAnimations.GetBool()) reporter.RpcGuardAndKill(reporter);
                             reporter.Notify(GetString("VultureCooldownUp"));
                         }
-                        return;
                     }, VultureReportCD.GetFloat(), "Vulture CD");
                 }
 
@@ -182,7 +177,6 @@ internal class Vulture : RoleBase
                     if (!DisableShieldAnimations.GetBool()) player.RpcGuardAndKill(GetPlayerById(apc));
                     player.Notify(GetString("VultureCooldownUp"));
                 }
-                return;
             }, VultureReportCD.GetFloat(), "Vulture Cooldown Up After Meeting");
         }
     }
@@ -194,9 +188,9 @@ internal class Vulture : RoleBase
 
         LocateArrow.Add(vulture.PlayerId, target.Data.GetDeadBody().transform.position);
     }
-    public override string GetSuffix(PlayerControl seer, PlayerControl target = null, bool isForMeeting = false)
+    public override string GetSuffix(PlayerControl seer, PlayerControl seen, bool isForMeeting = false)
     {
-        if (isForMeeting || seer.PlayerId != target.PlayerId) return string.Empty;
+        if (isForMeeting || seer.PlayerId != seen.PlayerId) return string.Empty;
 
         return ColorString(Color.white, LocateArrow.GetArrows(seer));
     }

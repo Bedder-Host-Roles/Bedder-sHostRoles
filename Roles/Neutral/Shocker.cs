@@ -12,27 +12,27 @@ internal class Shocker : RoleBase
     //===========================SETUP================================\\
     public override CustomRoles Role => CustomRoles.Shocker;
     private const int Id = 31000;
-    public static byte? playerId;
-    public static bool HasEnabled => playerId.HasValue;
+    public static byte? PlayerId {get; private set;}
+    public static bool HasEnabled => PlayerId.HasValue;
     public override bool IsExperimental => true;
     public override CustomRoles ThisRoleBase => CustomRoles.Engineer;
     public override Custom_RoleType ThisRoleType => Custom_RoleType.NeutralKilling;
     public override bool BlockMoveInVent(PlayerControl pc) => true;
     //==================================================================\\
 
-    private static OptionItem ShockerAbilityCooldown;
-    private static OptionItem ShockerAbilityDuration;
-    private static OptionItem ShockerAbilityResetAfterMeeting;
-    private static OptionItem ShockerAbilityPerRound;
-    private static OptionItem ShockerShockInVents;
-    private static OptionItem ShockerOutsideRadius;
-    private static OptionItem ShockerCanShockHimself;
-    private static OptionItem ShockerImpostorVision;
+    private static OptionItem ShockerAbilityCooldown {get; set;}
+    private static OptionItem ShockerAbilityDuration {get; set;}
+    private static OptionItem ShockerAbilityResetAfterMeeting {get; set;}
+    private static OptionItem ShockerAbilityPerRound {get; set;}
+    private static OptionItem ShockerShockInVents {get; set;}
+    private static OptionItem ShockerOutsideRadius {get; set;}
+    private static OptionItem ShockerCanShockHimself {get; set;}
+    private static OptionItem ShockerImpostorVision {get; set;}
 
     private static readonly List<Collider2D> markedRooms = [];
-    private static List<Collider2D> shockedRooms = [];
+    private static readonly List<Collider2D> shockedRooms = [];
     private static readonly List<Collider2D> customRooms = [];
-    private static bool isShocking = false;
+    private static bool IsShocking {get; set;} = false;
 
     public override void SetupCustomOption()
     {
@@ -59,7 +59,7 @@ internal class Shocker : RoleBase
     }
     public override void Init()
     {
-        playerId = null;
+        PlayerId = null;
         markedRooms.Clear();
 
         foreach (var custom in customRooms)
@@ -75,7 +75,7 @@ internal class Shocker : RoleBase
 
     public override void Add(byte playerId)
     {
-        Shocker.playerId = playerId;
+        Shocker.PlayerId = playerId;
         playerId.SetAbilityUseLimit(ShockerAbilityPerRound.GetValue());
 
         if (AmongUsClient.Instance.AmHost)
@@ -83,7 +83,7 @@ internal class Shocker : RoleBase
     }
     public override void Remove(byte playerId)
     {
-        Shocker.playerId = null;
+        Shocker.PlayerId = null;
         markedRooms.Clear();
         shockedRooms.Clear();
 
@@ -106,7 +106,7 @@ internal class Shocker : RoleBase
 
         if (ShockerAbilityResetAfterMeeting.GetBool())
         {
-            isShocking = false;
+            IsShocking = false;
             markedRooms.Clear();
             shockedRooms.Clear();
         }
@@ -119,10 +119,10 @@ internal class Shocker : RoleBase
     }
     public override void OnEnterVent(PlayerControl pc, Vent vent)
     {
-        if (pc.GetAbilityUseLimit() < 1 || playerId != pc.PlayerId)
+        if (pc.GetAbilityUseLimit() < 1 || PlayerId != pc.PlayerId)
             return;
 
-        if (isShocking)
+        if (IsShocking)
         {
             pc.Notify(Utils.ColorString(Utils.GetRoleColor(CustomRoles.Shocker), GetString("ShockerIsShocking")));
             return;
@@ -131,13 +131,14 @@ internal class Shocker : RoleBase
         pc.RpcRemoveAbilityUse();
         pc.Notify(Utils.ColorString(Utils.GetRoleColor(CustomRoles.Shocker), GetString("ShockerAbilityActivate")));
 
-        isShocking = true;
-        shockedRooms = new List<Collider2D>(markedRooms);
+        IsShocking = true;
+        shockedRooms.Clear();
+        shockedRooms.AddRange(markedRooms);
         markedRooms.Clear();
         _ = new LateTask(() =>
         {
             shockedRooms.Clear();
-            isShocking = false;
+            IsShocking = false;
             pc.Notify(Utils.ColorString(Utils.GetRoleColor(CustomRoles.Shocker), GetString("ShockerAbilityDeactivate")));
         }, ShockerAbilityDuration.GetValue(), "Shocker Is Shocking");
     }
@@ -175,30 +176,24 @@ internal class Shocker : RoleBase
     public override bool HasTasks(NetworkedPlayerInfo player, CustomRoles role, bool ForRecompute) => !ForRecompute && _Player.IsAlive();
     private void OnFixedUpdateShocker(PlayerControl player, bool lowLoad, long nowTime)
     {
-        if (!player.IsAlive() || !playerId.HasValue)
+        if (!player.IsAlive() || !PlayerId.HasValue)
             return;
 
         if (!ShockerShockInVents.GetBool() && player.inVent)
             return;
 
-        if (!ShockerCanShockHimself.GetBool() && playerId == player.PlayerId)
+        if (!ShockerCanShockHimself.GetBool() && PlayerId == player.PlayerId)
             return;
 
         if (player.IsTransformedNeutralApocalypse()) return;
 
-        if (isShocking)
+        if (IsShocking && shockedRooms.Any(c => c.IsTouching(player.Collider)))
         {
-            foreach (Collider2D collider in shockedRooms)
-            {
-                if (collider.IsTouching(player.Collider))
-                {
-                    Logger.Info($"{player.PlayerId} overlaps {collider.name}", "Shocker.OnUpdate");
-                    player.SetDeathReason(PlayerState.DeathReason.Electrocuted);
-                    player.RpcMurderPlayer(player);
-                    player.SetRealKiller(_Player);
-                    break;
-                }
-            }
+            Collider2D collider = shockedRooms.First(c => c.IsTouching(player.Collider));
+            Logger.Info($"{player.PlayerId} overlaps {collider.name}", "Shocker.OnUpdate");
+            player.SetDeathReason(PlayerState.DeathReason.Electrocuted);
+            player.RpcMurderPlayer(player);
+            player.SetRealKiller(_Player);
         }
     }
 }

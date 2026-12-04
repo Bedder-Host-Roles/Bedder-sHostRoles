@@ -20,23 +20,23 @@ internal class Baker : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.NeutralApocalypse;
     //==================================================================\\
 
-    private static OptionItem BreadNeededToTransform;
-    public static OptionItem FamineStarveCooldown;
-    private static OptionItem BTOS2Baker;
-    private static OptionItem ApocCanSeeReveals;
-    private static OptionItem RevealsPersist;
-    private static OptionItem TransformNoMoreBread;
-    private static OptionItem RegenBread;
-    public static OptionItem CanVent;
-    private static byte BreadID = 0;
+    private static OptionItem BreadNeededToTransform {get; set;}
+    public static OptionItem FamineStarveCooldown {get; private set;}
+    private static OptionItem BTOS2Baker {get; set;}
+    private static OptionItem ApocCanSeeReveals {get; set;}
+    private static OptionItem RevealsPersist {get; set;}
+    private static OptionItem TransformNoMoreBread {get; set;}
+    private static OptionItem RegenBread {get; set;}
+    public static OptionItem CanVent {get; private set;}
+    private static byte BreadID {get; set;} = 0;
 
     public static readonly Dictionary<byte, HashSet<byte>> BreadList = [];
     private static readonly Dictionary<byte, HashSet<byte>> RevealList = [];
     private static readonly Dictionary<byte, HashSet<byte>> BarrierList = [];
     private static readonly Dictionary<byte, List<byte>> RoleblockedPlayers = [];
 
-    private static bool CanUseAbility;
-    public static bool StarvedNonBreaded;
+    private static bool CanUseAbility {get; set;}
+    public static bool StarvedNonBreaded {get; set;}
 
     public override void SetupCustomOption()
     {
@@ -80,11 +80,11 @@ internal class Baker : RoleBase
     {
         int breaded = 0, all = BreadNeededToTransform.GetInt();
         if (all == 0 || Main.AllAlivePlayerControls.Count == 0) return (-1, 100);
-        foreach (var pc in Main.EnumerateAlivePlayerControls())
+        foreach (var pId in Main.EnumerateAlivePlayerControls().Select(p => p.PlayerId))
         {
-            if (pc.PlayerId == playerId) continue;
+            if (pId == playerId) continue;
 
-            if (HasBread(playerId, pc.PlayerId))
+            if (HasBread(playerId, pId))
                 breaded++;
         }
         return (breaded, all);
@@ -99,7 +99,7 @@ internal class Baker : RoleBase
         writer.Write(target.PlayerId);
         LegacyRpcSenders.SendSyncRoleSkill(PlayerControl.LocalPlayer.NetId, player.NetId, writer);
     }
-    public override void ReceiveRPC(MessageReader reader, PlayerControl NaN)
+    public override void ReceiveRPC(MessageReader reader, PlayerControl pc)
     {
         byte typeId = reader.ReadByte();
         byte BakerId = reader.ReadByte();
@@ -144,7 +144,7 @@ internal class Baker : RoleBase
         }
         return result;
     }
-    public override string GetMark(PlayerControl seer, PlayerControl seen = null, bool isForMeeting = false)
+    public override string GetMark(PlayerControl seer, PlayerControl seen, bool isForMeeting = false)
     {
         StringBuilder sb = new();
         if (BarrierList[seer.PlayerId].Contains(seen.PlayerId))
@@ -159,10 +159,10 @@ internal class Baker : RoleBase
         }
         return string.Empty;
     }
-    public override string GetMarkOthers(PlayerControl seer, PlayerControl target, bool isForMeeting = false)
+    public override string GetMarkOthers(PlayerControl seer, PlayerControl seen, bool isForMeeting = false)
     {
         if (!_Player) return string.Empty;
-        if (HasBread(_Player.PlayerId, target.PlayerId) && seer.IsNeutralApocalypse() && seer.PlayerId != _Player.PlayerId && !Main.PlayerStates[seer.PlayerId].IsFalseRole)
+        if (HasBread(_Player.PlayerId, seen.PlayerId) && seer.IsNeutralApocalypse() && seer.PlayerId != _Player.PlayerId && !Main.PlayerStates[seer.PlayerId].IsFalseRole)
         {
             return ColorString(GetRoleColor(CustomRoles.Baker), "●");
         }
@@ -170,7 +170,6 @@ internal class Baker : RoleBase
     }
     public override bool CanUseKillButton(PlayerControl pc) => pc.IsAlive();
     public override bool CanUseImpostorVentButton(PlayerControl pc) => CanVent.GetBool();
-    public override void SetKillCooldown(byte id) => Main.AllPlayerKillCooldown[id] = Main.AllPlayerKillCooldown[id];
     public override void SetAbilityButtonText(HudManager hud, byte playerId)
     {
         hud.KillButton.OverrideText(GetString("BakerKillButtonText"));
@@ -185,11 +184,11 @@ internal class Baker : RoleBase
         return countItem1 >= countItem2;
     }
 
-    public override void OnReportDeadBody(PlayerControl marg, NetworkedPlayerInfo iscute)
+    public override void OnReportDeadBody(PlayerControl reporter, NetworkedPlayerInfo target)
     {
         CanUseAbility = true;
     }
-    private void OnPlayerDead(PlayerControl killer, PlayerControl deadPlayer, bool inMeeting)
+    private static void OnPlayerDead(PlayerControl killer, PlayerControl deadPlayer, bool inMeeting)
     {
         foreach (var playerId in BreadList.Keys.ToList())
         {
@@ -206,7 +205,7 @@ internal class Baker : RoleBase
             }
         }
     }
-    public override void UnShapeShiftButton(PlayerControl pc)
+    public override void UnShapeShiftButton(PlayerControl shapeshifter)
     {
         if (BTOS2Baker.GetBool())
         {
@@ -226,7 +225,7 @@ internal class Baker : RoleBase
                     sb.Append(GetString("BakerSwitchBread") + GetString("BakerRevealBread"));
                     break;
             }
-            pc.Notify(sb.ToString());
+            shapeshifter.Notify(sb.ToString());
         }
     }
     public override string GetLowerText(PlayerControl seer, PlayerControl seen = null, bool isForMeeting = false, bool isForHud = false)
@@ -322,11 +321,7 @@ internal class Baker : RoleBase
     public static bool IsRoleblocked(byte target)
     {
         if (RoleblockedPlayers.Count < 1) return false;
-        foreach (var player in RoleblockedPlayers.Keys)
-        {
-            if (RoleblockedPlayers[player].Contains(target)) return true;
-        }
-        return false;
+        return RoleblockedPlayers.Keys.Any(p => RoleblockedPlayers[p].Contains(target));
     }
     public override void AfterMeetingTasks()
     {
@@ -375,7 +370,7 @@ internal class Famine : RoleBase
 
     public override bool OnCheckMurderAsTarget(PlayerControl killer, PlayerControl target) => false;
     public override void SetAbilityButtonText(HudManager hud, byte playerId) => hud.KillButton.OverrideText(GetString("FamineKillButtonText"));
-    public override string GetMark(PlayerControl seer, PlayerControl seen = null, bool isForMeeting = false)
+    public override string GetMark(PlayerControl seer, PlayerControl seen, bool isForMeeting = false)
         => FamineList[seer.PlayerId].Contains(seen.PlayerId) ? $"<color={GetRoleColorCode(seer.GetCustomRole())}>⁂</color>" : string.Empty;
 
     private static void SendRPC(PlayerControl player, PlayerControl target)
@@ -385,7 +380,7 @@ internal class Famine : RoleBase
         writer.Write(target.PlayerId);
         LegacyRpcSenders.SendSyncRoleSkill(PlayerControl.LocalPlayer.NetId, player.NetId, writer);
     }
-    public override void ReceiveRPC(MessageReader reader, PlayerControl NaN)
+    public override void ReceiveRPC(MessageReader reader, PlayerControl pc)
     {
         byte FamineId = reader.ReadByte();
         byte targetId = reader.ReadByte();
@@ -411,7 +406,7 @@ internal class Famine : RoleBase
         }
         return false;
     }
-    private void OnPlayerDead(PlayerControl killer, PlayerControl deadPlayer, bool inMeeting)
+    private static void OnPlayerDead(PlayerControl killer, PlayerControl deadPlayer, bool inMeeting)
     {
         foreach (var playerId in FamineList.Keys.ToArray())
         {
@@ -421,21 +416,21 @@ internal class Famine : RoleBase
             }
         }
     }
-    public override void OnReportDeadBody(PlayerControl sylveon, NetworkedPlayerInfo iscute)
+    public override void OnReportDeadBody(PlayerControl reporter, NetworkedPlayerInfo target)
     {
         foreach (var pc in FamineList)
         {
             foreach (var tar in pc.Value)
             {
-                var target = tar.GetPlayer();
+                var tarPlayer = tar.GetPlayer();
                 var killer = pc.Key.GetPlayer();
-                if (killer == null || target == null) continue;
-                target.RpcExileV2();
-                target.SetRealKiller(killer);
+                if (killer == null || tarPlayer == null) continue;
+                tarPlayer.RpcExileV2();
+                tarPlayer.SetRealKiller(killer);
                 tar.SetDeathReason(PlayerState.DeathReason.Starved);
                 Main.PlayerStates[tar].SetDead();
-                MurderPlayerPatch.AfterPlayerDeathTasks(killer, target, true);
-                Logger.Info($"{killer.GetRealName()} has starved {target.GetRealName()}", "Famine");
+                MurderPlayerPatch.AfterPlayerDeathTasks(killer, tarPlayer, true);
+                Logger.Info($"{killer.GetRealName()} has starved {tarPlayer.GetRealName()}", "Famine");
             }
         }
 

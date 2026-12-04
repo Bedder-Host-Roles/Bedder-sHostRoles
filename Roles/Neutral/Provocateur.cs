@@ -13,7 +13,7 @@ internal class Provocateur : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.NeutralBenign;
     //==================================================================\\
 
-    private static OptionItem ProvKillCD;
+    private static OptionItem ProvKillCD {get; set;}
 
     public static readonly Dictionary<byte, byte> Provoked = [];
 

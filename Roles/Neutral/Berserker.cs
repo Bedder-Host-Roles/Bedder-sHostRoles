@@ -20,25 +20,23 @@ internal class Berserker : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.NeutralApocalypse;
     //==================================================================\\
 
-    private static OptionItem BerserkerKillCooldown;
-    private static OptionItem BerserkerCanKillTeamate;
-    private static OptionItem BerserkerMax;
-    private static OptionItem BerserkerOneCanKillCooldown;
-    private static OptionItem BerserkerKillCooldownLevel;
-    private static OptionItem BerserkerOneKillCooldown;
-    private static OptionItem BerserkerTwoCanScavenger;
-    private static OptionItem BerserkerScavengerLevel;
-    private static OptionItem BerserkerThreeCanBomber;
-    private static OptionItem BerserkerBomberLevel;
-    //public static OptionItem BerserkerFourCanFlash;
-    //public static OptionItem BerserkerSpeed;
-    private static OptionItem BerserkerFourCanNotKill;
-    private static OptionItem BerserkerImmortalLevel;
-    public static OptionItem WarKillCooldown;
-    private static OptionItem BerserkerHasImpostorVision;
-    public static OptionItem WarHasImpostorVision;
-    private static OptionItem BerserkerCanVent;
-    public static OptionItem WarCanVent;
+    private static OptionItem BerserkerKillCooldown {get; set;}
+    private static OptionItem BerserkerCanKillTeamate {get; set;}
+    private static OptionItem BerserkerMax {get; set;}
+    private static OptionItem BerserkerOneCanKillCooldown {get; set;}
+    private static OptionItem BerserkerKillCooldownLevel {get; set;}
+    private static OptionItem BerserkerOneKillCooldown {get; set;}
+    private static OptionItem BerserkerTwoCanScavenger {get; set;}
+    private static OptionItem BerserkerScavengerLevel {get; set;}
+    private static OptionItem BerserkerThreeCanBomber {get; set;}
+    private static OptionItem BerserkerBomberLevel {get; set;}
+    private static OptionItem BerserkerFourCanNotKill {get; set;}
+    private static OptionItem BerserkerImmortalLevel {get; set;}
+    public static OptionItem WarKillCooldown {get; private set;}
+    private static OptionItem BerserkerHasImpostorVision {get; set;}
+    public static OptionItem WarHasImpostorVision {get; private set;}
+    private static OptionItem BerserkerCanVent {get; set;}
+    public static OptionItem WarCanVent {get; private set;}
 
     public override void SetupCustomOption()
     {

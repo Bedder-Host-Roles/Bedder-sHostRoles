@@ -18,14 +18,14 @@ internal class Bandit : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.NeutralKilling;
     //==================================================================\\
 
-    private static OptionItem KillCooldownOpt;
-    private static OptionItem StealCooldown;
-    private static OptionItem MaxSteals;
-    private static OptionItem StealMode;
-    private static OptionItem CanStealBetrayalAddon;
-    private static OptionItem CanStealImpOnlyAddon;
-    private static OptionItem CanUsesSabotage;
-    private static OptionItem CanVent;
+    private static OptionItem KillCooldownOpt {get; set;}
+    private static OptionItem StealCooldown {get; set;}
+    private static OptionItem MaxSteals {get; set;}
+    private static OptionItem StealMode {get; set;}
+    private static OptionItem CanStealBetrayalAddon {get; set;}
+    private static OptionItem CanStealImpOnlyAddon {get; set;}
+    private static OptionItem CanUsesSabotage {get; set;}
+    private static OptionItem CanVent {get; set;}
 
     private float killCooldown;
     private readonly Dictionary<byte, CustomRoles> Targets = [];
@@ -63,7 +63,7 @@ internal class Bandit : RoleBase
     {
         Main.AllPlayerKillCooldown[id] = killCooldown;
     }
-    public override void ApplyGameOptions(IGameOptions opt, byte id) => opt.SetVision(false);
+    public override void ApplyGameOptions(IGameOptions opt, byte playerId) => opt.SetVision(false);
     public override bool CanUseImpostorVentButton(PlayerControl pc) => CanVent.GetBool();
     public override bool CanUseSabotage(PlayerControl pc) => CanUsesSabotage.GetBool();
     public override bool CanUseKillButton(PlayerControl pc) => true;
@@ -147,8 +147,6 @@ internal class Bandit : RoleBase
 
         if (!DisableShieldAnimations.GetBool())
             killer.RpcGuardAndKill(target);
-
-        return;
     }
 
     public override bool OnCheckMurderAsKiller(PlayerControl killer, PlayerControl target)
@@ -190,18 +188,18 @@ internal class Bandit : RoleBase
         }
     }
 
-    public override void OnReportDeadBody(PlayerControl reportash, NetworkedPlayerInfo panagustava)
+    public override void OnReportDeadBody(PlayerControl reporter, NetworkedPlayerInfo target)
     {
         if (StealMode.GetValue() == 1 || _Player == null) return;
         foreach (var kvp2 in Targets)
         {
             byte targetId = kvp2.Key;
-            var target = Utils.GetPlayerById(targetId);
-            if (target == null) continue;
+            var tar = Utils.GetPlayerById(targetId);
+            if (tar == null) continue;
 
             CustomRoles role = kvp2.Value;
             Main.PlayerStates[targetId].RemoveSubRole(role);
-            Logger.Info($"Successfully removed {role} addon from {target.GetNameWithRole()}", "Bandit");
+            Logger.Info($"Successfully removed {role} addon from {tar.GetNameWithRole()}", "Bandit");
             SendRPC(targetId, role, true);
 
             _Player.RpcSetCustomRole(role, false, false);

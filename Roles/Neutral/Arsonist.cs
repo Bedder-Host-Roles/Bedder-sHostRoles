@@ -21,16 +21,14 @@ internal class Arsonist : RoleBase
     public override Custom_RoleType ThisRoleType => CanIgniteAnytime() ? Custom_RoleType.NeutralKilling : Custom_RoleType.NeutralEvil;
     //==================================================================\\
 
-    private static OptionItem ArsonistDouseTime;
-    private static OptionItem ArsonistCooldown;
-    private static OptionItem ArsonistCanIgniteAnytimeOpt;
-    private static OptionItem ArsonistMinPlayersToIgnite;
-    private static OptionItem ArsonistMaxPlayersToIgnite;
+    private static OptionItem ArsonistDouseTime {get; set;}
+    private static OptionItem ArsonistCooldown {get; set;}
+    private static OptionItem ArsonistCanIgniteAnytimeOpt {get; set;}
+    private static OptionItem ArsonistMinPlayersToIgnite {get; set;}
+    private static OptionItem ArsonistMaxPlayersToIgnite {get; set;}
 
     private static readonly Dictionary<byte, (PlayerControl, float)> ArsonistTimer = [];
     private static readonly Dictionary<(byte, byte), bool> IsDoused = [];
-
-    private static byte CurrentDousingTarget = byte.MaxValue;
 
     public override void SetupCustomOption()
     {
@@ -47,7 +45,6 @@ internal class Arsonist : RoleBase
     {
         ArsonistTimer.Clear();
         IsDoused.Clear();
-        CurrentDousingTarget = byte.MaxValue;
     }
     public override void Add(byte playerId)
     {
@@ -55,26 +52,6 @@ internal class Arsonist : RoleBase
             IsDoused.Add((playerId, ar.PlayerId), false);
 
         CustomRoleManager.CheckDeadBodyOthers.Add(CheckDeadBody);
-    }
-
-    private static void SendCurrentDousingTargetRPC(byte arsonistId, byte targetId)
-    {
-        if (PlayerControl.LocalPlayer.PlayerId == arsonistId)
-        {
-            CurrentDousingTarget = targetId;
-        }
-        else
-        {
-            RoleRpcs.SendSetCurrentDousingTarget(PlayerControl.LocalPlayer.NetId, arsonistId, targetId);
-        }
-    }
-    public static void ReceiveCurrentDousingTargetRPC(MessageReader reader)
-    {
-        byte arsonistId = reader.ReadByte();
-        byte dousingTargetId = reader.ReadByte();
-
-        if (PlayerControl.LocalPlayer.PlayerId == arsonistId)
-            CurrentDousingTarget = dousingTargetId;
     }
 
     private static void SendSetDousedPlayerRPC(PlayerControl player, PlayerControl target, bool isDoused)
@@ -107,7 +84,6 @@ internal class Arsonist : RoleBase
         {
             ArsonistTimer.Add(killer.PlayerId, (target, 0f));
             NotifyRoles(SpecifySeer: killer, SpecifyTarget: target, ForceLoop: true);
-            SendCurrentDousingTargetRPC(killer.PlayerId, target.PlayerId);
             killer.RpcSetVentInteraction();
         }
         return false;
@@ -128,7 +104,6 @@ internal class Arsonist : RoleBase
             {
                 ArsonistTimer.Remove(playerId);
                 NotifyRoles(SpecifySeer: player);
-                ResetCurrentDousingTarget(playerId);
             }
             else
             {
@@ -145,7 +120,6 @@ internal class Arsonist : RoleBase
                     IsDoused[(playerId, arTarget.PlayerId)] = true;
                     SendSetDousedPlayerRPC(player, arTarget, true);
                     NotifyRoles(SpecifySeer: player, SpecifyTarget: arTarget, ForceLoop: true);
-                    ResetCurrentDousingTarget(playerId);
                 }
                 else
                 {
@@ -160,7 +134,6 @@ internal class Arsonist : RoleBase
                     {
                         ArsonistTimer.Remove(playerId);
                         NotifyRoles(SpecifySeer: player, SpecifyTarget: arTarget, ForceLoop: true);
-                        ResetCurrentDousingTarget(playerId);
 
                         Logger.Info($"Canceled: {player.GetNameWithRole()}", "Arsonist");
                     }
@@ -172,7 +145,7 @@ internal class Arsonist : RoleBase
     public override void OnReportDeadBody(PlayerControl reporter, NetworkedPlayerInfo target)
         => ArsonistTimer.Clear();
 
-    public override string GetMark(PlayerControl seer, PlayerControl seen = null, bool isForMeeting = false)
+    public override string GetMark(PlayerControl seer, PlayerControl seen, bool isForMeeting = false)
     {
         if (seen == null) return string.Empty;
 
@@ -209,58 +182,63 @@ internal class Arsonist : RoleBase
 
     public override Sprite GetKillButtonSprite(PlayerControl player, bool shapeshifting) => CustomButton.Get("Douse");
 
-    public override void OnCoEnterVent(PlayerPhysics __instance, int ventId)
+    private static void IgniteDouseDone(PlayerPhysics physics)
+    {
+        CustomSoundsManager.RPCPlayCustomSoundAll("Boom");
+
+        if (!CustomWinnerHolder.CheckForConvertedWinner(physics.myPlayer.PlayerId))
+        {
+            CustomWinnerHolder.ResetAndSetWinner(CustomWinner.Arsonist);
+            CustomWinnerHolder.WinnerIds.Add(physics.myPlayer.PlayerId);
+        }
+
+        foreach (var pc in Main.EnumeratePlayerControls())
+        {
+            pc.KillFlash();
+
+            if (pc.IsAlive() && pc != physics.myPlayer)
+            {
+                pc.SetDeathReason(PlayerState.DeathReason.Torched);
+                pc.RpcMurderPlayer(pc);
+                pc.SetRealKiller(physics.myPlayer);
+            }
+        }
+    }
+
+    private static void IgniteAnyTime(PlayerPhysics physics)
+    {
+        var douseCount = GetDousedPlayerCount(physics.myPlayer.PlayerId).Item1;
+        if (douseCount >= ArsonistMinPlayersToIgnite.GetInt()) // Don't check for max, since the player would not be able to ignite at all if they somehow get more players doused than the max
+        {
+            if (douseCount > ArsonistMaxPlayersToIgnite.GetInt()) Logger.Warn("Arsonist Ignited with more players doused than the maximum amount in the settings", "Arsonist Ignite");
+            foreach (var pc in Main.EnumerateAlivePlayerControls())
+            {
+                if (!IsDousedPlayer(physics.myPlayer, pc)) continue;
+                if (pc.IsTransformedNeutralApocalypse()) continue;
+                pc.KillFlash();
+                pc.SetDeathReason(PlayerState.DeathReason.Torched);
+                pc.RpcMurderPlayer(pc);
+                pc.SetRealKiller(physics.myPlayer);
+            }
+            if (Main.AllAlivePlayerControls.Count == 1 && !CustomWinnerHolder.CheckForConvertedWinner(physics.myPlayer.PlayerId))
+            {
+                CustomWinnerHolder.ResetAndSetWinner(CustomWinner.Arsonist);
+                CustomWinnerHolder.WinnerIds.Add(physics.myPlayer.PlayerId);
+            }
+        }
+    }
+
+    public override void OnCoEnterVent(PlayerPhysics physics, int ventId)
     {
         if (AmongUsClient.Instance.IsGameStarted)
         {
-            if (IsDouseDone(__instance.myPlayer))
+            if (IsDouseDone(physics.myPlayer))
             {
-                CustomSoundsManager.RPCPlayCustomSoundAll("Boom");
-
-                if (!CustomWinnerHolder.CheckForConvertedWinner(__instance.myPlayer.PlayerId))
-                {
-                    CustomWinnerHolder.ResetAndSetWinner(CustomWinner.Arsonist);
-                    CustomWinnerHolder.WinnerIds.Add(__instance.myPlayer.PlayerId);
-                }
-
-                foreach (var pc in Main.EnumeratePlayerControls())
-                {
-                    pc.KillFlash();
-
-                    if (pc.IsAlive() && pc != __instance.myPlayer)
-                    {
-                        pc.SetDeathReason(PlayerState.DeathReason.Torched);
-                        pc.RpcMurderPlayer(pc);
-                        pc.SetRealKiller(__instance.myPlayer);
-                    }
-                }
-                return;
+                IgniteDouseDone(physics);
             }
             else if (CanIgniteAnytime())
             {
-                var douseCount = GetDousedPlayerCount(__instance.myPlayer.PlayerId).Item1;
-                if (douseCount >= ArsonistMinPlayersToIgnite.GetInt()) // Don't check for max, since the player would not be able to ignite at all if they somehow get more players doused than the max
-                {
-                    if (douseCount > ArsonistMaxPlayersToIgnite.GetInt()) Logger.Warn("Arsonist Ignited with more players doused than the maximum amount in the settings", "Arsonist Ignite");
-                    foreach (var pc in Main.EnumerateAlivePlayerControls())
-                    {
-                        if (!IsDousedPlayer(__instance.myPlayer, pc)) continue;
-                        if (pc.IsTransformedNeutralApocalypse()) continue;
-                        pc.KillFlash();
-                        pc.SetDeathReason(PlayerState.DeathReason.Torched);
-                        pc.RpcMurderPlayer(pc);
-                        pc.SetRealKiller(__instance.myPlayer);
-                    }
-                    if (Main.AllAlivePlayerControls.Count == 1)
-                    {
-                        if (!CustomWinnerHolder.CheckForConvertedWinner(__instance.myPlayer.PlayerId))
-                        {
-                            CustomWinnerHolder.ResetAndSetWinner(CustomWinner.Arsonist);
-                            CustomWinnerHolder.WinnerIds.Add(__instance.myPlayer.PlayerId);
-                        }
-                    }
-                    return;
-                }
+                IgniteAnyTime(physics);
             }
         }
         else
@@ -269,9 +247,7 @@ internal class Arsonist : RoleBase
         }
     }
 
-    public static bool CanIgniteAnytime() => ArsonistCanIgniteAnytimeOpt == null ? false : ArsonistCanIgniteAnytimeOpt.GetBool();
-
-    private static void ResetCurrentDousingTarget(byte arsonistId) => SendCurrentDousingTargetRPC(arsonistId, 255);
+    public static bool CanIgniteAnytime() => ArsonistCanIgniteAnytimeOpt != null && ArsonistCanIgniteAnytimeOpt.GetBool();
 
     public static bool IsDousedPlayer(PlayerControl arsonist, PlayerControl target)
     {
@@ -291,12 +267,12 @@ internal class Arsonist : RoleBase
     {
         int doused = 0, all = 0;
 
-        foreach (var pc in Main.EnumerateAlivePlayerControls())
+        foreach (var targetId in Main.EnumerateAlivePlayerControls().Select(p => p.PlayerId))
         {
-            if (pc.PlayerId == playerId) continue;
+            if (targetId == playerId) continue;
 
             all++;
-            if (IsDoused.TryGetValue((playerId, pc.PlayerId), out var isDoused) && isDoused)
+            if (IsDoused.TryGetValue((playerId, targetId), out var isDoused) && isDoused)
                 doused++;
         }
 

@@ -20,8 +20,8 @@ internal class Seeker : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.NeutralEvil;
     //==================================================================\\
 
-    private static OptionItem PointsToWin;
-    private static OptionItem TagCooldownOpt;
+    private static OptionItem PointsToWin {get; set;}
+    private static OptionItem TagCooldownOpt {get; set;}
 
     private int PointsToWinOpt;
 
@@ -58,7 +58,7 @@ internal class Seeker : RoleBase
         writer.Write(targetId);
         LegacyRpcSenders.SendSyncRoleSkill(PlayerControl.LocalPlayer.NetId, _Player.NetId, writer);
     }
-    public override void ReceiveRPC(MessageReader reader, PlayerControl NaN)
+    public override void ReceiveRPC(MessageReader reader, PlayerControl pc)
     {
         byte targetId = reader.ReadByte();
 
@@ -135,11 +135,9 @@ internal class Seeker : RoleBase
             _Player?.MarkDirtySettings();
         }, 5f, "UnFreeze Seeker");
     }
-    private byte ResetTarget()
+    private void ResetTarget()
     {
-        if (!AmongUsClient.Instance.AmHost) return 0xff;
-
-        var playerId = _Player.PlayerId;
+        if (!AmongUsClient.Instance.AmHost) return;
 
         var cTargets = new List<PlayerControl>(Main.EnumerateAlivePlayerControls().Where(pc => !pc.Is(CustomRoles.Seeker) && !pc.Is(CustomRoles.Solsticer)));
 
@@ -150,7 +148,7 @@ internal class Seeker : RoleBase
         {
             Logger.Warn("Failed to specify target: Target candidate does not exist", "Seeker");
             Target = 254;
-            return 0xff;
+            return;
         }
 
         var target = cTargets.RandomElement();
@@ -164,7 +162,6 @@ internal class Seeker : RoleBase
         SendRPC(targetId);
         NotifyRoles(SpecifySeer: _Player, ForceLoop: true);
         FreezeSeeker();
-        return targetId;
     }
     public override bool CanUseKillButton(PlayerControl pc) => true;
     public override string PlayerKnowTargetColor(PlayerControl seer, PlayerControl target) => Target == target.PlayerId ? Main.roleColors[CustomRoles.Seeker] : string.Empty;

@@ -15,7 +15,7 @@ internal class Shaman : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.NeutralBenign;
     //==================================================================\\
 
-    private static OptionItem VoodooCooldown;
+    private static OptionItem VoodooCooldown {get; set;}
 
     private byte ShamanTarget = byte.MaxValue;
     private bool ShamanTargetChoosen = false;
@@ -35,8 +35,7 @@ internal class Shaman : RoleBase
     public override bool CanUseKillButton(PlayerControl pc) => true;
     public override void AfterMeetingTasks()
     {
-        ShamanTarget = byte.MaxValue;
-        ShamanTargetChoosen = false;
+        Init();
     }
     public override void SetKillCooldown(byte id) => Main.AllPlayerKillCooldown[id] = VoodooCooldown.GetFloat();
     public override void SetAbilityButtonText(HudManager hud, byte playerId)
@@ -63,7 +62,7 @@ internal class Shaman : RoleBase
     }
     public override bool ForcedCheckMurderAsKiller(PlayerControl killer, PlayerControl target)
     {
-        if (ShamanTargetChoosen == false)
+        if (!ShamanTargetChoosen)
         {
             ShamanTarget = target.PlayerId;
             _Player.RpcGuardAndKill(target);

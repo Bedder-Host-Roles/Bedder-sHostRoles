@@ -25,13 +25,14 @@ internal class Pirate : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.NeutralChaos;
     //==================================================================\\
 
-    private static OptionItem SuccessfulDuelsToWin;
-    private static OptionItem DuelCooldown;
+    private static OptionItem SuccessfulDuelsToWin {get; set;}
+    private static OptionItem DuelCooldown {get; set;}
 
     private static readonly Dictionary<byte, bool> DuelDone = [];
 
-    private static byte PirateTarget;
-    private static int pirateChose, targetChose;
+    private static byte PirateTarget {get; set;}
+    private static int PirateChose {get; set;}
+    private static int TargetChose {get; set;}
 
     public override void SetupCustomOption()
     {
@@ -46,8 +47,8 @@ internal class Pirate : RoleBase
     {
         PirateTarget = byte.MaxValue;
         DuelDone.Clear();
-        pirateChose = -1;
-        targetChose = -1;
+        PirateChose = -1;
+        TargetChose = -1;
     }
     public override void Add(byte playerId)
     {
@@ -81,7 +82,7 @@ internal class Pirate : RoleBase
         writer.Write(target);
         LegacyRpcSenders.SendSyncRoleSkill(PlayerControl.LocalPlayer.NetId, _Player.NetId, writer);
     }
-    public override void ReceiveRPC(MessageReader reader, PlayerControl NaN)
+    public override void ReceiveRPC(MessageReader reader, PlayerControl pc)
     {
         byte target = reader.ReadByte();
 
@@ -121,8 +122,8 @@ internal class Pirate : RoleBase
 
     public override Sprite GetKillButtonSprite(PlayerControl player, bool shapeshifting) => CustomButton.Get("Challenge");
 
-    public override string GetMarkOthers(PlayerControl seer, PlayerControl target, bool isMeeting = false)
-        => isMeeting && target.PlayerId == PirateTarget ? ColorString(GetRoleColor(CustomRoles.Pirate), " ⦿") : string.Empty;
+    public override string GetMarkOthers(PlayerControl seer, PlayerControl seen, bool isForMeeting = false)
+        => isForMeeting && seen.PlayerId == PirateTarget ? ColorString(GetRoleColor(CustomRoles.Pirate), " ⦿") : string.Empty;
 
     public override void OnCheckForEndVoting(PlayerState.DeathReason deathReason, params byte[] exileIds)
     {
@@ -134,7 +135,7 @@ internal class Pirate : RoleBase
         var pirateTarget = PirateTarget.GetPlayer();
         if (DuelDone[PirateTarget])
         {
-            if (targetChose == pirateChose)
+            if (TargetChose == PirateChose)
             {
                 _Player.RpcIncreaseAbilityUseLimitBy(1);
                 if (pirateTarget.IsAlive() && !pirateTarget.IsTransformedNeutralApocalypse())
@@ -155,13 +156,10 @@ internal class Pirate : RoleBase
         if (_Player == null) return;
         var pirateId = _state.PlayerId;
 
-        if (_Player.GetAbilityUseLimit() >= SuccessfulDuelsToWin.GetInt())
+        if (_Player.GetAbilityUseLimit() >= SuccessfulDuelsToWin.GetInt() && !CustomWinnerHolder.CheckForConvertedWinner(pirateId))
         {
-            if (!CustomWinnerHolder.CheckForConvertedWinner(pirateId))
-            {
-                CustomWinnerHolder.ResetAndSetWinner(CustomWinner.Pirate);
-                CustomWinnerHolder.WinnerIds.Add(pirateId);
-            }
+            CustomWinnerHolder.ResetAndSetWinner(CustomWinner.Pirate);
+            CustomWinnerHolder.WinnerIds.Add(pirateId);
         }
 
         DuelDone.Clear();
@@ -183,8 +181,6 @@ internal class Pirate : RoleBase
             ChatCommands.RequestCommandProcessingFromHost(text, commandKey);
             return;
         }
-
-        var originMsg = text;
 
         if (!GameStates.IsMeeting || player == null || GameStates.IsExilling) return;
         if (!player.Is(CustomRoles.Pirate) && PirateTarget != player.PlayerId) return;
@@ -210,17 +206,16 @@ internal class Pirate : RoleBase
                 player.ShowInfoMessage(false, GetString("DuelAlreadyDone"));
                 Logger.Msg("Duel attempted more than once", "Pirate");
             }, 0.2f, "Pirate Duel Already Done");
-            return;
         }
         else
         {
             if (player.Is(CustomRoles.Pirate))
             {
-                pirateChose = rpsOption;
+                PirateChose = rpsOption;
             }
             else
             {
-                targetChose = rpsOption;
+                TargetChose = rpsOption;
             }
             _ = new LateTask(() =>
             {
@@ -228,13 +223,12 @@ internal class Pirate : RoleBase
             }, 0.2f, "Pirate Duel Done");
 
             DuelDone[player.PlayerId] = true;
-            return;
         }
     }
 
     private static bool GetNumFromCommand(string msg, out int rpsOpt, out string error)
     {
-        if (msg.StartsWith("/")) msg = msg.Replace("/", string.Empty);
+        if (msg.StartsWith('/')) msg = msg.Replace("/", string.Empty);
 
         Regex r = new("\\d+"); // regex for numbers
         MatchCollection mc = r.Matches(msg);

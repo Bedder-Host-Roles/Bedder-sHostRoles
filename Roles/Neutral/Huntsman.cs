@@ -21,14 +21,14 @@ internal class Huntsman : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.NeutralKilling;
     //==================================================================\\
 
-    private static OptionItem KillCooldown;
-    private static OptionItem CanVent;
-    private static OptionItem HasImpostorVision;
-    private static OptionItem SuccessKillCooldown;
-    private static OptionItem FailureKillCooldown;
-    private static OptionItem NumOfTargets;
-    private static OptionItem MinKCD;
-    private static OptionItem MaxKCD;
+    private static OptionItem KillCooldown {get; set;}
+    private static OptionItem CanVent {get; set;}
+    private static OptionItem HasImpostorVision {get; set;}
+    private static OptionItem SuccessKillCooldown {get; set;}
+    private static OptionItem FailureKillCooldown {get; set;}
+    private static OptionItem NumOfTargets {get; set;}
+    private static OptionItem MinKCD {get; set;}
+    private static OptionItem MaxKCD {get; set;}
 
     private bool IsDead = false;
     private readonly HashSet<byte> Targets = [];
@@ -74,7 +74,7 @@ internal class Huntsman : RoleBase
         }
         LegacyRpcSenders.SendSyncRoleSkill(PlayerControl.LocalPlayer.NetId, _Player.NetId, writer);
     }
-    public override void ReceiveRPC(MessageReader reader, PlayerControl NaN)
+    public override void ReceiveRPC(MessageReader reader, PlayerControl pc)
     {
         bool isSetTarget = reader.ReadBoolean();
         if (!isSetTarget)
@@ -86,17 +86,25 @@ internal class Huntsman : RoleBase
         Targets.Add(targetId);
     }
 
-    public override void ApplyGameOptions(IGameOptions opt, byte id) => opt.SetVision(HasImpostorVision.GetBool());
-    public override void OnReportDeadBody(PlayerControl Ronaldo, NetworkedPlayerInfo IsTheGoat)
+    public override void ApplyGameOptions(IGameOptions opt, byte playerId) => opt.SetVision(HasImpostorVision.GetBool());
+    public override void OnReportDeadBody(PlayerControl reporter, NetworkedPlayerInfo target)
     {
         ResetTargets(isStartedGame: false);
     }
     public override bool OnCheckMurderAsKiller(PlayerControl killer, PlayerControl target)
     {
         float tempkcd = KCD;
-        if (Targets.Contains(target.PlayerId)) KCD = Math.Clamp(tempkcd -= SuccessKillCooldown.GetFloat(), MinKCD.GetFloat(), MaxKCD.GetFloat());
-        else KCD = Math.Clamp(tempkcd += FailureKillCooldown.GetFloat(), MinKCD.GetFloat(), MaxKCD.GetFloat());
-        if (KCD != tempkcd)
+        if (Targets.Contains(target.PlayerId)) 
+        {
+            tempkcd -= SuccessKillCooldown.GetFloat();
+            KCD = Math.Clamp(tempkcd, MinKCD.GetFloat(), MaxKCD.GetFloat());
+        }
+        else 
+        {
+            tempkcd += FailureKillCooldown.GetFloat();
+            KCD = Math.Clamp(tempkcd, MinKCD.GetFloat(), MaxKCD.GetFloat());
+        }
+        if (Math.Abs(KCD - tempkcd) > 0.001f)
         {
             killer.ResetKillCooldown();
             killer.SyncSettings();
@@ -113,11 +121,11 @@ internal class Huntsman : RoleBase
     public override bool CanUseKillButton(PlayerControl pc) => true;
     public override bool CanUseImpostorVentButton(PlayerControl pc) => CanVent.GetBool();
 
-    public override string GetLowerText(PlayerControl player, PlayerControl seen = null, bool isForMeeting = false, bool isForHud = false)
+    public override string GetLowerText(PlayerControl seer, PlayerControl seen = null, bool isForMeeting = false, bool isForHud = false)
     {
         if (isForMeeting || IsDead) return string.Empty;
 
-        var targetId = player.PlayerId;
+        var targetId = seer.PlayerId;
         string output = string.Empty;
         byte item = 0;
         foreach (var playerId in Targets)
@@ -132,35 +140,26 @@ internal class Huntsman : RoleBase
     {
         if (target == null || player == null) return false;
 
-        if (Lovers.AreLovers(player, target)) return false;
-
-        if (target.Is(CustomRoles.Romantic)
-            && Romantic.BetPlayer.TryGetValue(target.PlayerId, out byte romanticPartner) && romanticPartner == player.PlayerId) return false;
-
-        if (target.Is(CustomRoles.Lawyer)
-            && Lawyer.TargetList.Contains(player.PlayerId) && Lawyer.TargetKnowLawyer) return false;
-
-        if (player.Is(CustomRoles.Charmed)
-            && (target.Is(CustomRoles.Cultist) || (target.Is(CustomRoles.Charmed) && Cultist.TargetKnowOtherTargets))) return false;
-
-        if (player.Is(CustomRoles.Infected)
-            && (target.Is(CustomRoles.Infectious) || (target.Is(CustomRoles.Infected) && Infectious.TargetKnowOtherTargets))) return false;
-
-        if (player.Is(CustomRoles.Recruit)
-            && (target.Is(CustomRoles.Jackal) || target.Is(CustomRoles.Recruit) || target.Is(CustomRoles.Sidekick))) return false;
-
-        if (player.Is(CustomRoles.Contagious)
-            && target.Is(CustomRoles.Virus) || (target.Is(CustomRoles.Contagious) && Virus.TargetKnowOtherTarget.GetBool())) return false;
-
-        if (player.Is(CustomRoles.Admired)
-            && target.Is(CustomRoles.Admirer) || target.Is(CustomRoles.Admired)) return false;
-
-        if (player.Is(CustomRoles.Soulless)
-            && target.Is(CustomRoles.CursedSoul) || target.Is(CustomRoles.Soulless)) return false;
-
-        if (player.Is(CustomRoles.Madmate)
-            && target.GetCustomRole().IsImpostor()
-            || ((target.GetCustomRole().IsMadmate() || target.Is(CustomRoles.Madmate)) && Madmate.MadmateKnowWhosMadmate.GetBool())) return false;
+        if (Lovers.AreLovers(player, target) ||
+            (target.Is(CustomRoles.Romantic)
+                && Romantic.BetPlayer.TryGetValue(target.PlayerId, out byte romanticPartner) && romanticPartner == player.PlayerId) ||
+            (target.Is(CustomRoles.Lawyer)
+                && Lawyer.TargetList.Contains(player.PlayerId) && Lawyer.TargetKnowLawyer) ||
+            (player.Is(CustomRoles.Charmed)
+                && (target.Is(CustomRoles.Cultist) || (target.Is(CustomRoles.Charmed) && Cultist.TargetKnowOtherTargets))) ||
+            (player.Is(CustomRoles.Infected)
+                && (target.Is(CustomRoles.Infectious) || (target.Is(CustomRoles.Infected) && Infectious.TargetKnowOtherTargets))) ||
+            (player.Is(CustomRoles.Recruit)
+                && (target.Is(CustomRoles.Jackal) || target.Is(CustomRoles.Recruit) || target.Is(CustomRoles.Sidekick))) ||
+            player.Is(CustomRoles.Contagious)
+                && target.Is(CustomRoles.Virus) || (target.Is(CustomRoles.Contagious) && Virus.TargetKnowOtherTarget.GetBool()) || 
+            player.Is(CustomRoles.Admired)
+                && target.Is(CustomRoles.Admirer) || target.Is(CustomRoles.Admired) ||
+            player.Is(CustomRoles.Soulless)
+                && target.Is(CustomRoles.CursedSoul) || target.Is(CustomRoles.Soulless) ||
+            player.Is(CustomRoles.Madmate)
+                && target.GetCustomRole().IsImpostor()
+                || ((target.GetCustomRole().IsMadmate() || target.Is(CustomRoles.Madmate)) && Madmate.MadmateKnowWhosMadmate.GetBool())) return false;
 
         return true;
 
@@ -180,7 +179,6 @@ internal class Huntsman : RoleBase
             try
             {
                 var cTargets = new List<PlayerControl>(Main.EnumerateAlivePlayerControls().Where(pc => !Targets.Contains(pc.PlayerId) && PotentialTargets(_Player, pc) && pc.GetCustomRole() is not CustomRoles.Huntsman and not CustomRoles.Solsticer));
-                var rand = IRandom.Instance;
                 var target = cTargets.RandomElement();
                 var targetId = target.PlayerId;
                 Targets.Add(targetId);

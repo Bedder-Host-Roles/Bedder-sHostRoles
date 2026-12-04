@@ -22,34 +22,32 @@ internal class Quizmaster : RoleBase
     public override Custom_RoleType ThisRoleType => CanKillsAfterMark() ? Custom_RoleType.NeutralKilling : Custom_RoleType.NeutralChaos;
     //==================================================================\\
 
-    private static OptionItem MinQuestionDifficulty;
-    private static OptionItem MaxQuestionDifficulty;
-    public static OptionItem CanKillAfterMarkOpt;
-    private static OptionItem CanVent;
-    private static OptionItem HasImpostorVision;
-    private static OptionItem CanGiveQuestionsAboutPastGames;
+    private static OptionItem MinQuestionDifficulty {get; set;}
+    private static OptionItem MaxQuestionDifficulty {get; set;}
+    public static OptionItem CanKillAfterMarkOpt {get; private set;}
+    private static OptionItem CanVent {get; set;}
+    private static OptionItem HasImpostorVision {get; set;}
+    private static OptionItem CanGiveQuestionsAboutPastGames {get; set;}
 
-    private static QuizQuestionBase Question = new SetAnswersQuestion { Stage = 0, Answer = "Select Me", PossibleAnswers = { "Select me", "Die", "Die", "Die" }, Question = "This question is to prevent crashes answer the letter with the answer \"Select me\"", HasAnswersTranslation = false, HasQuestionTranslation = false };
-    private static QuizQuestionBase previousQuestion = new SetAnswersQuestion { Stage = 0, Answer = "Select Me", PossibleAnswers = { "Select me", "Die", "Die", "Die" }, Question = "This question is to prevent crashes answer the letter with the answer \"Select me\"", HasAnswersTranslation = false, HasQuestionTranslation = false };
+    private static QuizQuestionBase Question {get; set;} = new SetAnswersQuestion { Stage = 0, Answer = "Select Me", PossibleAnswers = { "Select me", "Die", "Die", "Die" }, Question = "This question is to prevent crashes answer the letter with the answer \"Select me\"", HasAnswersTranslation = false, HasQuestionTranslation = false };
+    private static QuizQuestionBase PreviousQuestion {get; set;} = new SetAnswersQuestion { Stage = 0, Answer = "Select Me", PossibleAnswers = { "Select me", "Die", "Die", "Die" }, Question = "This question is to prevent crashes answer the letter with the answer \"Select me\"", HasAnswersTranslation = false, HasQuestionTranslation = false };
 
-    private static PlayerControl Player;
-    public static Sabotages lastSabotage = Sabotages.None;
-    public static Sabotages firstSabotageOfRound = Sabotages.None;
-    //private static int killsForRound = 0;
-    private static bool allowedKilling = false;
-    //private static bool allowedVenting = true;
-    private static bool AlreadyMarked = false;
-    private static byte MarkedPlayer = byte.MaxValue;
-    public static string lastExiledColor = "None";
-    public static string lastReportedColor = "None";
-    public static string thisReportedColor = "None";
-    public static string lastButtonPressedColor = "None";
-    public static string thisButtonPressedColor = "None";
-    public static int meetingNum = 0;
-    public static int diedThisRound = 0;
-    public static int buttonMeeting = 0;
+    private static PlayerControl Player {get; set;}
+    public static Sabotages LastSabotage {get; private set;} = Sabotages.None;
+    public static Sabotages FirstSabotageOfRound {get; private set;} = Sabotages.None;
+    private static bool AllowedKilling {get; set;} = false;
+    private static bool AlreadyMarked {get; set;} = false;
+    private static byte MarkedPlayer {get; set;} = byte.MaxValue;
+    public static string LastExiledColor {get; private set;} = "None";
+    public static string LastReportedColor {get; private set;} = "None";
+    public static string ThisReportedColor {get; private set;} = "None";
+    public static string LastButtonPressedColor {get; private set;} = "None";
+    public static string ThisButtonPressedColor {get; private set;} = "None";
+    public static int MeetingNum {get; private set;} = 0;
+    public static int DiedThisRound {get; private set;} = 0;
+    public static int ButtonMeeting {get; private set;} = 0;
 
-    public static bool CanKillAfterMark = false;
+    public static bool CanKillAfterMark {get; private set;} = false;
 
     public override void SetupCustomOption()
     {
@@ -72,24 +70,24 @@ internal class Quizmaster : RoleBase
     public override void Init()
     {
         Player = null;
-        firstSabotageOfRound = Sabotages.None;
-        allowedKilling = false;
+        FirstSabotageOfRound = Sabotages.None;
+        AllowedKilling = false;
         AlreadyMarked = false;
         MarkedPlayer = byte.MaxValue;
 
         if (!CanGiveQuestionsAboutPastGames.GetBool())
         {
-            lastExiledColor = "None";
-            lastReportedColor = "None";
-            lastButtonPressedColor = "None";
-            lastSabotage = Sabotages.None;
+            LastExiledColor = "None";
+            LastReportedColor = "None";
+            LastButtonPressedColor = "None";
+            LastSabotage = Sabotages.None;
         }
 
-        thisReportedColor = "None";
-        thisButtonPressedColor = "None";
-        diedThisRound = 0;
-        meetingNum = 0;
-        buttonMeeting = 0;
+        ThisReportedColor = "None";
+        ThisButtonPressedColor = "None";
+        DiedThisRound = 0;
+        MeetingNum = 0;
+        ButtonMeeting = 0;
 
         CanKillAfterMark = CanKillAfterMarkOpt.GetBool();
     }
@@ -106,7 +104,7 @@ internal class Quizmaster : RoleBase
         writer.Write(targetId);
         LegacyRpcSenders.SendSyncRoleSkill(PlayerControl.LocalPlayer.NetId, _Player.NetId, writer);
     }
-    public override void ReceiveRPC(MessageReader reader, PlayerControl NaN)
+    public override void ReceiveRPC(MessageReader reader, PlayerControl pc)
     {
         byte targetId = reader.ReadByte();
 
@@ -116,7 +114,7 @@ internal class Quizmaster : RoleBase
             AlreadyMarked = true;
             MarkedPlayer = targetId;
 
-            allowedKilling = CanKillAfterMark;
+            AllowedKilling = CanKillAfterMark;
         }
         else
         {
@@ -134,16 +132,15 @@ internal class Quizmaster : RoleBase
     public override bool OnCheckMurderAsKiller(PlayerControl killer, PlayerControl target)
     {
         if (!killer.RpcCheckAndMurder(target, true)) return false;
-        if (AlreadyMarked == false)
+        if (!AlreadyMarked)
         {
-            //allowedVenting = false;
             AlreadyMarked = true;
             MarkedPlayer = target.PlayerId;
             SendRPC(target.PlayerId);
 
             Utils.NotifyRoles(SpecifySeer: killer, SpecifyTarget: target, ForceLoop: true);
 
-            allowedKilling = CanKillAfterMark;
+            AllowedKilling = CanKillAfterMark;
 
             killer.ResetKillCooldown();
             killer.SetKillCooldown();
@@ -152,7 +149,7 @@ internal class Quizmaster : RoleBase
 
             return false;
         }
-        return allowedKilling && AlreadyMarked;
+        return AllowedKilling && AlreadyMarked;
     }
 
     private static QuizQuestionBase GetRandomQuestion(List<QuizQuestionBase> qt)
@@ -160,13 +157,13 @@ internal class Quizmaster : RoleBase
         List<QuizQuestionBase> questions = qt.Where(a => a.Stage <= MaxQuestionDifficulty.GetInt() && a.Stage >= MinQuestionDifficulty.GetInt()).ToList();
         var rnd = IRandom.Instance;
         QuizQuestionBase question = questions[rnd.Next(0, questions.Count)];
-        if (question == previousQuestion)
+        if (question == PreviousQuestion)
         {
             question = questions[rnd.Next(0, questions.Count)];
         }
         question ??= new PlrColorQuestion { Stage = 1, Question = "LastReportPlayerColor", QuizmasterQuestionType = QuizmasterQuestionType.ReportColorQuestion };
 
-        previousQuestion = question;
+        PreviousQuestion = question;
         question.FixUnsetAnswers();
         return question;
     }
@@ -177,7 +174,7 @@ internal class Quizmaster : RoleBase
         CustomRoles chosenRole = roles[rnd.Next(0, roles.Count)];
         if (chosenRole.IsAdditionRole() && !AllowAddons)
         {
-            for (int s = 0; s < -1; s++)
+            for (int s = 0; s < 10; s++)
             {
                 if (chosenRole.IsAdditionRole() && !AllowAddons)
                 {
@@ -198,17 +195,17 @@ internal class Quizmaster : RoleBase
 
         if (target == null)
         {
-            buttonMeeting++;
-            lastButtonPressedColor = thisButtonPressedColor;
-            thisButtonPressedColor = reporter.Data.GetPlayerColorString();
+            ButtonMeeting++;
+            LastButtonPressedColor = ThisButtonPressedColor;
+            ThisButtonPressedColor = reporter.Data.GetPlayerColorString();
         }
         else
         {
             var targetInfo = target;
-            lastReportedColor = thisReportedColor;
-            thisReportedColor = targetInfo.GetPlayerColorString();
+            LastReportedColor = ThisReportedColor;
+            ThisReportedColor = targetInfo.GetPlayerColorString();
         }
-        meetingNum++;
+        MeetingNum++;
         DoQuestion();
     }
 
@@ -281,17 +278,17 @@ internal class Quizmaster : RoleBase
         {
             ResetMarkedPlayer(false);
         }
-        lastExiledColor = exiled.GetPlayerColorString();
+        LastExiledColor = exiled.GetPlayerColorString();
     }
 
     public override void AfterMeetingTasks()
     {
         if (Player == null) return;
 
-        firstSabotageOfRound = Sabotages.None;
+        FirstSabotageOfRound = Sabotages.None;
 
-        allowedKilling = false;
-        diedThisRound = 0;
+        AllowedKilling = false;
+        DiedThisRound = 0;
         if (MarkedPlayer != byte.MaxValue)
             KillPlayer(Utils.GetPlayerById(MarkedPlayer));
 
@@ -310,21 +307,21 @@ internal class Quizmaster : RoleBase
             Quiz.SendRPC(byte.MaxValue);
     }
 
-    private void OnPlayerDead(PlayerControl killer, PlayerControl target, bool inMeeting)
+    private static void OnPlayerDead(PlayerControl killer, PlayerControl target, bool inMeeting)
     {
-        diedThisRound++;
+        DiedThisRound++;
         if (target.PlayerId == MarkedPlayer) ResetMarkedPlayer(false);
     }
 
     public override void SetAbilityButtonText(HudManager hud, byte playerId)
-            => hud.KillButton.OverrideText(GetString(allowedKilling ? "KillButtonText" : "QuizmasterKillButtonText"));
+            => hud.KillButton.OverrideText(GetString(AllowedKilling ? "KillButtonText" : "QuizmasterKillButtonText"));
 
-    public override string GetMark(PlayerControl seer, PlayerControl target = null, bool isForMeeting = false)
-        => (!isForMeeting && seer.PlayerId != target.PlayerId && MarkedPlayer == target.PlayerId) ? Utils.ColorString(Utils.GetRoleColor(CustomRoles.Quizmaster), " ？！") : string.Empty;
+    public override string GetMark(PlayerControl seer, PlayerControl seen, bool isForMeeting = false)
+        => (!isForMeeting && seer.PlayerId != seen.PlayerId && MarkedPlayer == seen.PlayerId) ? Utils.ColorString(Utils.GetRoleColor(CustomRoles.Quizmaster), " ？！") : string.Empty;
 
 
-    public override string GetMarkOthers(PlayerControl seer, PlayerControl target, bool isForMeeting = false)
-            => (isForMeeting && MarkedPlayer == target.PlayerId) ? Utils.ColorString(Utils.GetRoleColor(CustomRoles.Quizmaster), " ？！") : string.Empty;
+    public override string GetMarkOthers(PlayerControl seer, PlayerControl seen, bool isForMeeting = false)
+            => (isForMeeting && MarkedPlayer == seen.PlayerId) ? Utils.ColorString(Utils.GetRoleColor(CustomRoles.Quizmaster), " ？！") : string.Empty;
 
 
     public static void OnSabotageCall(SystemTypes systemType)
@@ -344,24 +341,24 @@ internal class Quizmaster : RoleBase
                 case SystemTypes.HeliSabotage: //The Airhip
                 case SystemTypes.Laboratory: //Polus
                 case SystemTypes.Reactor: //Other maps
-                    lastSabotage = Sabotages.Reactor;
+                    LastSabotage = Sabotages.Reactor;
                     break;
                 case SystemTypes.Electrical:
-                    lastSabotage = Sabotages.Lights;
+                    LastSabotage = Sabotages.Lights;
                     break;
                 case SystemTypes.LifeSupp:
-                    lastSabotage = Sabotages.O2;
+                    LastSabotage = Sabotages.O2;
                     break;
                 case SystemTypes.Comms:
-                    lastSabotage = Sabotages.Communications;
+                    LastSabotage = Sabotages.Communications;
                     break;
                 case SystemTypes.MushroomMixupSabotage:
-                    lastSabotage = Sabotages.MushroomMixup;
+                    LastSabotage = Sabotages.MushroomMixup;
                     break;
             }
 
-            if (firstSabotageOfRound == Sabotages.None)
-                firstSabotageOfRound = lastSabotage;
+            if (FirstSabotageOfRound == Sabotages.None)
+                FirstSabotageOfRound = LastSabotage;
         }
     }
 
@@ -379,13 +376,10 @@ internal class Quizmaster : RoleBase
     private static void RightAnswer(PlayerControl target)
     {
         if (Player == null || target == null) return;
-        lastReportedColor = thisReportedColor;
-        foreach (var plr in Main.EnumeratePlayerControls())
+        LastReportedColor = ThisReportedColor;
+        foreach (var plr in Main.EnumeratePlayerControls().Where(p => p.PlayerId != Player.PlayerId && p.PlayerId != target.PlayerId))
         {
-            if (plr.PlayerId != Player.PlayerId && target.PlayerId != plr.PlayerId)
-            {
-                Utils.SendMessage(GetString("QuizmasterChat.CorrectPublic").Replace("{QMCOLOR}", Utils.GetRoleColorCode(CustomRoles.Quizmaster)).Replace("{QMTARGET}", target.GetRealName()), plr.PlayerId, GetString("QuizmasterChat.Title"));
-            }
+            Utils.SendMessage(GetString("QuizmasterChat.CorrectPublic").Replace("{QMCOLOR}", Utils.GetRoleColorCode(CustomRoles.Quizmaster)).Replace("{QMTARGET}", target.GetRealName()), plr.PlayerId, GetString("QuizmasterChat.Title"));
         }
         Utils.SendMessage(GetString("QuizmasterChat.CorrectTarget"), target.PlayerId, GetString("QuizmasterChat.Title"));
         Utils.SendMessage(GetString("QuizmasterChat.Correct").Replace("{QMTARGET}", target.GetRealName()), Player.PlayerId, GetString("QuizmasterChat.Title"));
@@ -395,14 +389,11 @@ internal class Quizmaster : RoleBase
     private static void WrongAnswer(PlayerControl target, string wrongAnswer, string rightAnswer)
     {
         if (Player == null) return;
-        lastReportedColor = thisReportedColor;
+        LastReportedColor = ThisReportedColor;
         KillPlayer(target);
-        foreach (var plr in Main.EnumeratePlayerControls())
+        foreach (var plr in Main.EnumeratePlayerControls().Where(p => p.PlayerId != Player.PlayerId && p.PlayerId != target.PlayerId))
         {
-            if (plr.PlayerId != Player.PlayerId && target.PlayerId != plr.PlayerId)
-            {
-                Utils.SendMessage(GetString("QuizmasterChat.WrongPublic").Replace("{QMCOLOR}", Utils.GetRoleColorCode(CustomRoles.Quizmaster)).Replace("{QMTARGET}", target.GetRealName()), plr.PlayerId, GetString("QuizmasterChat.Title"));
-            }
+            Utils.SendMessage(GetString("QuizmasterChat.WrongPublic").Replace("{QMCOLOR}", Utils.GetRoleColorCode(CustomRoles.Quizmaster)).Replace("{QMTARGET}", target.GetRealName()), plr.PlayerId, GetString("QuizmasterChat.Title"));
         }
         Utils.SendMessage(GetString("QuizmasterChat.Wrong").Replace("{QMTARGET}", target.GetRealName()), Player.PlayerId, GetString("QuizmasterChat.Title"));
         Utils.SendMessage(GetString("QuizmasterChat.WrongTarget").Replace("{QMWRONG}", wrongAnswer).Replace("{QMRIGHT}", rightAnswer).Replace("{QM}", Player.GetRealName()), target.PlayerId, GetString("QuizmasterChat.Title"));
@@ -487,10 +478,9 @@ class PlrColorQuestion : QuizQuestionBase
     {
         Answers = [];
 
-        foreach (PlayerControl plr in Main.EnumeratePlayerControls())
+        foreach (PlayerControl plr in Main.EnumeratePlayerControls().Where(p => !PossibleAnswers.Contains(p.Data.GetPlayerColorString())))
         {
-            if (!PossibleAnswers.Contains(plr.Data.GetPlayerColorString()))
-                PossibleAnswers.Add(plr.Data.GetPlayerColorString());
+            PossibleAnswers.Add(plr.Data.GetPlayerColorString());
         }
 
         var rnd = IRandom.Instance;
@@ -498,9 +488,9 @@ class PlrColorQuestion : QuizQuestionBase
 
         Answer = QuizmasterQuestionType switch
         {
-            QuizmasterQuestionType.EjectionColorQuestion => Quizmaster.lastExiledColor,
-            QuizmasterQuestionType.ReportColorQuestion => Quizmaster.lastReportedColor,
-            QuizmasterQuestionType.LastMeetingColorQuestion => Quizmaster.lastButtonPressedColor,
+            QuizmasterQuestionType.EjectionColorQuestion => Quizmaster.LastExiledColor,
+            QuizmasterQuestionType.ReportColorQuestion => Quizmaster.LastReportedColor,
+            QuizmasterQuestionType.LastMeetingColorQuestion => Quizmaster.LastButtonPressedColor,
             _ => "None"
         };
 
@@ -562,11 +552,8 @@ class DeathReasonQuestion : QuizQuestionBase
 
         foreach (PlayerControl plr in Main.EnumeratePlayerControls())
         {
-            if (QuizmasterQuestionType == QuizmasterQuestionType.PlrDeathReasonQuestion)
-            {
-                if (plr.Data.IsDead && !plr.IsAlive() && !PossibleAnswers.Contains(Main.PlayerStates[chosenPlayer.PlayerId].deathReason.ToString()))
-                    PossibleAnswers.Add(Main.PlayerStates[chosenPlayer.PlayerId].deathReason.ToString());
-            }
+            if (QuizmasterQuestionType == QuizmasterQuestionType.PlrDeathReasonQuestion && plr.Data.IsDead && !plr.IsAlive() && !PossibleAnswers.Contains(Main.PlayerStates[chosenPlayer.PlayerId].deathReason.ToString()))
+                PossibleAnswers.Add(Main.PlayerStates[chosenPlayer.PlayerId].deathReason.ToString());
         }
 
         int positionForRightAnswer = rnd.Next(0, 3);
@@ -576,10 +563,11 @@ class DeathReasonQuestion : QuizQuestionBase
 
         ShowInvalid = false;
 
+        var deathreasonVoteKill = Main.PlayerStates[chosenPlayer.PlayerId].deathReason == PlayerState.DeathReason.Vote ? GetString("DeathReason.Vote") : GetString("DeathReason.Kill");
         Answer = QuizmasterQuestionType switch
         {
             QuizmasterQuestionType.PlrDeathReasonQuestion => chosenPlayer.Data.IsDead && !chosenPlayer.IsAlive() ? Main.PlayerStates[chosenPlayer.PlayerId].deathReason.ToString() : "None",
-            QuizmasterQuestionType.PlrDeathMethodQuestion => chosenPlayer.Data.Disconnected ? GetString("Disconnected") : (Main.PlayerStates[chosenPlayer.PlayerId].deathReason == PlayerState.DeathReason.Vote ? GetString("DeathReason.Vote") : GetString("DeathReason.Kill")),
+            QuizmasterQuestionType.PlrDeathMethodQuestion => chosenPlayer.Data.Disconnected ? GetString("Disconnected") : deathreasonVoteKill,
             QuizmasterQuestionType.PlrDeathKillerFactionQuestion => CustomRolesHelper.GetCustomRoleTeam(chosenPlayer.GetRealKiller().GetCustomRole()).ToString(),
             _ => "None"
         };
@@ -617,9 +605,9 @@ class CountQuestion : QuizQuestionBase
 
         Answer = QuizmasterQuestionType switch
         {
-            QuizmasterQuestionType.MeetingCountQuestion => Quizmaster.meetingNum.ToString(),
-            QuizmasterQuestionType.ButtonPressedBeforeThisQuestion => (Quizmaster.buttonMeeting > 0 ? Quizmaster.buttonMeeting - 1 : 0).ToString(),
-            QuizmasterQuestionType.DiedFirstRoundCountQuestion => Quizmaster.diedThisRound.ToString(),
+            QuizmasterQuestionType.MeetingCountQuestion => Quizmaster.MeetingNum.ToString(),
+            QuizmasterQuestionType.ButtonPressedBeforeThisQuestion => (Quizmaster.ButtonMeeting > 0 ? Quizmaster.ButtonMeeting - 1 : 0).ToString(),
+            QuizmasterQuestionType.DiedFirstRoundCountQuestion => Quizmaster.DiedThisRound.ToString(),
             _ => "None"
         };
 
@@ -724,8 +712,8 @@ class SabotageQuestion : QuizQuestionBase
 
         Answer = QuizmasterQuestionType switch
         {
-            QuizmasterQuestionType.LatestSabotageQuestion => Quizmaster.lastSabotage.ToString(),
-            QuizmasterQuestionType.FirstRoundSabotageQuestion => Quizmaster.firstSabotageOfRound.ToString(),
+            QuizmasterQuestionType.LatestSabotageQuestion => Quizmaster.LastSabotage.ToString(),
+            QuizmasterQuestionType.FirstRoundSabotageQuestion => Quizmaster.FirstSabotageOfRound.ToString(),
             _ => Sabotages.None.ToString(),
         };
 

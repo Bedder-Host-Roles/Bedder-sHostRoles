@@ -18,9 +18,9 @@ internal class Vector : RoleBase
     public override bool BlockMoveInVent(PlayerControl pc) => VectorInVentMaxTime.GetFloat() <= 1f;
     //==================================================================\\
 
-    private static OptionItem VectorVentNumWin;
-    private static OptionItem VectorVentCD;
-    private static OptionItem VectorInVentMaxTime;
+    private static OptionItem VectorVentNumWin {get; set;}
+    private static OptionItem VectorVentCD {get; set;}
+    private static OptionItem VectorInVentMaxTime {get; set;}
 
     public override void SetupCustomOption()
     {
@@ -31,7 +31,7 @@ internal class Vector : RoleBase
         VectorVentCD = FloatOptionItem.Create(Id + 11, GeneralOption.EngineerBase_VentCooldown, new(0f, 180f, 1f), 15f, TabGroup.NeutralRoles, false)
             .SetParent(CustomRoleSpawnChances[CustomRoles.Vector])
             .SetValueFormat(OptionFormat.Seconds);
-        VectorInVentMaxTime = FloatOptionItem.Create(Id + 12, GeneralOption.EngineerBase_InVentMaxTime, new(0f, 180f, 1f), 1f, TabGroup.CrewmateRoles, false)
+        VectorInVentMaxTime = FloatOptionItem.Create(Id + 12, GeneralOption.EngineerBase_InVentMaxTime, new(0f, 180f, 1f), 1f, TabGroup.NeutralRoles, false)
             .SetParent(CustomRoleSpawnChances[CustomRoles.Vector])
             .SetValueFormat(OptionFormat.Seconds);
     }
@@ -62,14 +62,11 @@ internal class Vector : RoleBase
         var count = pc.GetAbilityUseLimit();
         Logger.Info($"Vent count {count}", "Vector");
 
-        if (count >= VectorVentNumWin.GetInt())
+        if (count >= VectorVentNumWin.GetInt() && !CustomWinnerHolder.CheckForConvertedWinner(pc.PlayerId))
         {
-            if (!CustomWinnerHolder.CheckForConvertedWinner(pc.PlayerId))
-            {
-                pc.RPCPlayCustomSound("MarioCoin");
-                CustomWinnerHolder.ResetAndSetWinner(CustomWinner.Vector);
-                CustomWinnerHolder.WinnerIds.Add(pc.PlayerId);
-            }
+            pc.RPCPlayCustomSound("MarioCoin");
+            CustomWinnerHolder.ResetAndSetWinner(CustomWinner.Vector);
+            CustomWinnerHolder.WinnerIds.Add(pc.PlayerId);
         }
     }
     public override Sprite GetAbilityButtonSprite(PlayerControl player, bool shapeshifting) => CustomButton.Get("Happy");
