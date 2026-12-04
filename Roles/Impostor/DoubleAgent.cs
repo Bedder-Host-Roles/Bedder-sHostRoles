@@ -19,19 +19,18 @@ internal class DoubleAgent : RoleBase
     public override CustomRoles ThisRoleBase => CustomRoles.Impostor;
     public override Custom_RoleType ThisRoleType => Custom_RoleType.ImpostorSupport;
     //==================================================================\\
-    private static readonly List<GameObject> createdButtonsList = [];
     private static readonly HashSet<byte> CurrentBombedPlayers = [];
-    private static float CurrentBombedTime;
-    public static bool BombIsActive = false;
-    public static bool CanBombInMeeting = true;
-    public static bool StartedWithMoreThanOneImp = false;
+    private static float CurrentBombedTime {get; set;}
+    public static bool BombIsActive {get; private set;} = false;
+    public static bool CanBombInMeeting {get; private set;} = true;
+    public static bool StartedWithMoreThanOneImp {get; private set;} = false;
 
-    public static OptionItem DoubleAgentCanDiffuseBombs;
-    private static OptionItem ClearBombedOnMeetingCall;
-    private static OptionItem CanUseAbilityInCalledMeeting;
-    private static OptionItem BombExplosionTimer;
-    private static OptionItem ExplosionRadius;
-    private static OptionItem ChangeRoleToOnLast;
+    public static OptionItem DoubleAgentCanDiffuseBombs {get; private set;}
+    private static OptionItem ClearBombedOnMeetingCall {get; set;}
+    private static OptionItem CanUseAbilityInCalledMeeting {get; set;}
+    private static OptionItem BombExplosionTimer {get; set;}
+    private static OptionItem ExplosionRadius {get; set;}
+    private static OptionItem ChangeRoleToOnLast {get; set;}
 
     [Obfuscation(Exclude = true)]
     public static readonly string[] CRoleChangeRolesString =
@@ -141,7 +140,7 @@ internal class DoubleAgent : RoleBase
             if (target.Is(CustomRoles.VoodooMaster) && VoodooMaster.Dolls[target.PlayerId].Count > 0)
             {
                 target = GetPlayerById(VoodooMaster.Dolls[target.PlayerId].Where(x => GetPlayerById(x).IsAlive()).ToList().RandomElement());
-                SendMessage(string.Format(GetString("VoodooMasterTargetInMeeting"), target.GetRealName()), Utils.GetPlayerListByRole(CustomRoles.VoodooMaster).First().PlayerId);
+                SendMessage(string.Format(GetString("VoodooMasterTargetInMeeting"), target.GetRealName()), Utils.GetPlayerListByRole(CustomRoles.VoodooMaster)[0].PlayerId);
             }
 
             CurrentBombedTime = -1;
@@ -218,46 +217,40 @@ internal class DoubleAgent : RoleBase
         }
 
         // If enabled and if DoubleAgent is last Impostor become set role.
-        if (ChangeRoleToOnLast.GetValue() != 0 && StartedWithMoreThanOneImp && !GameStates.IsExilling && !AntiBlackout.SkipTasks)
+        if (ChangeRoleToOnLast.GetValue() != 0 && StartedWithMoreThanOneImp && !GameStates.IsExilling && !AntiBlackout.SkipTasks && player.Is(CustomRoles.DoubleAgent) && player.IsAlive() && Main.AliveImpostorCount < 2)
         {
-            if (player.Is(CustomRoles.DoubleAgent) && player.IsAlive() && Main.AliveImpostorCount < 2)
+            var role = CRoleChangeRoles[ChangeRoleToOnLast.GetValue()];
+            if (ChangeRoleToOnLast.GetValue() == 1) // Random
+                role = CRoleChangeRoles[IRandom.Instance.Next(2, CRoleChangeRoles.Length)];
+
+            // If role is not on Impostor team remove all Impostor addons if any.
+            if (!role.IsImpostorTeamV3())
             {
-                var Role = CRoleChangeRoles[ChangeRoleToOnLast.GetValue()];
-                if (ChangeRoleToOnLast.GetValue() == 1) // Random
-                    Role = CRoleChangeRoles[IRandom.Instance.Next(2, CRoleChangeRoles.Length)];
-
-                // If role is not on Impostor team remove all Impostor addons if any.
-                if (!Role.IsImpostorTeamV3())
+                foreach (CustomRoles allAddons in player.GetCustomSubRoles().Where(a => a.IsImpOnlyAddon()))
                 {
-                    foreach (CustomRoles allAddons in player.GetCustomSubRoles())
-                    {
-                        if (allAddons.IsImpOnlyAddon())
-                        {
-                            Main.PlayerStates[player.PlayerId].RemoveSubRole(allAddons);
-                        }
-                    }
+                    Main.PlayerStates[player.PlayerId].RemoveSubRole(allAddons);
                 }
-                // If Role is ImpostorBHR aka Admired Impostor opt give Admired Addon if player dose not already have it.
-                if (Role == CustomRoles.ImpostorBHR && !player.Is(CustomRoles.Admired) && !player.Is(CustomRoles.Narc))
-                    player.GetCustomSubRoles()?.Add(CustomRoles.Admired);
-
-                // If Double Agent is Narc and Role is Traitor,Double Agent turns into Parasite instead
-                if (Role is CustomRoles.Traitor && player.Is(CustomRoles.Narc)) Role = CustomRoles.Parasite;
-
-                Init();
-                player.GetRoleClass().OnRemove(player.PlayerId);
-                player.RpcChangeRoleBasis(Role);
-                player.RpcSetCustomRole(Role);
-                player.GetRoleClass()?.Add(player.PlayerId);
-                player.MarkDirtySettings();
-
-                string RoleName = ColorString(GetRoleColor(player.GetCustomRole()), GetRoleName(player.GetCustomRole()));
-                if (Role == CustomRoles.ImpostorBHR && !player.Is(CustomRoles.Narc))
-                    RoleName = ColorString(GetRoleColor(CustomRoles.Admired), $"{GetString("Admired-")}{GetString("ImpostorBHR")}");
-                if (player.Is(CustomRoles.Narc))
-                    RoleName = ColorString(GetRoleColor(CustomRoles.Narc), $"{GetString("Narc-")}{GetString(Role.ToString())}");
-                player.Notify(ColorString(GetRoleColor(player.GetCustomRole()), GetString("DoubleAgentRoleChange") + RoleName));
             }
+            // If Role is ImpostorBHR aka Admired Impostor opt give Admired Addon if player dose not already have it.
+            if (role == CustomRoles.ImpostorBHR && !player.Is(CustomRoles.Admired) && !player.Is(CustomRoles.Narc))
+                player.GetCustomSubRoles()?.Add(CustomRoles.Admired);
+
+            // If Double Agent is Narc and Role is Traitor,Double Agent turns into Parasite instead
+            if (role is CustomRoles.Traitor && player.Is(CustomRoles.Narc)) role = CustomRoles.Parasite;
+
+            Init();
+            player.GetRoleClass().OnRemove(player.PlayerId);
+            player.RpcChangeRoleBasis(role);
+            player.RpcSetCustomRole(role);
+            player.GetRoleClass()?.Add(player.PlayerId);
+            player.MarkDirtySettings();
+
+            string RoleName = ColorString(GetRoleColor(player.GetCustomRole()), GetRoleName(player.GetCustomRole()));
+            if (role == CustomRoles.ImpostorBHR && !player.Is(CustomRoles.Narc))
+                RoleName = ColorString(GetRoleColor(CustomRoles.Admired), $"{GetString("Admired-")}{GetString("ImpostorBHR")}");
+            if (player.Is(CustomRoles.Narc))
+                RoleName = ColorString(GetRoleColor(CustomRoles.Narc), $"{GetString("Narc-")}{GetString(role.ToString())}");
+            player.Notify(ColorString(GetRoleColor(player.GetCustomRole()), GetString("DoubleAgentRoleChange") + RoleName));
         }
     }
 
@@ -284,7 +277,7 @@ internal class DoubleAgent : RoleBase
     }
 
     // Set bomb mark on player.
-    public override string GetMark(PlayerControl seer, PlayerControl seen = null, bool isForMeeting = false)
+    public override string GetMark(PlayerControl seer, PlayerControl seen, bool isForMeeting = false)
     {
         if (seen == null) return string.Empty;
         if (CurrentBombedPlayers.Contains(seen.PlayerId)) return ColorString(Color.red, "- Ⓑ"); // L Rizz :)
@@ -293,10 +286,10 @@ internal class DoubleAgent : RoleBase
 
 
     // Set timer for Double Agent Modded Clients.
-    public override string GetLowerText(PlayerControl player, PlayerControl seen, bool isForMeeting = false, bool isForHud = false)
+    public override string GetLowerText(PlayerControl seer, PlayerControl seen = null, bool isForMeeting = false, bool isForHud = false)
     {
-        if (player == null || player != seen || player.IsModded() && !isForHud) return string.Empty;
-        if (CurrentBombedTime > 0 && CurrentBombedTime < BombExplosionTimer.GetFloat() + 1) return ColorString(player.GetRoleColor(), string.Format(GetString("DoubleAgent_BombExplodesIn"), (int)CurrentBombedTime));
+        if (seer == null || seer != seen || seer.IsModded() && !isForHud) return string.Empty;
+        if (CurrentBombedTime > 0 && CurrentBombedTime < BombExplosionTimer.GetFloat() + 1) return ColorString(seer.GetRoleColor(), string.Format(GetString("DoubleAgent_BombExplodesIn"), (int)CurrentBombedTime));
         return string.Empty;
     }
 
@@ -311,7 +304,7 @@ internal class DoubleAgent : RoleBase
     }
 
     // Receive and set bomb timer from Host when active.
-    public override void ReceiveRPC(MessageReader reader, PlayerControl NaN)
+    public override void ReceiveRPC(MessageReader reader, PlayerControl pc)
     {
         bool addData = reader.ReadBoolean();
         byte targetId = reader.ReadByte();

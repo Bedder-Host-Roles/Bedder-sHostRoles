@@ -9,8 +9,8 @@ internal class Vindicator : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.ImpostorSupport;
     //==================================================================\\
 
-    private static OptionItem VindicatorAdditionalVote;
-    private static OptionItem VindicatorHideVote;
+    private static OptionItem VindicatorAdditionalVote {get; set;}
+    private static OptionItem VindicatorHideVote {get; set;}
 
     public override void SetupCustomOption()
     {

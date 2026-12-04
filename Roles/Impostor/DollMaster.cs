@@ -19,20 +19,20 @@ internal class DollMaster : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.ImpostorKilling;
     //==================================================================\\
     private static readonly HashSet<byte> ReducedVisionPlayers = [];
-    public static bool IsControllingPlayer = false;
-    private static bool ResetPlayerSpeed = false;
-    private static bool WaitToUnPossess = false;
-    public static PlayerControl controllingTarget = null; // Personal possessed player identifier for reference.
-    public static PlayerControl DollMasterTarget = null; // Personal possessed player identifier for reference.
-    private static float originalSpeed = float.MinValue;
-    private static Vector2 controllingTargetPos = new(0, 0);
-    private static Vector2 DollMasterPos = new(0, 0);
+    public static bool IsControllingPlayer {get; private set;} = false;
+    private static bool ResetPlayerSpeed {get; set;} = false;
+    private static bool WaitToUnPossess {get; set;} = false;
+    public static PlayerControl ControllingTarget {get; private set;} = null; // Personal possessed player identifier for reference.
+    public static PlayerControl DollMasterTarget {get; private set;} = null; // Personal possessed player identifier for reference.
+    private static float originalSpeed {get; set;} = float.MinValue;
+    private static Vector2 controllingTargetPos {get; set;} = new(0, 0);
+    private static Vector2 DollMasterPos {get; set;} = new(0, 0);
 
-    private static OptionItem DefaultKillCooldown;
-    private static OptionItem ShapeshiftCooldown;
-    private static OptionItem ShapeshiftDuration;
-    public static OptionItem CanKillAsMainBody;
-    public static OptionItem TargetDiesAfterPossession;
+    private static OptionItem DefaultKillCooldown {get; set;}
+    private static OptionItem ShapeshiftCooldown {get; set;}
+    private static OptionItem ShapeshiftDuration {get; set;}
+    public static OptionItem CanKillAsMainBody {get; private set;}
+    public static OptionItem TargetDiesAfterPossession {get; private set;}
 
     public override void SetupCustomOption()
     {
@@ -51,7 +51,7 @@ internal class DollMaster : RoleBase
     {
         ReducedVisionPlayers.Clear();
         DollMasterTarget = null;
-        controllingTarget = null;
+        ControllingTarget = null;
     }
 
     public override void Add(byte playerId)
@@ -83,23 +83,23 @@ internal class DollMaster : RoleBase
     public override void OnFixedUpdate(PlayerControl player, bool lowLoad, long nowTime, int timerLowLoad)
     {
         if (lowLoad) return;
-        if (controllingTarget != null && DollMasterTarget != null)
+        if (ControllingTarget != null && DollMasterTarget != null)
         {
             // If DollMaster can't be teleported start waiting to unpossess.
-            WaitToUnPossessUpdate(DollMasterTarget, controllingTarget);
+            WaitToUnPossessUpdate(DollMasterTarget, ControllingTarget);
         }
-        if (IsControllingPlayer && (controllingTarget == null || DollMasterTarget == null))
+        if (IsControllingPlayer && (ControllingTarget == null || DollMasterTarget == null))
         {
             ReducedVisionPlayers.Clear();
 
-            if (controllingTarget != null)
+            if (ControllingTarget != null)
             {
-                Main.AllPlayerSpeed[controllingTarget.PlayerId] = originalSpeed;
-                controllingTarget.MarkDirtySettings();
+                Main.AllPlayerSpeed[ControllingTarget.PlayerId] = originalSpeed;
+                ControllingTarget.MarkDirtySettings();
             }
 
             DollMasterTarget?.RpcShapeshift(DollMasterTarget, false);
-            controllingTarget?.ResetPlayerOutfit();
+            ControllingTarget?.ResetPlayerOutfit();
 
             IsControllingPlayer = false;
             ResetPlayerSpeed = true;
@@ -108,7 +108,7 @@ internal class DollMaster : RoleBase
     private static void OnFixedUpdateOthers(PlayerControl target, bool lowLoad, long nowTime)
     {
         if (lowLoad) return;
-        if (controllingTarget != null && target == controllingTarget)
+        if (ControllingTarget != null && target == ControllingTarget)
         {
             // Boot Possessed Player from vent if inside of a vent and if waiting.
             BootPossessedPlayerFromVentUpdate(target);
@@ -170,12 +170,12 @@ internal class DollMaster : RoleBase
     }
 
     // Prepare for a meeting if possessing.
-    public override void OnReportDeadBody(PlayerControl pc, NetworkedPlayerInfo target) // Fix crap when meeting gets called.
+    public override void OnReportDeadBody(PlayerControl reporter, NetworkedPlayerInfo target) // Fix crap when meeting gets called.
     {
-        if (IsControllingPlayer && controllingTarget != null && DollMasterTarget != null)
+        if (IsControllingPlayer && ControllingTarget != null && DollMasterTarget != null)
         {
-            UnPossess(DollMasterTarget, controllingTarget);
-            Main.AllPlayerSpeed[controllingTarget.PlayerId] = originalSpeed;
+            UnPossess(DollMasterTarget, ControllingTarget);
+            Main.AllPlayerSpeed[ControllingTarget.PlayerId] = originalSpeed;
             ReducedVisionPlayers.Clear();
         }
     }
@@ -183,16 +183,16 @@ internal class DollMaster : RoleBase
     // If Dollmaster reports a body or is forced to while possessing redirect it to possessed player
     public override bool OnCheckReportDeadBody(PlayerControl reporter, NetworkedPlayerInfo deadBody, PlayerControl killer)
     {
-        if (controllingTarget == null || DollMasterTarget == null) return true;
+        if (ControllingTarget == null || DollMasterTarget == null) return true;
 
         if (IsControllingPlayer && IsDoll(reporter.PlayerId)) return false; // Prevent possessed player from reporting body.
 
         if (IsControllingPlayer && reporter.Is(CustomRoles.DollMaster))
         {
-            UnPossess(DollMasterTarget, controllingTarget);
+            UnPossess(DollMasterTarget, ControllingTarget);
             GetPlayersPositions(DollMasterTarget);
             SwapPlayersPositions(DollMasterTarget);
-            controllingTarget.CmdReportDeadBody(deadBody);
+            ControllingTarget.CmdReportDeadBody(deadBody);
             return false;
         }
 
@@ -202,16 +202,16 @@ internal class DollMaster : RoleBase
     // If Dollmaster starts a meeting while possessing redirect it to possessed player
     public override bool OnCheckStartMeeting(PlayerControl reporter)
     {
-        if (controllingTarget == null || DollMasterTarget == null) return true;
+        if (ControllingTarget == null || DollMasterTarget == null) return true;
 
         if (IsControllingPlayer && IsDoll(reporter.PlayerId)) return false; // Prevent possessed player from starting meeting.
 
         if (IsControllingPlayer && reporter.Is(CustomRoles.DollMaster))
         {
-            UnPossess(DollMasterTarget, controllingTarget);
+            UnPossess(DollMasterTarget, ControllingTarget);
             GetPlayersPositions(DollMasterTarget);
             SwapPlayersPositions(DollMasterTarget);
-            controllingTarget.CmdReportDeadBody(null);
+            ControllingTarget.CmdReportDeadBody(null);
             return false;
         }
 
@@ -224,11 +224,11 @@ internal class DollMaster : RoleBase
     // Handle specific killing roles when interacting with a Dollmaster or Player while possessing.
     public override bool CheckMurderOnOthersTarget(PlayerControl killer, PlayerControl target)
     {
-        if (IsControllingPlayer && DollMasterTarget != null && controllingTarget != null)
+        if (IsControllingPlayer && DollMasterTarget != null && ControllingTarget != null)
         {
             if (!CanKillerUseAbility(killer)) return true;
 
-            if (killer.GetCustomRole().IsImpostorTeam() && target == controllingTarget) return true;
+            if (killer.GetCustomRole().IsImpostorTeam() && target == ControllingTarget) return true;
 
             if (killer.Is(CustomRoles.Sheriff) && killer != DollMasterTarget && target == DollMasterTarget)
             {
@@ -267,33 +267,31 @@ internal class DollMaster : RoleBase
     // Uno reverse kill.
     public static void CheckMurderAsPossessed(PlayerControl killer, PlayerControl target) // Swap player kill interactions to each other when possessing.
     {
-        if (!IsControllingPlayer || controllingTarget == null || DollMasterTarget == null) return;
+        if (!IsControllingPlayer || ControllingTarget == null || DollMasterTarget == null) return;
 
         // If Target as DollMaster Main Body gets killed, kill DollMaster instead.
-        if (target == controllingTarget)
+        if (target == ControllingTarget)
         {
             target.RpcSetPet("");
-            UnPossess(DollMasterTarget, controllingTarget);
+            UnPossess(DollMasterTarget, ControllingTarget);
             GetPlayersPositions(DollMasterTarget);
             SwapPlayersPositions(DollMasterTarget);
-            killer.RpcMurderPlayer(controllingTarget);
-            return;
+            killer.RpcMurderPlayer(ControllingTarget);
         }
         // If DollMaster gets killed as possessed Target, kill possessed Target instead.
         else if (target == DollMasterTarget)
         {
             DollMasterTarget.RpcSetPet("");
-            UnPossess(DollMasterTarget, controllingTarget);
+            UnPossess(DollMasterTarget, ControllingTarget);
             GetPlayersPositions(DollMasterTarget);
             SwapPlayersPositions(DollMasterTarget);
             killer.RpcMurderPlayer(DollMasterTarget);
-            return;
         }
     }
 
     public override bool CanUseKillButton(PlayerControl pc) => CanKillAsMainBody.GetBool() || IsControllingPlayer;
 
-    public override bool OnCheckShapeshift(PlayerControl pc, PlayerControl target, ref bool resetCooldown, ref bool shouldAnimate) // Possession stuff.
+    public override bool OnCheckShapeshift(PlayerControl shapeshifter, PlayerControl target, ref bool resetCooldown, ref bool shouldAnimate) // Possession stuff.
     {
         if (WaitToUnPossess) return false;
         if (target == null) return false;
@@ -301,41 +299,41 @@ internal class DollMaster : RoleBase
         resetCooldown = false;
 
         // If DollMaster can't be tp wait to UnPosses.
-        if (!pc.CanBeTeleported() && IsControllingPlayer)
+        if (!shapeshifter.CanBeTeleported() && IsControllingPlayer)
         {
             WaitToUnPossess = true;
             return false;
         }
 
         // If Target can't be tp wait to UnPosses.
-        if (controllingTarget != null && !controllingTarget.CanBeTeleported() && IsControllingPlayer)
+        if (ControllingTarget != null && !ControllingTarget.CanBeTeleported() && IsControllingPlayer)
         {
             WaitToUnPossess = true;
             return false;
         }
 
         // If target is on imp team return.
-        if (!IsControllingPlayer && target.GetCustomRole().IsImpostorTeam() && !pc.Is(CustomRoles.Narc))
+        if (!IsControllingPlayer && target.GetCustomRole().IsImpostorTeam() && !shapeshifter.Is(CustomRoles.Narc))
         {
             AURoleOptions.ShapeshifterCooldown = 0;
-            pc.Notify(Utils.ColorString(Utils.GetRoleColor(CustomRoles.DollMaster), GetString("DollMaster_CannotPossessImpTeammate")));
+            shapeshifter.Notify(Utils.ColorString(Utils.GetRoleColor(CustomRoles.DollMaster), GetString("DollMaster_CannotPossessImpTeammate")));
             return false;
         }
 
         // If Dollmaster is Narc and target is Sheriff or ChiefOfPolice and target is not converted
         if (!IsControllingPlayer
-            && pc.Is(CustomRoles.Narc) && target.IsPolice())
+            && shapeshifter.Is(CustomRoles.Narc) && target.IsPolice())
         {
             AURoleOptions.ShapeshifterCooldown = 0;
-            pc.Notify(Utils.ColorString(Utils.GetRoleColor(CustomRoles.Sheriff), GetString("DollMaster_CannotPossessImpTeammate")));
+            shapeshifter.Notify(Utils.ColorString(Utils.GetRoleColor(CustomRoles.Sheriff), GetString("DollMaster_CannotPossessImpTeammate")));
             return false;
         }
 
         // If players can be taken over.
-        if (!target.CanBeTeleported() || Pelican.IsEaten(pc.PlayerId) || Pelican.IsEaten(target.PlayerId))
+        if (!target.CanBeTeleported() || Pelican.IsEaten(shapeshifter.PlayerId) || Pelican.IsEaten(target.PlayerId))
         {
             AURoleOptions.ShapeshifterCooldown = 0;
-            pc.Notify(Utils.ColorString(Utils.GetRoleColor(CustomRoles.DollMaster), target.IsAlive() ? GetString("DollMaster_CouldNotSwapWithTarget") : GetString("DollMaster_CanNotSwapWithDeadTarget")));
+            shapeshifter.Notify(Utils.ColorString(Utils.GetRoleColor(CustomRoles.DollMaster), target.IsAlive() ? GetString("DollMaster_CouldNotSwapWithTarget") : GetString("DollMaster_CanNotSwapWithDeadTarget")));
             return false;
         }
 
@@ -344,7 +342,7 @@ internal class DollMaster : RoleBase
         // Possess Player & UnPossess Player.
         if (!IsControllingPlayer)
         {
-            if (target != null) controllingTarget = target;
+            if (target != null) ControllingTarget = target;
             originalSpeed = Main.AllPlayerSpeed[target.PlayerId];
             IsControllingPlayer = true;
 
@@ -356,17 +354,17 @@ internal class DollMaster : RoleBase
                     return;
                 }
 
-                Possess(pc, target);
-                GetPlayersPositions(pc);
-                SwapPlayersPositions(pc);
+                Possess(shapeshifter, target);
+                GetPlayersPositions(shapeshifter);
+                SwapPlayersPositions(shapeshifter);
             }, 0.35f);
             return false;
         }
-        else if (controllingTarget != null)
+        else if (ControllingTarget != null)
         {
-            UnPossess(pc, controllingTarget);
-            GetPlayersPositions(pc);
-            SwapPlayersPositions(pc);
+            UnPossess(shapeshifter, ControllingTarget);
+            GetPlayersPositions(shapeshifter);
+            SwapPlayersPositions(shapeshifter);
         }
         return false;
     }
@@ -405,15 +403,12 @@ internal class DollMaster : RoleBase
     // Swap Dollmaster and possessed player info for functions.
     public static PlayerControl SwapPlayerInfo(PlayerControl player)
     {
-        if (IsControllingPlayer && HasEnabled)
+        if (IsControllingPlayer && HasEnabled && DollMasterTarget != null && ControllingTarget != null)
         {
-            if (DollMasterTarget != null && controllingTarget != null)
-            {
-                if (player == DollMasterTarget)
-                    return controllingTarget;
-                else if (player == controllingTarget)
-                    return DollMasterTarget;
-            }
+            if (player == DollMasterTarget)
+                return ControllingTarget;
+            else if (player == ControllingTarget)
+                return DollMasterTarget;
         }
 
         return player;
@@ -422,29 +417,29 @@ internal class DollMaster : RoleBase
     // Get players locations.
     private static void GetPlayersPositions(PlayerControl pc)
     {
-        if (controllingTarget == null) return;
-        controllingTargetPos = controllingTarget.GetCustomPosition();
+        if (ControllingTarget == null) return;
+        controllingTargetPos = ControllingTarget.GetCustomPosition();
         DollMasterPos = pc.GetCustomPosition();
     }
 
     // Swap location with DollMaster and Target.
     private static void SwapPlayersPositions(PlayerControl pc)
     {
-        if (controllingTarget == null) return;
-        controllingTarget?.RpcTeleport(DollMasterPos);
+        if (ControllingTarget == null) return;
+        ControllingTarget?.RpcTeleport(DollMasterPos);
         pc?.RpcTeleport(controllingTargetPos);
     }
 
     // Set name Suffix for Doll and Main Body under name.
-    public override string GetSuffix(PlayerControl seer, PlayerControl target = null, bool isForMeeting = false)
+    public override string GetSuffix(PlayerControl seer, PlayerControl seen, bool isForMeeting = false)
     {
         if (!IsControllingPlayer || GameStates.IsMeeting || isForMeeting) return string.Empty;
-        if (controllingTarget == null || DollMasterTarget == null || target == null) return string.Empty;
+        if (ControllingTarget == null || DollMasterTarget == null || seen == null) return string.Empty;
 
-        if (seer.PlayerId != target.PlayerId && target.PlayerId == controllingTarget.PlayerId)
+        if (seer.PlayerId != seen.PlayerId && seen.PlayerId == ControllingTarget.PlayerId)
             return "<color=#ffea00>" + GetString("DollMaster_MainBody") + "</color>";
 
-        if (seer.PlayerId == target.PlayerId && target.PlayerId == DollMasterTarget.PlayerId)
+        if (seer.PlayerId == seen.PlayerId && seen.PlayerId == DollMasterTarget.PlayerId)
             return "<color=#ffea00>" + GetString("DollMaster_Doll") + "</color>";
 
         return string.Empty;

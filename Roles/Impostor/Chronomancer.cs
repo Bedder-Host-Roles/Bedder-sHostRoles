@@ -34,11 +34,11 @@ internal class Chronomancer : RoleBase
     private static Color32 OrangeColor = new(255, 190, 92, 255); // The lest color
     private static Color32 GreenColor = new(0, 128, 0, 255); // The final color
 
-    private static int Charges;
+    private static int Charges {get; set;}
 
-    private static OptionItem KillCooldown;
-    private static OptionItem Dtime;
-    private static OptionItem ReduceVision;
+    private static OptionItem KillCooldown {get; set;}
+    private static OptionItem Dtime {get; set;}
+    private static OptionItem ReduceVision {get; set;}
 
     public override void SetupCustomOption()
     {

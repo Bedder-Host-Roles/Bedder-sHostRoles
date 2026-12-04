@@ -19,8 +19,8 @@ internal class Anonymous : RoleBase
     //==================================================================\\
     public override Sprite GetAbilityButtonSprite(PlayerControl player, bool shapeshifting) => CustomButton.Get("Hack");
 
-    private static OptionItem HackLimitOpt;
-    private static OptionItem KillCooldown;
+    private static OptionItem HackLimitOpt {get; set;}
+    private static OptionItem KillCooldown {get; set;}
 
     private static readonly List<byte> DeadBodyList = [];
 
@@ -65,9 +65,9 @@ internal class Anonymous : RoleBase
         if (target != null && !DeadBodyList.Contains(target.PlayerId))
             DeadBodyList.Add(target.PlayerId);
     }
-    public override bool OnShapeshift(PlayerControl shapeshifter, PlayerControl ssTarget, bool IsAnimate, bool shapeshifting)
+    public override bool OnShapeshift(PlayerControl shapeshifter, PlayerControl target, bool IsAnimate, bool shapeshifting)
     {
-        if (!shapeshifting || shapeshifter.GetAbilityUseLimit() <= 0 || ssTarget == null || ssTarget.Is(CustomRoles.LazyGuy) || ssTarget.Is(CustomRoles.Lazy) || ssTarget.Is(CustomRoles.NiceMini) && Mini.Age < 18) return false;
+        if (!shapeshifting || shapeshifter.GetAbilityUseLimit() <= 0 || target == null || target.Is(CustomRoles.LazyGuy) || target.Is(CustomRoles.Lazy) || target.Is(CustomRoles.NiceMini) && Mini.Age < 18) return false;
 
         shapeshifter.RpcRemoveAbilityUse();
 
@@ -87,9 +87,9 @@ internal class Anonymous : RoleBase
 
         // Anonymous report Self
         if (targetId == byte.MaxValue)
-            _ = new LateTask(() => ssTarget?.NoCheckStartMeeting(ssTarget?.Data), 0.15f, "Anonymous Hacking Report Self");
+            _ = new LateTask(() => target?.NoCheckStartMeeting(target?.Data), 0.15f, "Anonymous Hacking Report Self");
         else
-            _ = new LateTask(() => ssTarget?.NoCheckStartMeeting(Utils.GetPlayerById(targetId)?.Data), 0.15f, "Anonymous Hacking Report");
+            _ = new LateTask(() => target?.NoCheckStartMeeting(Utils.GetPlayerById(targetId)?.Data), 0.15f, "Anonymous Hacking Report");
 
         return false;
     }

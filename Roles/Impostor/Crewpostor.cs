@@ -16,14 +16,14 @@ internal class Crewpostor : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.Madmate;
     //==================================================================\\
 
-    private static OptionItem CanKillAllies;
-    public static OptionItem KnowsAllies;
-    public static OptionItem AlliesKnowCrewpostor;
-    private static OptionItem LungeKill;
-    public static OptionItem KillAfterTask;
-    public static OptionItem KillsPerRound;
+    private static OptionItem CanKillAllies {get; set;}
+    public static OptionItem KnowsAllies {get; private set;}
+    public static OptionItem AlliesKnowCrewpostor {get; private set;}
+    private static OptionItem LungeKill {get; set;}
+    public static OptionItem KillAfterTask {get; private set;}
+    public static OptionItem KillsPerRound {get; private set;}
 
-    private static Dictionary<byte, int> TasksDone = [];
+    private static readonly Dictionary<byte, int> TasksDone = [];
 
     public override void SetupCustomOption()
     {

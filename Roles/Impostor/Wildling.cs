@@ -19,9 +19,9 @@ internal class Wildling : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.ImpostorConcealing;
     //==================================================================\\
 
-    private static OptionItem ProtectDuration;
-    private static OptionItem ShapeshiftCD;
-    private static OptionItem ShapeshiftDur;
+    private static OptionItem ProtectDuration {get; set;}
+    private static OptionItem ShapeshiftCD {get; set;}
+    private static OptionItem ShapeshiftDur {get; set;}
 
     private long TimeStamp;
 
@@ -45,7 +45,7 @@ internal class Wildling : RoleBase
         writer.Write(TimeStamp.ToString());
         LegacyRpcSenders.SendSyncRoleSkill(PlayerControl.LocalPlayer.NetId, _Player.NetId, writer);
     }
-    public override void ReceiveRPC(MessageReader reader, PlayerControl NaN)
+    public override void ReceiveRPC(MessageReader reader, PlayerControl pc)
     {
         string Time = reader.ReadString();
         TimeStamp = long.Parse(Time);

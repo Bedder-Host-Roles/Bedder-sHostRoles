@@ -20,16 +20,16 @@ internal class Deathpact : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.ImpostorKilling;
     //==================================================================\\
 
-    private static OptionItem KillCooldown;
-    private static OptionItem ShapeshiftCooldown;
-    private static OptionItem DeathpactDuration;
-    private static OptionItem NumberOfPlayersInPact;
-    private static OptionItem ShowArrowsToOtherPlayersInPact;
-    private static OptionItem ReduceVisionWhileInPact;
-    private static OptionItem VisionWhileInPact;
-    private static OptionItem KillDeathpactPlayersOnMeeting;
-    private static OptionItem PlayersInDeathpactCanCallMeeting;
-    private static OptionItem ShowShapeshiftAnimationsOpt;
+    private static OptionItem KillCooldown {get; set;}
+    private static OptionItem ShapeshiftCooldown {get; set;}
+    private static OptionItem DeathpactDuration {get; set;}
+    private static OptionItem NumberOfPlayersInPact {get; set;}
+    private static OptionItem ShowArrowsToOtherPlayersInPact {get; set;}
+    private static OptionItem ReduceVisionWhileInPact {get; set;}
+    private static OptionItem VisionWhileInPact {get; set;}
+    private static OptionItem KillDeathpactPlayersOnMeeting {get; set;}
+    private static OptionItem PlayersInDeathpactCanCallMeeting {get; set;}
+    private static OptionItem ShowShapeshiftAnimationsOpt {get; set;}
 
     private static readonly HashSet<byte> ActiveDeathpacts = [];
     private static readonly Dictionary<byte, HashSet<PlayerControl>> PlayersInDeathpact = [];
@@ -124,18 +124,14 @@ internal class Deathpact : RoleBase
         DeathpactTime[shapeshifter.PlayerId] = GetTimeStamp() + DeathpactDuration.GetInt();
         ActiveDeathpacts.Add(shapeshifter.PlayerId);
 
-        foreach (var player in PlayersInDeathpact[shapeshifter.PlayerId])
-        {
-            if (!ShowArrowsToOtherPlayersInPact.GetBool())
+        if (ShowArrowsToOtherPlayersInPact.GetBool())
+            foreach (var playerId in PlayersInDeathpact[shapeshifter.PlayerId].Select(player => player.PlayerId))
             {
-                continue;
+                foreach (var otherPlayerInPact in PlayersInDeathpact[shapeshifter.PlayerId].Where(a => a.PlayerId != playerId))
+                {
+                    TargetArrow.Add(playerId, otherPlayerInPact.PlayerId);
+                }
             }
-
-            foreach (var otherPlayerInPact in PlayersInDeathpact[shapeshifter.PlayerId].Where(a => a.PlayerId != player.PlayerId).ToArray())
-            {
-                TargetArrow.Add(player.PlayerId, otherPlayerInPact.PlayerId);
-            }
-        }
     }
     public static void SetDeathpactVision(PlayerControl player, IGameOptions opt)
     {
@@ -284,11 +280,11 @@ internal class Deathpact : RoleBase
     {
         if (ShowArrowsToOtherPlayersInPact.GetBool() && PlayersInDeathpact.TryGetValue(deathpact, out var playerList))
         {
-            foreach (var player in playerList)
+            foreach (var playerId in playerList.Select(p => p.PlayerId))
             {
-                foreach (var otherPlayerInPact in playerList.Where(a => a.PlayerId != player.PlayerId).ToArray())
+                foreach (var otherPlayerInPact in playerList.Where(a => a.PlayerId != playerId).ToArray())
                 {
-                    TargetArrow.Remove(player.PlayerId, otherPlayerInPact.PlayerId);
+                    TargetArrow.Remove(playerId, otherPlayerInPact.PlayerId);
                 }
             }
         }

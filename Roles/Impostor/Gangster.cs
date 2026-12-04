@@ -18,16 +18,16 @@ internal class Gangster : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.ImpostorSupport;
     //==================================================================\\
 
-    private static OptionItem RecruitLimitOpt;
-    private static OptionItem KillCooldown;
-    public static OptionItem SheriffCanBeMadmate;
-    public static OptionItem MayorCanBeMadmate;
-    public static OptionItem NGuesserCanBeMadmate;
-    public static OptionItem ProsecutorCanBeMadmate;
-    public static OptionItem RetributionistCanBeMadmate;
-    public static OptionItem MarshallCanBeMadmate;
-    public static OptionItem OverseerCanBeMadmate;
-    public static OptionItem CovenCanBeMadmate;
+    private static OptionItem RecruitLimitOpt {get; set;}
+    private static OptionItem KillCooldown {get; set;}
+    public static OptionItem SheriffCanBeMadmate {get; private set;}
+    public static OptionItem MayorCanBeMadmate {get; private set;}
+    public static OptionItem NGuesserCanBeMadmate {get; private set;}
+    public static OptionItem ProsecutorCanBeMadmate {get; private set;}
+    public static OptionItem RetributionistCanBeMadmate {get; private set;}
+    public static OptionItem MarshallCanBeMadmate {get; private set;}
+    public static OptionItem OverseerCanBeMadmate {get; private set;}
+    public static OptionItem CovenCanBeMadmate {get; private set;}
 
     public override void SetupCustomOption()
     {
@@ -72,21 +72,17 @@ internal class Gangster : RoleBase
         }
 
         var addon = killer.GetBetrayalAddon(true);
-        if (CanRecruit(killer.PlayerId))
+        if (CanRecruit(killer.PlayerId) && target.CanBeRecruitedBy(killer))
         {
-            if (target.CanBeRecruitedBy(killer))
+            Logger.Info("Set converted: " + target.GetNameWithRole().RemoveHtmlTags() + " to " + addon.ToString(), "Gangster Assign");
+            target.RpcSetCustomRole(addon);
+            killer.Notify(Utils.ColorString(Utils.GetRoleColor(addon), GetString("GangsterSuccessfullyRecruited")));
+            target.Notify(Utils.ColorString(Utils.GetRoleColor(addon), GetString("BeRecruitedByGangster")));
+            if (addon is CustomRoles.Admired)
             {
-                Logger.Info("Set converted: " + target.GetNameWithRole().RemoveHtmlTags() + " to " + addon.ToString(), "Gangster Assign");
-                target.RpcSetCustomRole(addon);
-                killer.Notify(Utils.ColorString(Utils.GetRoleColor(addon), GetString("GangsterSuccessfullyRecruited")));
-                target.Notify(Utils.ColorString(Utils.GetRoleColor(addon), GetString("BeRecruitedByGangster")));
-                if (addon is CustomRoles.Admired)
-                {
-                    Admirer.AdmiredList[killer.PlayerId].Add(target.PlayerId);
-                    Admirer.SendRPC(killer.PlayerId, target.PlayerId);
-                }
+                Admirer.AdmiredList[killer.PlayerId].Add(target.PlayerId);
+                Admirer.SendRPC(killer.PlayerId, target.PlayerId);
             }
-            else goto GangsterFailed;
 
             killer.RpcRemoveAbilityUse();
 
@@ -99,8 +95,6 @@ internal class Gangster : RoleBase
             target.SetKillCooldown(forceAnime: true);
             return false;
         }
-
-    GangsterFailed:
 
         killer.Notify(Utils.ColorString(Utils.GetRoleColor(addon), GetString("GangsterRecruitmentFailure")));
         Utils.NotifyRoles(SpecifySeer: killer, SpecifyTarget: target, ForceLoop: true);

@@ -14,13 +14,13 @@ internal class Undertaker : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.ImpostorConcealing;
     //==================================================================\\
 
-    private static OptionItem SSCooldown;
-    private static OptionItem KillCooldown;
-    private static OptionItem FreezeTime;
+    private static OptionItem SSCooldown {get; set;}
+    private static OptionItem KillCooldown {get; set;}
+    private static OptionItem FreezeTime {get; set;}
 
     private static readonly Dictionary<byte, Vector2> MarkedLocation = [];
 
-    private static float DefaultSpeed = new();
+    private static float DefaultSpeed {get; set;} = new();
 
     public override void SetupCustomOption()
     {

@@ -12,11 +12,11 @@ internal class TimeThief : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.ImpostorSupport;
     //==================================================================\\
 
-    private static OptionItem KillCooldown;
-    private static OptionItem DecreaseMeetingTime;
-    public static OptionItem LowerLimitVotingTime;
-    private static OptionItem ReturnStolenTimeUponDeath;
-    public static OptionItem MaxMeetingTimeOnAdmired;
+    private static OptionItem KillCooldown {get; set;}
+    private static OptionItem DecreaseMeetingTime {get; set;}
+    public static OptionItem LowerLimitVotingTime {get; private set;}
+    private static OptionItem ReturnStolenTimeUponDeath {get; set;}
+    public static OptionItem MaxMeetingTimeOnAdmired {get; private set;}
 
 
     public override void SetupCustomOption()
@@ -55,7 +55,9 @@ internal class TimeThief : RoleBase
 
         int decreased = DecreaseMeetingTime.GetInt() * Main.PlayerStates[id].GetKillCount(true);
         int increased = 0 - decreased;
-        return isalive ? (timethief.IsPlayerCrewmateTeam() ? increased : decreased) : 0;
+
+        if (!isalive) return 0;
+        return timethief.IsPlayerCrewmateTeam() ? increased : decreased;
     }
 
     public static int TotalDecreasedMeetingTime()
@@ -68,6 +70,6 @@ internal class TimeThief : RoleBase
         return sec;
     }
 
-    public override string GetProgressText(byte playerId, bool cooms)
+    public override string GetProgressText(byte playerId, bool comms)
         => StolenTime(playerId) > 0 ? Utils.ColorString(Palette.ImpostorRed.ShadeColor(0.5f), $"{-StolenTime(playerId)}s") : string.Empty;
 }

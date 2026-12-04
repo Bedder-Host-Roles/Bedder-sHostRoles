@@ -9,12 +9,12 @@ internal class Underdog : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.ImpostorKilling;
     //==================================================================\\
 
-    private static OptionItem UnderdogMaximumPlayersNeededToKill;
-    private static OptionItem UnderdogKillCooldown;
+    private static OptionItem UnderdogMaximumPlayersNeededToKill {get; set;}
+    private static OptionItem UnderdogKillCooldown {get; set;}
 
     public override void SetupCustomOption()
     {
-        Options.SetupRoleOptions(2700, TabGroup.ImpostorRoles, CustomRoles.Underdog);
+        Options.SetupRoleOptions(Id, TabGroup.ImpostorRoles, CustomRoles.Underdog);
         UnderdogMaximumPlayersNeededToKill = IntegerOptionItem.Create(Id + 2, "UnderdogMaximumPlayersNeededToKill", new(1, 15, 1), 5, TabGroup.ImpostorRoles, false)
             .SetParent(Options.CustomRoleSpawnChances[CustomRoles.Underdog])
             .SetValueFormat(OptionFormat.Players);

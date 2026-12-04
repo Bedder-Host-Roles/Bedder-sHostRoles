@@ -20,12 +20,11 @@ internal class Sniper : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.ImpostorKilling;
     //==================================================================\\
 
-    private static OptionItem SniperBulletCount;
-    private static OptionItem SniperPrecisionShooting;
-    private static OptionItem SniperAimAssist;
-    private static OptionItem SniperAimAssistOnshot;
-    private static OptionItem CanKillWithBullets;
-    //private static OptionItem AlwaysShowShapeshiftAnimations;
+    private static OptionItem SniperBulletCount {get; set;}
+    private static OptionItem SniperPrecisionShooting {get; set;}
+    private static OptionItem SniperAimAssist {get; set;}
+    private static OptionItem SniperAimAssistOnshot {get; set;}
+    private static OptionItem CanKillWithBullets {get; set;}
 
     private static readonly Dictionary<byte, byte> snipeTarget = [];
     private static readonly Dictionary<byte, Vector3> snipeBasePosition = [];
@@ -34,12 +33,12 @@ internal class Sniper : RoleBase
     private static readonly Dictionary<byte, bool> IsAim = [];
     private static readonly Dictionary<byte, float> AimTime = [];
 
-    private static bool meetingReset;
-    private static int maxBulletCount;
-    private static bool precisionShooting;
-    private static bool AimAssist;
-    private static bool AimAssistOneshot;
-    private static bool SniperCanUseKillButton;
+    private static bool MeetingReset {get; set;}
+    private static int MaxBulletCount {get; set;}
+    private static bool PrecisionShooting {get; set;}
+    private static bool AimAssist {get; set;}
+    private static bool AimAssistOneshot {get; set;}
+    private static bool SniperCanUseKillButton {get; set;}
 
     public override void SetupCustomOption()
     {
@@ -50,7 +49,6 @@ internal class Sniper : RoleBase
         SniperAimAssist = BooleanOptionItem.Create(Id + 12, "SniperAimAssist", true, TabGroup.ImpostorRoles, false).SetParent(Options.CustomRoleSpawnChances[CustomRoles.Sniper]);
         SniperAimAssistOnshot = BooleanOptionItem.Create(Id + 13, "SniperAimAssistOneshot", false, TabGroup.ImpostorRoles, false).SetParent(SniperAimAssist);
         CanKillWithBullets = BooleanOptionItem.Create(Id + 14, "SniperCanKill", false, TabGroup.ImpostorRoles, false).SetParent(Options.CustomRoleSpawnChances[CustomRoles.Sniper]);
-        //AlwaysShowShapeshiftAnimations = BooleanOptionItem.Create(Id + 15, GeneralOption.ShowShapeshiftAnimations, true, TabGroup.ImpostorRoles, false).SetParent(Options.CustomRoleSpawnChances[CustomRoles.Sniper]);
     }
     public override void Init()
     {
@@ -64,15 +62,15 @@ internal class Sniper : RoleBase
         shotNotify.Clear();
         IsAim.Clear();
         AimTime.Clear();
-        meetingReset = false;
+        MeetingReset = false;
     }
     public override void Add(byte playerId)
     {
         if (!PlayerIdList.Contains(playerId))
             PlayerIdList.Add(playerId);
 
-        maxBulletCount = SniperBulletCount.GetInt();
-        precisionShooting = SniperPrecisionShooting.GetBool();
+        MaxBulletCount = SniperBulletCount.GetInt();
+        PrecisionShooting = SniperPrecisionShooting.GetBool();
         AimAssist = SniperAimAssist.GetBool();
         AimAssistOneshot = SniperAimAssistOnshot.GetBool();
         SniperCanUseKillButton = CanKillWithBullets.GetBool();
@@ -80,7 +78,7 @@ internal class Sniper : RoleBase
         snipeBasePosition[playerId] = new();
         LastPosition[playerId] = new();
         snipeTarget[playerId] = 0x7F;
-        playerId.SetAbilityUseLimit(maxBulletCount);
+        playerId.SetAbilityUseLimit(MaxBulletCount);
         shotNotify[playerId] = [];
         IsAim[playerId] = false;
         AimTime[playerId] = 0f;
@@ -110,8 +108,7 @@ internal class Sniper : RoleBase
     }
     public override void ApplyGameOptions(IGameOptions opt, byte playerId)
     {
-        AURoleOptions.ShapeshifterCooldown = /*!AlwaysShowShapeshiftAnimations.GetBool() ? 1f :*/ Options.DefaultShapeshiftCooldown.GetFloat();
-        //AURoleOptions.ShapeshifterDuration = 1f;
+        AURoleOptions.ShapeshifterCooldown = Options.DefaultShapeshiftCooldown.GetFloat();
     }
     public override bool CanUseKillButton(PlayerControl pc)
     {
@@ -151,7 +148,7 @@ internal class Sniper : RoleBase
 
             if (target_dot < 0.995) continue;
 
-            if (precisionShooting)
+            if (PrecisionShooting)
             {
                 var err = Vector3.Cross(dir, target_pos).magnitude;
                 Logger.Info($"  err={err}", "Sniper");
@@ -170,7 +167,7 @@ internal class Sniper : RoleBase
         return targets;
 
     }
-    public override bool OnShapeshift(PlayerControl shapeshifter, PlayerControl target, bool animate, bool shapeshifting)
+    public override bool OnShapeshift(PlayerControl shapeshifter, PlayerControl target, bool IsAnimate, bool shapeshifting)
     {
         var sniper = shapeshifter;
         var sniperId = sniper.PlayerId;
@@ -180,7 +177,7 @@ internal class Sniper : RoleBase
         // first shapeshift
         if (shapeshifting)
         {
-            meetingReset = false;
+            MeetingReset = false;
 
             snipeBasePosition[sniperId] = sniper.transform.position;
 
@@ -194,9 +191,9 @@ internal class Sniper : RoleBase
         IsAim[sniperId] = false;
         AimTime[sniperId] = 0f;
 
-        if (meetingReset)
+        if (MeetingReset)
         {
-            meetingReset = false;
+            MeetingReset = false;
             return false;
         }
 
@@ -275,7 +272,7 @@ internal class Sniper : RoleBase
     }
     public override void OnReportDeadBody(PlayerControl reporter, NetworkedPlayerInfo target)
     {
-        meetingReset = true;
+        MeetingReset = true;
     }
     public override string GetProgressText(byte playerId, bool comms)
     {
@@ -299,28 +296,23 @@ internal class Sniper : RoleBase
         }
         return false;
     }
-    public override string GetMark(PlayerControl seer, PlayerControl seen = null, bool isForMeeting = false)
+    public override string GetMark(PlayerControl seer, PlayerControl seen, bool isForMeeting = false)
     {
         if (isForMeeting) return string.Empty;
         seen ??= seer;
         var sniper = Utils.GetPlayerById(PlayerIdList.First());
-        if (!(sniper == seer) || !(sniper == seen)) return string.Empty;
+        if ((sniper != seer) || (sniper != seen)) return string.Empty;
 
         var seerId = seer.PlayerId;
 
-        if (AimAssist)
+        if (AimAssist && 0.5f < AimTime[seerId] && (!AimAssistOneshot || AimTime[seerId] < 1.0f) &&GetSnipeTargets(Utils.GetPlayerById(seerId)).Any())
         {
-            if (0.5f < AimTime[seerId] && (!AimAssistOneshot || AimTime[seerId] < 1.0f))
-            {
-                if (GetSnipeTargets(Utils.GetPlayerById(seerId)).Any())
-                {
-                    return $"<size=200%>{Utils.ColorString(Palette.ImpostorRed, "◎")}</size>";
-                }
-            }
+            return $"<size=200%>{Utils.ColorString(Palette.ImpostorRed, "◎")}</size>";
         }
+
         return string.Empty;
     }
-    public override string GetMarkOthers(PlayerControl seer, PlayerControl seen = null, bool isForMeeting = false)
+    public override string GetMarkOthers(PlayerControl seer, PlayerControl seen, bool isForMeeting = false)
     {
         if (isForMeeting) return string.Empty;
 

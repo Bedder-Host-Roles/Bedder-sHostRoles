@@ -20,12 +20,12 @@ internal class EvilHacker : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.ImpostorKilling;
     //==================================================================\\
 
-    private static OptionItem OptionCanSeeDeadMark;
-    private static OptionItem OptionCanSeeImpostorMark;
-    private static OptionItem OptionCanSeeKillFlash;
-    private static OptionItem OptionCanSeeMurderRoom;
+    private static OptionItem OptionCanSeeDeadMark {get; set;}
+    private static OptionItem OptionCanSeeImpostorMark {get; set;}
+    private static OptionItem OptionCanSeeKillFlash {get; set;}
+    private static OptionItem OptionCanSeeMurderRoom {get; set;}
 
-    private static byte player = 0;
+    private static byte player {get; set;} = 0;
     private string message;
 
     [Obfuscation(Exclude = true)]
@@ -36,12 +36,12 @@ internal class EvilHacker : RoleBase
         EvilHackerCanSeeKillFlash,
         EvilHackerCanSeeMurderRoom,
     }
-    private static bool canSeeDeadMark;
-    private static bool canSeeImpostorMark;
-    private static bool canSeeKillFlash;
-    private static bool canSeeMurderRoom;
+    private static bool canSeeDeadMark {get; set;}
+    private static bool canSeeImpostorMark {get; set;}
+    private static bool canSeeKillFlash {get; set;}
+    private static bool canSeeMurderRoom {get; set;}
 
-    private static PlayerControl evilHackerPlayer = null;
+    private static PlayerControl evilHackerPlayer {get; set;} = null;
     private static readonly HashSet<MurderNotify> activeNotifies = new(2);
 
     public override void SetupCustomOption()
@@ -74,7 +74,7 @@ internal class EvilHacker : RoleBase
         CustomRoleManager.CheckDeadBodyOthers.Add(HandleMurderRoomNotify);
     }
 
-    private void HandleMurderRoomNotify(PlayerControl killer, PlayerControl target, bool inMeeting)
+    private static void HandleMurderRoomNotify(PlayerControl killer, PlayerControl target, bool inMeeting)
     {
         if (canSeeMurderRoom)
         {
@@ -94,9 +94,8 @@ internal class EvilHacker : RoleBase
         var admins = AdminProvider.CalculateAdmin();
         var builder = new StringBuilder(512);
 
-        foreach (var admin in admins)
+        foreach (var entry in admins.Select(x => x.Value))
         {
-            var entry = admin.Value;
             if (entry.TotalPlayers <= 0)
             {
                 continue;
@@ -163,7 +162,7 @@ internal class EvilHacker : RoleBase
             case 1:
                 foreach (var notify in activeNotifies)
                 {
-                    if (DateTime.Now - notify.CreatedAt > NotifyDuration)
+                    if (DateTime.UtcNow - notify.CreatedAt > NotifyDuration)
                     {
                         activeNotifies.Remove(notify);
                     }
@@ -176,7 +175,7 @@ internal class EvilHacker : RoleBase
     {
         activeNotifies.Add(new()
         {
-            CreatedAt = DateTime.Now,
+            CreatedAt = DateTime.UtcNow,
             Room = room,
         });
         if (AmongUsClient.Instance.AmHost)
@@ -194,7 +193,7 @@ internal class EvilHacker : RoleBase
         var doNotifyRoles = false;
         foreach (var notify in activeNotifies)
         {
-            if (DateTime.Now - notify.CreatedAt > NotifyDuration)
+            if (DateTime.UtcNow - notify.CreatedAt > NotifyDuration)
             {
                 activeNotifies.Remove(notify);
                 doNotifyRoles = true;

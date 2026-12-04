@@ -19,17 +19,17 @@ internal class Camouflager : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.ImpostorSupport;
     //==================================================================\\
 
-    private static OptionItem CamouflageCooldownOpt;
-    private static OptionItem CamouflageDurationOpt;
-    private static OptionItem CanUseCommsSabotagOpt;
-    private static OptionItem DisableReportWhenCamouflageIsActiveOpt;
-    private static OptionItem ShowShapeshiftAnimationsOpt;
+    private static OptionItem CamouflageCooldownOpt {get; set;}
+    private static OptionItem CamouflageDurationOpt {get; set;}
+    private static OptionItem CanUseCommsSabotagOpt {get; set;}
+    private static OptionItem DisableReportWhenCamouflageIsActiveOpt {get; set;}
+    private static OptionItem ShowShapeshiftAnimationsOpt {get; set;}
 
-    public static bool AbilityActivated = false;
-    private static float CamouflageCooldown;
-    private static float CamouflageDuration;
-    private static bool CanUseCommsSabotage;
-    private static bool DisableReportWhenCamouflageIsActive;
+    public static bool AbilityActivated {get; private set;} = false;
+    private static float CamouflageCooldown {get; set;}
+    private static float CamouflageDuration {get; set;}
+    private static bool CanUseCommsSabotage {get; set;}
+    private static bool DisableReportWhenCamouflageIsActive {get; set;}
 
     public override void SetupCustomOption()
     {
@@ -91,7 +91,7 @@ internal class Camouflager : RoleBase
         else
             hud.AbilityButton.OverrideText(GetString("CamouflagerShapeshiftTextBeforeDisguise"));
     }
-    public override bool OnCheckShapeshift(PlayerControl camouflager, PlayerControl target, ref bool resetCooldown, ref bool shouldAnimate)
+    public override bool OnCheckShapeshift(PlayerControl shapeshifter, PlayerControl target, ref bool resetCooldown, ref bool shouldAnimate)
     {
         if (ShowShapeshiftAnimationsOpt.GetBool()) return true;
 

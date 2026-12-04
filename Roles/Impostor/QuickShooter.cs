@@ -17,10 +17,10 @@ internal class QuickShooter : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.ImpostorKilling;
     //==================================================================\\
 
-    private static OptionItem KillCooldown;
-    private static OptionItem MeetingReserved;
-    private static OptionItem LimitBySSCoolDown;
-    private static OptionItem SSCoolDown;
+    private static OptionItem KillCooldown {get; set;}
+    private static OptionItem MeetingReserved {get; set;}
+    private static OptionItem LimitBySSCoolDown {get; set;}
+    private static OptionItem SSCoolDown {get; set;}
 
     private bool Storaging = false;
     private readonly Dictionary<byte, int> NewSL = [];

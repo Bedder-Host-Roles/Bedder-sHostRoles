@@ -480,11 +480,11 @@ public static class Utils
     // If a player is possessed by the Dollmaster swap each other's role and add-ons for display for every other client other than Dollmaster and target.
     private static void SwapDollMasterAndPossessedSubRoles(byte seerId, byte targetId, ref List<CustomRoles> targetSubRoles)
     {
-        if (!(DollMaster.DollMasterTarget == null || DollMaster.controllingTarget == null))
+        if (!(DollMaster.DollMasterTarget == null || DollMaster.ControllingTarget == null))
         {
             if (seerId != DollMaster.DollMasterTarget.PlayerId && targetId == DollMaster.DollMasterTarget.PlayerId)
-                targetSubRoles = Main.PlayerStates[DollMaster.controllingTarget.PlayerId].SubRoles;
-            else if (seerId != DollMaster.controllingTarget.PlayerId && targetId == DollMaster.controllingTarget.PlayerId)
+                targetSubRoles = Main.PlayerStates[DollMaster.ControllingTarget.PlayerId].SubRoles;
+            else if (seerId != DollMaster.ControllingTarget.PlayerId && targetId == DollMaster.ControllingTarget.PlayerId)
                 targetSubRoles = Main.PlayerStates[DollMaster.DollMasterTarget.PlayerId].SubRoles;
         }
     }

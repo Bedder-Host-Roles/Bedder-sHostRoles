@@ -17,12 +17,12 @@ internal class Bomber : RoleBase
 
     public override Sprite GetAbilityButtonSprite(PlayerControl player, bool shapeshifting) => CustomButton.Get("Bomb");
 
-    public static OptionItem BomberRadius;
-    public static OptionItem BomberCanKill;
-    public static OptionItem BomberKillCD;
-    public static OptionItem BombCooldown;
-    public static OptionItem ImpostorsSurviveBombs;
-    public static OptionItem BomberDiesInExplosion;
+    public static OptionItem BomberRadius {get; private set;}
+    public static OptionItem BomberCanKill {get; private set;}
+    public static OptionItem BomberKillCD {get; private set;}
+    public static OptionItem BombCooldown {get; private set;}
+    public static OptionItem ImpostorsSurviveBombs {get; private set;}
+    public static OptionItem BomberDiesInExplosion {get; private set;}
 
     public override void SetupCustomOption()
     {

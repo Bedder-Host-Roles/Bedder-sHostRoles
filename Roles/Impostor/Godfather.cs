@@ -15,7 +15,7 @@ internal class Godfather : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.ImpostorSupport;
     //==================================================================\\
 
-    private static OptionItem GodfatherChangeOpt;
+    private static OptionItem GodfatherChangeOpt {get; set;}
 
     private static readonly HashSet<byte> GodfatherTarget = [];
     private bool Didvote = false;
@@ -101,14 +101,14 @@ internal class Godfather : RoleBase
         }
     }
     public override void AfterMeetingTasks() => Didvote = false;
-    public override bool CheckVote(PlayerControl votePlayer, PlayerControl voteTarget)
+    public override bool CheckVote(PlayerControl voter, PlayerControl target)
     {
-        if (votePlayer == null || voteTarget == null) return true;
-        if (Didvote == true) return false;
+        if (voter == null || target == null) return true;
+        if (Didvote) return false;
         Didvote = true;
 
-        GodfatherTarget.Add(voteTarget.PlayerId);
-        SendMessage(GetString("VoteHasReturned"), votePlayer.PlayerId, title: ColorString(GetRoleColor(CustomRoles.Godfather), string.Format(GetString("VoteAbilityUsed"), GetString("Godfather"))), addToHistory: false);
+        GodfatherTarget.Add(target.PlayerId);
+        SendMessage(GetString("VoteHasReturned"), voter.PlayerId, title: ColorString(GetRoleColor(CustomRoles.Godfather), string.Format(GetString("VoteAbilityUsed"), GetString("Godfather"))), addToHistory: false);
         return false;
     }
 }

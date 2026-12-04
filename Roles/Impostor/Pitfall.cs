@@ -16,21 +16,21 @@ internal class Pitfall : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.ImpostorHindering;
     //==================================================================\\
 
-    private static OptionItem ShapeshiftCooldown;
-    private static OptionItem MaxTrapCount;
-    private static OptionItem TrapMaxPlayerCountOpt;
-    private static OptionItem TrapDurationOpt;
-    private static OptionItem TrapRadius;
-    private static OptionItem TrapFreezeTime;
-    private static OptionItem TrapCauseVision;
-    private static OptionItem TrapCauseVisionTime;
+    private static OptionItem ShapeshiftCooldown {get; set;}
+    private static OptionItem MaxTrapCount {get; set;}
+    private static OptionItem TrapMaxPlayerCountOpt {get; set;}
+    private static OptionItem TrapDurationOpt {get; set;}
+    private static OptionItem TrapRadius {get; set;}
+    private static OptionItem TrapFreezeTime {get; set;}
+    private static OptionItem TrapCauseVision {get; set;}
+    private static OptionItem TrapCauseVisionTime {get; set;}
 
-    private static HashSet<PitfallTrap> Traps = [];
+    private static HashSet<PitfallTrap> Traps {get; set;} = [];
     private static readonly HashSet<byte> ReducedVisionPlayers = [];
 
-    private static float DefaultSpeed = new();
-    public static float TrapMaxPlayerCount = new();
-    public static float TrapDuration = new();
+    private static float DefaultSpeed {get; set;} = new();
+    public static float TrapMaxPlayerCount {get; private set;} = new();
+    public static float TrapDuration {get; private set;} = new();
 
     public override void SetupCustomOption()
     {
@@ -78,8 +78,7 @@ internal class Pitfall : RoleBase
         AURoleOptions.ShapeshifterCooldown = ShapeshiftCooldown.GetFloat();
     }
 
-    public override void SetAbilityButtonText(HudManager hud, byte id) => hud.AbilityButton.OverrideText(Translator.GetString("PitfallButtonText"));
-    // public override Sprite GetAbilityButtonSprite(PlayerControl player, bool shapeshifting) => CustomButton.Get("Set Trap");
+    public override void SetAbilityButtonText(HudManager hud, byte playerId) => hud.AbilityButton.OverrideText(GetString("PitfallButtonText"));
 
     public override void UnShapeShiftButton(PlayerControl shapeshifter)
     {
@@ -94,7 +93,7 @@ internal class Pitfall : RoleBase
         var playerTraps = Traps.Where(a => a.PitfallPlayerId == shapeshifter.PlayerId).ToArray();
         if (playerTraps.Length >= MaxTrapCount.GetInt())
         {
-            var trap = playerTraps.First();
+            var trap = playerTraps[0];
             trap.Location = position;
             trap.PlayersTrapped = [];
             trap.Timer = 0;
@@ -198,10 +197,10 @@ internal class Pitfall : RoleBase
 
 public class PitfallTrap
 {
-    public int PitfallPlayerId;
-    public Vector2 Location;
-    public float Timer;
-    public List<int> PlayersTrapped;
+    public int PitfallPlayerId {get; set;}
+    public Vector2 Location {get; set;}
+    public float Timer {get; set;}
+    public List<int> PlayersTrapped {get; set;}
     public bool IsActive
     {
         get

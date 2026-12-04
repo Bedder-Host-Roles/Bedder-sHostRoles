@@ -16,8 +16,8 @@ internal class Eraser : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.ImpostorHindering;
     //==================================================================\\
 
-    private static OptionItem EraseLimitOpt;
-    private static OptionItem CanGuessErasedPlayer;
+    private static OptionItem EraseLimitOpt {get; set;}
+    private static OptionItem CanGuessErasedPlayer {get; set;}
 
     private static readonly HashSet<byte> didVote = [];
     private static readonly HashSet<byte> PlayerToErase = [];
@@ -48,21 +48,21 @@ internal class Eraser : RoleBase
         return OnJudge(voter, target);
     }
 
-    public override bool OnJudge(PlayerControl player, PlayerControl target)
+    public override bool OnJudge(PlayerControl voter, PlayerControl target)
     {
         if (!HasEnabled) return true;
-        if (player == null || target == null) return true;
+        if (voter == null || target == null) return true;
         if (target.Is(CustomRoles.Eraser)) return true;
-        if (player.GetAbilityUseLimit() < 1) return true;
+        if (voter.GetAbilityUseLimit() < 1) return true;
 
-        if (didVote.Contains(player.PlayerId)) return true;
-        didVote.Add(player.PlayerId);
+        if (didVote.Contains(voter.PlayerId)) return true;
+        didVote.Add(voter.PlayerId);
 
-        Logger.Info($"{player.GetCustomRole()} votes for {target.GetCustomRole()}", "Vote Eraser");
+        Logger.Info($"{voter.GetCustomRole()} votes for {target.GetCustomRole()}", "Vote Eraser");
 
-        if (target.PlayerId == player.PlayerId)
+        if (target.PlayerId == voter.PlayerId)
         {
-            Utils.SendMessage(GetString("EraserEraseSelf"), player.PlayerId, Utils.ColorString(Utils.GetRoleColor(CustomRoles.Eraser), GetString("Eraser").ToUpper()));
+            Utils.SendMessage(GetString("EraserEraseSelf"), voter.PlayerId, Utils.ColorString(Utils.GetRoleColor(CustomRoles.Eraser), GetString("Eraser").ToUpper()));
             return true;
         }
 
@@ -70,18 +70,18 @@ internal class Eraser : RoleBase
         if (targetRole.IsNeutral() || targetRole.IsCoven() || CopyCat.playerIdList.Contains(target.PlayerId) || target.Is(CustomRoles.Stubborn))
         {
             Logger.Info($"Cannot erase role because is Impostor Based or Neutral or ect", "Eraser");
-            Utils.SendMessage(string.Format(GetString("EraserEraseBaseImpostorOrNeutralRoleNotice"), target.GetRealName()), player.PlayerId, Utils.ColorString(Utils.GetRoleColor(CustomRoles.Eraser), GetString("Eraser").ToUpper()));
+            Utils.SendMessage(string.Format(GetString("EraserEraseBaseImpostorOrNeutralRoleNotice"), target.GetRealName()), voter.PlayerId, Utils.ColorString(Utils.GetRoleColor(CustomRoles.Eraser), GetString("Eraser").ToUpper()));
             return true;
         }
 
-        player.RpcRemoveAbilityUse();
+        voter.RpcRemoveAbilityUse();
 
         if (!PlayerToErase.Contains(target.PlayerId))
             PlayerToErase.Add(target.PlayerId);
 
-        Utils.SendMessage(string.Format(GetString("EraserEraseNotice"), target.GetRealName()), player.PlayerId, Utils.ColorString(Utils.GetRoleColor(CustomRoles.Eraser), GetString("Eraser").ToUpper()));
+        Utils.SendMessage(string.Format(GetString("EraserEraseNotice"), target.GetRealName()), voter.PlayerId, Utils.ColorString(Utils.GetRoleColor(CustomRoles.Eraser), GetString("Eraser").ToUpper()));
 
-        Utils.NotifyRoles(SpecifySeer: player);
+        Utils.NotifyRoles(SpecifySeer: voter);
         return false;
     }
     public override bool GuessCheck(bool isUI, PlayerControl guesser, PlayerControl target, CustomRoles role, ref bool guesserSuicide)

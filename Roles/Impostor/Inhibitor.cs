@@ -9,7 +9,7 @@ internal class Inhibitor : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.ImpostorKilling;
     //==================================================================\\
 
-    private static OptionItem InhibitorCD;
+    private static OptionItem InhibitorCD { get; set; }
 
     public override void SetupCustomOption()
     {

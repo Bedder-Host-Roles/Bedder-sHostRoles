@@ -13,8 +13,8 @@ internal class Cleaner : RoleBase
 
     public override Sprite ReportButtonSprite => CustomButton.Get("Clean");
 
-    private static OptionItem KillCooldown;
-    private static OptionItem KillCooldownAfterCleaning;
+    private static OptionItem KillCooldown {get; set;}
+    private static OptionItem KillCooldownAfterCleaning {get; set;}
 
     public override void SetupCustomOption()
     {

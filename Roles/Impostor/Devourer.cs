@@ -19,12 +19,12 @@ internal class Devourer : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.ImpostorHindering;
     //==================================================================\\
 
-    private static OptionItem DefaultKillCooldown;
-    private static OptionItem ReduceKillCooldown;
-    private static OptionItem MinKillCooldown;
-    private static OptionItem ShapeshiftCooldown;
-    private static OptionItem HideNameOfConsumedPlayer;
-    private static OptionItem ShowShapeshiftAnimationsOpt;
+    private static OptionItem DefaultKillCooldown {get; set;}
+    private static OptionItem ReduceKillCooldown {get; set;}
+    private static OptionItem MinKillCooldown {get; set;}
+    private static OptionItem ShapeshiftCooldown {get; set;}
+    private static OptionItem HideNameOfConsumedPlayer {get; set;}
+    private static OptionItem ShowShapeshiftAnimationsOpt {get; set;}
 
     private static readonly Dictionary<byte, float> NowCooldown = [];
     private static readonly Dictionary<byte, HashSet<byte>> PlayerSkinsCosumed = [];
@@ -129,9 +129,9 @@ internal class Devourer : RoleBase
         PlayerSkinsCosumed[devourerId].Clear();
     }
 
-    public override void OnMurderPlayerAsTarget(PlayerControl killer, PlayerControl devourer, bool inMeeting, bool isSuicide)
+    public override void OnMurderPlayerAsTarget(PlayerControl killer, PlayerControl target, bool inMeeting, bool isSuicide)
     {
-        OnDevourerDied(devourer);
+        OnDevourerDied(target);
     }
 
     public override void OnPlayerExiled(PlayerControl player, NetworkedPlayerInfo exiled)

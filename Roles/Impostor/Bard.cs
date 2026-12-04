@@ -11,7 +11,7 @@ internal class Bard : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.ImpostorKilling;
     //==================================================================\\
 
-    public static int BardCreations;
+    public static int BardCreations { get; private set; }
 
     public override void Init()
     {
@@ -24,9 +24,9 @@ internal class Bard : RoleBase
         return Rand.Next(0, 100) < Arrogance.BardChance.GetInt();
     }
 
-    public override void OnPlayerExiled(PlayerControl bard, NetworkedPlayerInfo exiled)
+    public override void OnPlayerExiled(PlayerControl player, NetworkedPlayerInfo exiled)
     {
-        if (exiled != null) Main.AllPlayerKillCooldown[bard.PlayerId] /= 2;
+        if (exiled != null) Main.AllPlayerKillCooldown[player.PlayerId] /= 2;
     }
 
     public static void OnMeetingHudDestroy(ref string name)

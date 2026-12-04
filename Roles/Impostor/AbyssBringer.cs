@@ -21,15 +21,15 @@ internal class AbyssBringer : RoleBase
 
     public static bool ShouldDespawnCNOOnMeeting => (DespawnMode)BlackHoleDespawnMode.GetValue() == DespawnMode.AfterMeeting;
 
-    private static OptionItem BlackHoleCountLimit;
-    private static OptionItem BlackHolePlaceCooldown;
-    private static OptionItem BlackHoleDespawnMode;
-    private static OptionItem BlackHoleDespawnTime;
-    private static OptionItem BlackHoleMovesTowardsNearestPlayer;
-    private static OptionItem BlackHoleMoveSpeed;
-    private static OptionItem BlackHoleRadius;
-    private static OptionItem CanKillImpostors;
-    private static OptionItem CanKillTNA;
+    private static OptionItem BlackHoleCountLimit {get; set;}
+    private static OptionItem BlackHolePlaceCooldown {get; set;}
+    private static OptionItem BlackHoleDespawnMode {get; set;}
+    private static OptionItem BlackHoleDespawnTime {get; set;}
+    private static OptionItem BlackHoleMovesTowardsNearestPlayer {get; set;}
+    private static OptionItem BlackHoleMoveSpeed {get; set;}
+    private static OptionItem BlackHoleRadius {get; set;}
+    private static OptionItem CanKillImpostors {get; set;}
+    private static OptionItem CanKillTNA {get; set;}
 
     private readonly Dictionary<byte, BlackHoleData> BlackHoles = [];
 
@@ -71,54 +71,11 @@ internal class AbyssBringer : RoleBase
 
         if (BlackHoles.Count > 0)
         {
-            foreach (var blackHole in BlackHoles)
-            {
-                if (blackHole.Value.NetObject != null && AmongUsClient.Instance.AmHost)
-                    blackHole.Value.NetObject.Despawn();
-            }
+            if (AmongUsClient.Instance.AmHost)
+                BlackHoles.Do(b => b.Value.NetObject?.Despawn());
             BlackHoles.Clear();
         }
     }
-
-    // private byte lastBlackHoleId = 0;
-
-    // private byte GetNextBlackHoleId()
-    // {
-    //     for (byte i = 0; i < byte.MaxValue; i++)
-    //     {
-    //         lastBlackHoleId++;
-    //         if (lastBlackHoleId == byte.MaxValue)
-    //         {
-    //             lastBlackHoleId = 0;
-    //         }
-    //         if (!BlackHoles.ContainsKey(lastBlackHoleId))
-    //         {
-    //             return lastBlackHoleId;
-    //         }
-    //     }
-    //     throw new InvalidOperationException("No available BlackHole ID.");
-    // }
-
-    // public override void UnShapeShiftButton(PlayerControl shapeshifter)
-    // {
-    //     if (!Main.EnumerateAlivePlayerControls().Where(x => x.PlayerId != shapeshifter.PlayerId).Any())
-    //     {
-    //         return;
-    //     }
-    //     // When no player exists, Instantly spawm and despawn networked object will cause error spam
-
-    //     if (BlackHoles.Count >= BlackHoleCountLimit.GetInt())
-    //     {
-    //         return;
-    //     }
-
-    //     var pos = shapeshifter.GetCustomPosition();
-    //     var room = shapeshifter.GetPlainShipRoom();
-    //     var roomName = room == null ? string.Empty : Translator.GetString($"{room.RoomId}");
-    //     var blackHoleId = GetNextBlackHoleId();
-    //     BlackHoles.Add(blackHoleId, new(new(pos), Utils.TimeStamp, pos, roomName, 0));
-    //     Utils.SendRPC(CustomRPC.SyncRoleSkill, _Player, 1, blackHoleId, pos, roomName);
-    // }
 
     public override bool OnShapeshift(PlayerControl shapeshifter, PlayerControl target, bool IsAnimate, bool shapeshifting)
     {
@@ -163,9 +120,9 @@ internal class AbyssBringer : RoleBase
         }
     }
 
-    public override void SetAbilityButtonText(HudManager hud, byte id) => hud.AbilityButton.OverrideText(Translator.GetString("AbyssbringerButtonText"));
+    public override void SetAbilityButtonText(HudManager hud, byte playerId) => hud.AbilityButton.OverrideText(Translator.GetString("AbyssbringerButtonText"));
     private int Count;
-    public override void OnFixedUpdate(PlayerControl pc, bool lowLoad, long nowTime, int timerLowLoad)
+    public override void OnFixedUpdate(PlayerControl player, bool lowLoad, long nowTime, int timerLowLoad)
     {
         if (Count++ < 3) return;
 
@@ -183,10 +140,8 @@ internal class AbyssBringer : RoleBase
         switch (despawnMode)
         {
             case DespawnMode.AfterTime when Utils.TimeStamp - blackHole.PlaceTimeStamp > BlackHoleDespawnTime.GetInt():
-                RemoveBlackHole();
-                return;
             case DespawnMode.AfterMeeting when Main.MeetingIsStarted:
-                RemoveBlackHole();
+                RemoveBlackHole(abyss, blackHole);
                 return;
         }
 
@@ -206,13 +161,13 @@ internal class AbyssBringer : RoleBase
 
             if (Vector2.Distance(pos, blackHole.Position) <= BlackHoleRadius.GetFloat())
             {
-                if ((nearestPlayer.Is(Custom_Team.Impostor) && !pc.Is(CustomRoles.Narc) && !CanKillImpostors.GetBool()) || (nearestPlayer.IsTransformedNeutralApocalypse() && !CanKillTNA.GetBool())) return;
-                if (nearestPlayer.IsPolice() && pc.Is(CustomRoles.Narc) && !CanKillImpostors.GetBool()) return;
+                if ((nearestPlayer.Is(Custom_Team.Impostor) && !player.Is(CustomRoles.Narc) && !CanKillImpostors.GetBool()) || (nearestPlayer.IsTransformedNeutralApocalypse() && !CanKillTNA.GetBool())) return;
+                if (nearestPlayer.IsPolice() && player.Is(CustomRoles.Narc) && !CanKillImpostors.GetBool()) return;
 
-                RPC.PlaySoundRPC(Sounds.KillSound, pc.PlayerId);
+                RPC.PlaySoundRPC(Sounds.KillSound, player.PlayerId);
                 blackHole.PlayersConsumed++;
                 SendConsumedRPC(id, blackHole);
-                Notify();
+                Notify(abyss);
 
                 nearestPlayer.RpcExileV2();
                 nearestPlayer.SetRealKiller(_Player);
@@ -222,27 +177,29 @@ internal class AbyssBringer : RoleBase
 
                 if (despawnMode == DespawnMode.After1PlayerEaten)
                 {
-                    RemoveBlackHole();
+                    RemoveBlackHole(abyss, blackHole);
                 }
             }
         }
         else
         {
             // No players to follow, despawn
-            RemoveBlackHole();
-            Notify();
+            RemoveBlackHole(abyss, blackHole);
         }
 
-        void RemoveBlackHole()
-        {
-            BlackHoles.Remove(id);
-            blackHole.NetObject.Despawn();
-            SendRemoveBlackholeRPC(id);
-            Notify();
-        }
-
-        void Notify() => Utils.NotifyRoles(SpecifySeer: abyss, SpecifyTarget: abyss);
+        
     }
+
+    void RemoveBlackHole(PlayerControl abyss, BlackHoleData blackHole)
+    {
+        var id = abyss.PlayerId;
+        BlackHoles.Remove(id);
+        blackHole.NetObject.Despawn();
+        SendRemoveBlackholeRPC(id);
+        Notify(abyss);
+    }
+
+    private static void Notify(PlayerControl abyss) => Utils.NotifyRoles(SpecifySeer: abyss, SpecifyTarget: abyss);
 
     // public override void AfterMeetingTasks()
     // {
@@ -314,9 +271,9 @@ internal class AbyssBringer : RoleBase
                 break;
         }
     }
-    public override string GetLowerText(PlayerControl seer, PlayerControl target = null, bool isMeeting = false, bool isForHud = false)
+    public override string GetLowerText(PlayerControl seer, PlayerControl seen = null, bool isForMeeting = false, bool isForHud = false)
     {
-        if (seer?.PlayerId != target?.PlayerId || seer?.PlayerId != _state?.PlayerId || (seer?.IsModded() == true && !isForHud) || isMeeting || BlackHoles.Count == 0) return string.Empty;
+        if (seer?.PlayerId != seen?.PlayerId || seer?.PlayerId != _state?.PlayerId || (seer?.IsModded() == true && !isForHud) || isForMeeting || BlackHoles.Count == 0) return string.Empty;
         return string.Format(Translator.GetString("Abyssbringer.Suffix"), BlackHoles.Count, string.Join('\n', BlackHoles.Select(x => GetBlackHoleFormatText(x.Value.RoomName, x.Value.PlayersConsumed))));
 
         static string GetBlackHoleFormatText(string roomName, int playersConsumed)

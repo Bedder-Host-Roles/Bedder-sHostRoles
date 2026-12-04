@@ -16,23 +16,22 @@ internal class Mini : RoleBase
     public override Custom_RoleType ThisRoleType => IsEvilMini ? Custom_RoleType.ImpostorKilling : Custom_RoleType.CrewmateBasic;
     //==================================================================\\
 
-    private static OptionItem GrowUpDuration;
-    private static OptionItem EveryoneCanKnowMini;
-    private static OptionItem CountMeetingTime;
-    private static OptionItem EvilMiniSpawnChances;
-    private static OptionItem CanBeEvil;
-    public static OptionItem CanGuessEvil;
-    private static OptionItem UpDateAge;
-    private static OptionItem MinorCD;
-    private static OptionItem MajorCD;
+    private static OptionItem GrowUpDuration {get; set;}
+    private static OptionItem EveryoneCanKnowMini {get; set;}
+    private static OptionItem CountMeetingTime {get; set;}
+    private static OptionItem EvilMiniSpawnChances {get; set;}
+    private static OptionItem CanBeEvil {get; set;}
+    public static OptionItem CanGuessEvil {get; private set;}
+    private static OptionItem UpDateAge {get; set;}
+    private static OptionItem MinorCD {get; set;}
+    private static OptionItem MajorCD {get; set;}
 
 
-    public static int Age = new();
-    private static bool IsEvilMini = false;
-    private static int GrowUpTime = new();
-    //private static int GrowUp = new();
-    private static long LastFixedUpdate = new();
-    private static bool misguessed = false;
+    public static int Age {get; set;} = new();
+    private static bool IsEvilMini {get; set;} = false;
+    private static int GrowUpTime {get; set;} = new();
+    private static long LastFixedUpdate {get; set;} = new();
+    private static bool Misguessed {get; set;} = false;
 
     public override void SetupCustomOption()
     {
@@ -56,7 +55,7 @@ internal class Mini : RoleBase
         GrowUpTime = 0;
         //GrowUp = GrowUpDuration.GetInt() / 18;
         Age = 0;
-        misguessed = false;
+        Misguessed = false;
 
         IsEvilMini = false;
         if (AmongUsClient.Instance.AmHost && CustomRoles.Mini.IsEnable())
@@ -79,7 +78,7 @@ internal class Mini : RoleBase
         writer.Write(IsEvilMini);
         LegacyRpcSenders.SendSyncRoleSkill(PlayerControl.LocalPlayer.NetId, _Player.NetId, writer);
     }
-    public override void ReceiveRPC(MessageReader reader, PlayerControl NaN)
+    public override void ReceiveRPC(MessageReader reader, PlayerControl pc)
     {
         Age = reader.ReadInt32();
         IsEvilMini = reader.ReadBoolean();
@@ -101,15 +100,13 @@ internal class Mini : RoleBase
         if (Age >= 18) return;
 
         //Check if nice mini is dead
-        if (player.Is(CustomRoles.NiceMini) && !player.IsAlive())
+        if (player.Is(CustomRoles.NiceMini) && !player.IsAlive() && CustomWinnerHolder.WinnerTeam == CustomWinner.Default && !CustomWinnerHolder.CheckForConvertedWinner(player.PlayerId))
         {
-            if (CustomWinnerHolder.WinnerTeam == CustomWinner.Default && !CustomWinnerHolder.CheckForConvertedWinner(player.PlayerId))
-            {
-                CustomWinnerHolder.ResetAndSetWinner(CustomWinner.NiceMini);
-                CustomWinnerHolder.WinnerIds.Add(player.PlayerId);
-            }
-            // - ↑ This code will show the mini winning player on the checkout screen, Tommy you shouldn't comment it out!
-        } //Is there any need to check this 30 times a second?
+            CustomWinnerHolder.ResetAndSetWinner(CustomWinner.NiceMini);
+            CustomWinnerHolder.WinnerIds.Add(player.PlayerId);
+        }
+        // - ↑ This code will show the mini winning player on the checkout screen, Tommy you shouldn't comment it out!
+        //Is there any need to check this 30 times a second?
 
         if (GameStates.IsMeeting && !CountMeetingTime.GetBool()) return;
 
@@ -160,7 +157,7 @@ internal class Mini : RoleBase
     public override string GetProgressText(byte playerId, bool comms) => ColorString(GetRoleColor(CustomRoles.Mini), Age != 18 ? $"({Age})" : "");
     public override bool GuessCheck(bool isUI, PlayerControl guesser, PlayerControl target, CustomRoles role, ref bool guesserSuicide)
     {
-        if (guesser.Is(CustomRoles.NiceMini) && Age < 18 && misguessed)
+        if (guesser.Is(CustomRoles.NiceMini) && Age < 18 && Misguessed)
         {
             guesser.ShowInfoMessage(isUI, GetString("MiniGuessMax"));
             return true;
@@ -181,7 +178,7 @@ internal class Mini : RoleBase
     {
         if (Age < 18 && guesser.PlayerId == target.PlayerId)
         {
-            misguessed = true;
+            Misguessed = true;
             _ = new LateTask(() => { SendMessage(GetString("MiniMisGuessed"), target.PlayerId, ColorString(GetRoleColor(CustomRoles.NiceMini), GetString("GuessKillTitle")), true); }, 0.6f, "Mini MisGuess Msg");
             return true;
         }
@@ -192,32 +189,26 @@ internal class Mini : RoleBase
     public override void CheckExile(NetworkedPlayerInfo exiled, ref bool DecidedWinner, bool isMeetingHud, ref string name)
     {
         var mini = GetPlayerById(exiled.PlayerId);
-        if (mini != null && mini.Is(CustomRoles.NiceMini) && Age < 18)
+        if (mini != null && mini.Is(CustomRoles.NiceMini) && Age < 18 && !CustomWinnerHolder.CheckForConvertedWinner(exiled.PlayerId))
         {
-            if (!CustomWinnerHolder.CheckForConvertedWinner(exiled.PlayerId))
+            if (isMeetingHud)
             {
-                if (isMeetingHud)
-                {
-                    name = string.Format(GetString("ExiledNiceMini"), Main.LastVotedPlayer, GetDisplayRoleAndSubName(exiled.PlayerId, exiled.PlayerId, false, true));
-                }
-                else
-                {
-                    CustomWinnerHolder.ResetAndSetWinner(CustomWinner.NiceMini);
-                    CustomWinnerHolder.WinnerIds.Add(exiled.PlayerId);
-                }
-                DecidedWinner = true;
+                name = string.Format(GetString("ExiledNiceMini"), Main.LastVotedPlayer, GetDisplayRoleAndSubName(exiled.PlayerId, exiled.PlayerId, false, true));
             }
+            else
+            {
+                CustomWinnerHolder.ResetAndSetWinner(CustomWinner.NiceMini);
+                CustomWinnerHolder.WinnerIds.Add(exiled.PlayerId);
+            }
+            DecidedWinner = true;
         }
     }
 
-    //public override bool OthersKnowTargetRoleColor(PlayerControl seer, PlayerControl target)
-    //    => (target.Is(CustomRoles.NiceMini) || target.Is(CustomRoles.EvilMini)) && EveryoneCanKnowMini.GetBool();
+    private static string GetAgeString()
+        => Age != 18 && UpDateAge.GetBool() ? Age.ToString() : string.Empty;
 
-    //public override string PlayerKnowTargetColor(PlayerControl seer, PlayerControl target)
-    //    => (target.Is(CustomRoles.NiceMini) || target.Is(CustomRoles.EvilMini)) && EveryoneCanKnowMini.GetBool() ? Main.roleColors[CustomRoles.Mini] : string.Empty;
-
-    public override string GetMarkOthers(PlayerControl seer, PlayerControl target = null, bool isForMeeting = false)
-        => EveryoneCanKnowMini.GetBool() && (target.Is(CustomRoles.NiceMini) || target.Is(CustomRoles.EvilMini))
-            ? CustomRoles.Mini.GetColoredTextByRole(Age != 18 && UpDateAge.GetBool() ? Age.ToString() : string.Empty)
+    public override string GetMarkOthers(PlayerControl seer, PlayerControl seen, bool isForMeeting = false)
+        => EveryoneCanKnowMini.GetBool() && (seen.Is(CustomRoles.NiceMini) || seen.Is(CustomRoles.EvilMini))
+            ? CustomRoles.Mini.GetColoredTextByRole(GetAgeString())
             : string.Empty;
 }

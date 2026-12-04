@@ -18,9 +18,9 @@ internal class Swooper : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.ImpostorConcealing;
     //==================================================================\\
 
-    private static OptionItem SwooperCooldown;
-    private static OptionItem SwooperDuration;
-    private static OptionItem SwooperVentNormallyOnCooldown;
+    private static OptionItem SwooperCooldown {get; set;}
+    private static OptionItem SwooperDuration {get; set;}
+    private static OptionItem SwooperVentNormallyOnCooldown {get; set;}
 
     private static readonly Dictionary<byte, int> ventedId = [];
     private static readonly Dictionary<byte, long> InvisCooldown = [];
@@ -53,7 +53,7 @@ internal class Swooper : RoleBase
         writer.Write(InvisDuration.GetValueOrDefault(pc.PlayerId, -1).ToString());
         LegacyRpcSenders.SendSyncRoleSkill(PlayerControl.LocalPlayer.NetId, _Player.NetId, writer);
     }
-    public override void ReceiveRPC(MessageReader reader, PlayerControl NaN)
+    public override void ReceiveRPC(MessageReader reader, PlayerControl pc)
     {
         InvisCooldown.Clear();
         InvisDuration.Clear();
@@ -69,18 +69,18 @@ internal class Swooper : RoleBase
     private static bool IsInvis(byte id)
         => InvisDuration.ContainsKey(id);
 
-    public override void OnEnterVent(PlayerControl swooper, Vent vent)
+    public override void OnEnterVent(PlayerControl pc, Vent vent)
     {
-        var swooperId = swooper.PlayerId;
+        var swooperId = pc.PlayerId;
         if (!IsInvis(swooperId)) return;
 
         InvisDuration.Remove(swooperId);
         InvisCooldown.Remove(swooperId);
         InvisCooldown.Add(swooperId, Utils.GetTimeStamp());
-        SendRPC(swooper);
+        SendRPC(pc);
 
-        swooper?.MyPhysics?.RpcBootFromVent(vent.Id);
-        swooper.Notify(GetString("SwooperInvisStateOut"));
+        pc?.MyPhysics?.RpcBootFromVent(vent.Id);
+        pc.Notify(GetString("SwooperInvisStateOut"));
     }
     public override void OnCoEnterVent(PlayerPhysics physics, int ventId)
     {
@@ -150,10 +150,9 @@ internal class Swooper : RoleBase
                 needSync = true;
                 InvisDuration.Remove(swooperId);
             }
-            else if (remainTime <= 10)
+            else if (remainTime <= 10 && !swooper.IsModded())
             {
-                if (!swooper.IsModded())
-                    swooper.Notify(string.Format(GetString("SwooperInvisStateCountdown"), remainTime), log: false);
+                swooper.Notify(string.Format(GetString("SwooperInvisStateCountdown"), remainTime), log: false);
             }
         }
 

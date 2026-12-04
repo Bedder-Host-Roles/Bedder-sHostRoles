@@ -16,8 +16,8 @@ internal class YinYanger : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.ImpostorKilling;
     //==================================================================\\
 
-    public static OptionItem KillCooldown;
-    public static Dictionary<byte, (PlayerControl yin, PlayerControl yang)> Yanged = [];
+    public static OptionItem KillCooldown {get; set;}
+    public static readonly Dictionary<byte, (PlayerControl yin, PlayerControl yang)> Yanged = [];
 
     public override void SetupCustomOption()
     {
@@ -71,7 +71,7 @@ internal class YinYanger : RoleBase
     {
         Yanged[_state.PlayerId] = new();
     }
-    private void CheckDeadBody(PlayerControl killer, PlayerControl target, bool inMeeting)
+    private static void CheckDeadBody(PlayerControl killer, PlayerControl target, bool inMeeting)
     {
         if (inMeeting) return;
         if (Yanged.TryGetValue(target.PlayerId, out _))

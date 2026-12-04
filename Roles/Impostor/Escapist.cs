@@ -15,16 +15,16 @@ internal class Escapist : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.ImpostorConcealing;
     //==================================================================\\
 
-    public override void SetAbilityButtonText(HudManager hud, byte id)
+    public override void SetAbilityButtonText(HudManager hud, byte playerId)
     {
-        if (!EscapeLocation.TryGetValue(id, out Vector2 loc))
+        if (!EscapeLocation.TryGetValue(playerId, out Vector2 _))
             hud.AbilityButton.buttonLabelText.text = GetString("EscapistMarkButtonText");
         else
             hud.AbilityButton.buttonLabelText.text = GetString("EscapistTeleportButtonText");
     }
     public override Sprite GetAbilityButtonSprite(PlayerControl player, bool shapeshifting) => CustomButton.Get("abscond");
 
-    private static OptionItem ShapeshiftCooldown;
+    private static OptionItem ShapeshiftCooldown {get; set;}
 
     private static readonly Dictionary<byte, Vector2> EscapeLocation = [];
 

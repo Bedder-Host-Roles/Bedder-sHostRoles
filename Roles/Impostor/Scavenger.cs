@@ -9,8 +9,8 @@ internal class Scavenger : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.ImpostorConcealing;
     //==================================================================\\
 
-    private static OptionItem ScavengerKillCooldown;
-    private static OptionItem ScavengerHasCustomDeathReason;
+    private static OptionItem ScavengerKillCooldown {get; set;}
+    private static OptionItem ScavengerHasCustomDeathReason {get; set;}
 
     public static readonly HashSet<byte> KilledPlayersId = [];
 

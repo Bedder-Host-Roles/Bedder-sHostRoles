@@ -13,8 +13,8 @@ internal class Greedy : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.ImpostorKilling;
     //==================================================================\\
 
-    private static OptionItem OddKillCooldown;
-    private static OptionItem EvenKillCooldown;
+    private static OptionItem OddKillCooldown { get; set; }
+    private static OptionItem EvenKillCooldown { get; set; }
 
     private static readonly Dictionary<byte, bool> IsOdd = [];
 

@@ -9,7 +9,7 @@ internal class Ludopath : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.ImpostorKilling;
     //==================================================================\\
 
-    private static OptionItem LudopathRandomKillCD;
+    private static OptionItem LudopathRandomKillCD {get; set;}
 
     public override void SetupCustomOption()
     {
@@ -25,9 +25,7 @@ internal class Ludopath : RoleBase
     {
         var ran = IRandom.Instance;
         int KillCD = ran.Next(1, LudopathRandomKillCD.GetInt() + 1);
-        {
-            Main.AllPlayerKillCooldown[killer.PlayerId] = KillCD;
-        }
+        Main.AllPlayerKillCooldown[killer.PlayerId] = KillCD;
         return true;
     }
 }

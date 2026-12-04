@@ -20,11 +20,11 @@ internal class Nemesis : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.ImpostorSupport;
     //==================================================================\\
 
-    private static OptionItem NemesisCanKillNum;
-    public static OptionItem PreventSeeRolesBeforeSkillUsedUp;
-    public static OptionItem LegacyNemesis;
-    private static OptionItem NemesisShapeshiftCD;
-    private static OptionItem NemesisShapeshiftDur;
+    private static OptionItem NemesisCanKillNum {get; set;}
+    public static OptionItem PreventSeeRolesBeforeSkillUsedUp {get; private set;}
+    public static OptionItem LegacyNemesis {get; private set;}
+    private static OptionItem NemesisShapeshiftCD {get; set;}
+    private static OptionItem NemesisShapeshiftDur {get; set;}
 
     private static readonly Dictionary<byte, int> NemesisRevenged = [];
 
@@ -62,10 +62,46 @@ internal class Nemesis : RoleBase
             return true;
         return false;
     }
-    public override void OnMeetingHudStart(PlayerControl player)
+    public override void OnMeetingHudStart(PlayerControl pc)
     {
-        if (!player.IsAlive())
-            AddMsg(GetString("NemesisDeadMsg"), player.PlayerId);
+        if (!pc.IsAlive())
+            AddMsg(GetString("NemesisDeadMsg"), pc.PlayerId);
+    }
+
+    private static bool IsInvalidRevengeTarget(PlayerControl player, bool isUI, PlayerControl target)
+    {
+        if (target == null || !target.IsAlive())
+        {
+            player.ShowInfoMessage(isUI, GetString("NemesisKillDead"));
+            return true;
+        }
+        else if (target.IsTransformedNeutralApocalypse())
+        {
+            player.ShowInfoMessage(isUI, GetString("ApocalypseImmune"));
+            return true;
+        }
+        else if (target.Is(CustomRoles.NiceMini) && Mini.Age < 18)
+        {
+            player.ShowInfoMessage(isUI, GetString("GuessMini"));
+            return true;
+        }
+        else if (target.Is(CustomRoles.Solsticer))
+        {
+            player.ShowInfoMessage(isUI, GetString("GuessSolsticer"));
+            return true;
+        }
+        else if (target.Is(CustomRoles.CursedWolf))
+        {
+            player.ShowInfoMessage(isUI, GetString("GuessImmune"));
+            return true;
+        }
+        else if (!player.RpcCheckAndMurder(target, true))
+        {
+            player.ShowInfoMessage(isUI, GetString("GuessImmune"));
+            Logger.Info($"Guess Immune target {target.PlayerId} have role {target.GetCustomRole()}", "Nemesis");
+            return true;
+        }
+        return false;
     }
 
     public static void RevengeCommand(PlayerControl player, string commandKey, string text, string[] args)
@@ -108,10 +144,8 @@ internal class Nemesis : RoleBase
             player.ShowInfoMessage(isUI, GetString("NemesisKillMax"));
             return;
         }
-        else
-        {
-            NemesisRevenged.Add(player.PlayerId, 0);
-        }
+
+        NemesisRevenged.Add(player.PlayerId, 0);
 
         PlayerControl target;
         try
@@ -124,41 +158,9 @@ internal class Nemesis : RoleBase
             return;
         }
 
-        if (target == null || !target.IsAlive())
-        {
-            player.ShowInfoMessage(isUI, GetString("NemesisKillDead"));
-            return;
-        }
-        else if (target.IsTransformedNeutralApocalypse())
-        {
-            player.ShowInfoMessage(isUI, GetString("ApocalypseImmune"));
-            return;
-        }
-        else if (target.Is(CustomRoles.NiceMini) && Mini.Age < 18)
-        {
-            player.ShowInfoMessage(isUI, GetString("GuessMini"));
-            return;
-        }
-        else if (target.Is(CustomRoles.Solsticer))
-        {
-            player.ShowInfoMessage(isUI, GetString("GuessSolsticer"));
-            return;
-        }
-        else if (target.Is(CustomRoles.CursedWolf))
-        {
-            player.ShowInfoMessage(isUI, GetString("GuessImmune"));
-            return;
-        }
-        else if (!player.RpcCheckAndMurder(target, true))
-        {
-            player.ShowInfoMessage(isUI, GetString("GuessImmune"));
-            Logger.Info($"Guess Immune target {target.PlayerId} have role {target.GetCustomRole()}", "Nemesis");
-            return;
-        }
+        if (IsInvalidRevengeTarget(player, isUI, target)) return;
 
         Logger.Info($"{player.GetNameWithRole()} revenge {target.GetNameWithRole()}", "Nemesis");
-
-        string Name = target.GetRealName();
 
         NemesisRevenged[player.PlayerId]++;
 
@@ -166,21 +168,26 @@ internal class Nemesis : RoleBase
 
         _ = new LateTask(() =>
         {
-            target.SetDeathReason(PlayerState.DeathReason.Revenge);
-            if (GameStates.IsMeeting)
-            {
-                Main.PlayersDiedInMeeting.Add(target.PlayerId);
-                GuessManager.RpcGuesserMurderPlayer(target);
-                MurderPlayerPatch.AfterPlayerDeathTasks(player, target, true);
-            }
-            else
-            {
-                target.RpcMurderPlayer(target);
-            }
-            target.SetRealKiller(player);
-
-            _ = new LateTask(() => { Utils.SendMessage(string.Format(GetString("NemesisKillSucceed"), Name), 255, Utils.ColorString(Utils.GetRoleColor(CustomRoles.Nemesis), GetString("Nemesis").ToUpper()), true); }, 0.6f, "Nemesis Kill");
+            DoNemesisRevenge(player, target);
         }, 0.2f, "Nemesis Start Kill");
+    }
+
+    private static void DoNemesisRevenge(PlayerControl player, PlayerControl target)
+    {
+        target.SetDeathReason(PlayerState.DeathReason.Revenge);
+        if (GameStates.IsMeeting)
+        {
+            Main.PlayersDiedInMeeting.Add(target.PlayerId);
+            GuessManager.RpcGuesserMurderPlayer(target);
+            MurderPlayerPatch.AfterPlayerDeathTasks(player, target, true);
+        }
+        else
+        {
+            target.RpcMurderPlayer(target);
+        }
+        target.SetRealKiller(player);
+
+        _ = new LateTask(() => { Utils.SendMessage(string.Format(GetString("NemesisKillSucceed"), target.GetRealName()), 255, Utils.ColorString(Utils.GetRoleColor(CustomRoles.Nemesis), GetString("Nemesis").ToUpper()), true); }, 0.6f, "Nemesis Kill");
     }
 
     private static void SendRPC(byte playerId)
@@ -222,7 +229,7 @@ internal class Nemesis : RoleBase
         else SendRPC(playerId);
     }
 
-    public override string GetMark(PlayerControl seer, PlayerControl seen = null, bool isForMeeting = false)
+    public override string GetMark(PlayerControl seer, PlayerControl seen, bool isForMeeting = false)
     {
         seen ??= seer;
 
@@ -233,7 +240,7 @@ internal class Nemesis : RoleBase
     }
 
     [HarmonyPatch(typeof(MeetingHud), nameof(MeetingHud.Start))]
-    class StartMeetingPatch
+    public static class StartMeetingPatch
     {
         public static void Postfix(MeetingHud __instance)
         {

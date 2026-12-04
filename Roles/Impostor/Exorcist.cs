@@ -20,19 +20,19 @@ internal class Exorcist : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.ImpostorKilling;
     //==================================================================\\
 
-    private static OptionItem ExorcismActiveFor;
-    private static OptionItem ExorcismPerGame;
-    private static OptionItem ExorcismDelay;
-    private static OptionItem ExorcismSacrificesToDispel;
-    private static OptionItem ExorcismLimitMeeting;
-    private static OptionItem ExorcismEndOnKill;
+    private static OptionItem ExorcismActiveFor {get; set;}
+    private static OptionItem ExorcismPerGame {get; set;}
+    private static OptionItem ExorcismDelay {get; set;}
+    private static OptionItem ExorcismSacrificesToDispel {get; set;}
+    private static OptionItem ExorcismLimitMeeting {get; set;}
+    private static OptionItem ExorcismEndOnKill {get; set;}
 
     private static readonly Dictionary<byte, int> ExorcismLimitPerMeeting = [];
     private static readonly Dictionary<byte, bool> Dispelled = [];
     private static readonly Dictionary<byte, int> Sacrifices = [];
-    private static bool IsExorcismActive;
-    private static bool IsDelayActive;
-    private static PlayerControl ExorcistPlayer;
+    private static bool IsExorcismActive {get; set;}
+    private static bool IsDelayActive {get; set;}
+    private static PlayerControl ExorcistPlayer {get; set;}
 
     public override void SetupCustomOption()
     {
@@ -171,11 +171,11 @@ internal class Exorcist : RoleBase
         if (Sacrifices[exorcistId] >= ExorcismSacrificesToDispel.GetInt())
             Dispelled[exorcistId] = true;
     }
-    public override string GetProgressText(byte playerId, bool coooms)
+    public override string GetProgressText(byte playerId, bool comms)
         => Utils.ColorString(playerId.GetAbilityUseLimit() <= 0 ? Color.gray : Utils.GetRoleColor(CustomRoles.Exorcist), $"({playerId.GetAbilityUseLimit()})") ?? "Invalid";
 
     [HarmonyPatch(typeof(MeetingHud), nameof(MeetingHud.Start))]
-    class StartMeetingPatch
+    public static class StartMeetingPatch
     {
         public static void Postfix(MeetingHud __instance)
         {
@@ -216,7 +216,7 @@ internal class Exorcist : RoleBase
     {
         if (!PlayerControl.LocalPlayer.IsAlive()) return;
         Logger.Msg($"Exorcist Click: ID {PlayerControl.LocalPlayer.PlayerId}", "Exorcist UI");
-        if (AmongUsClient.Instance.AmHost && PlayerControl.LocalPlayer.GetRoleClass() is Exorcist exorcist)
+        if (AmongUsClient.Instance.AmHost && PlayerControl.LocalPlayer.Is(CustomRoles.Exorcist))
         {
             if (PlayerControl.LocalPlayer.PlayerId.GetAbilityUseLimit() <= 0)
             {
@@ -226,7 +226,7 @@ internal class Exorcist : RoleBase
             ExorcismCommand(PlayerControl.LocalPlayer, "Command.Exorcism", "/ex", ["/ex"]);
             // exorcist.CheckCommand(PlayerControl.LocalPlayer, "/ex", true);
         }
-        else if (PlayerControl.LocalPlayer.GetRoleClass() is Exorcist exorcist1)
+        else if (PlayerControl.LocalPlayer.Is(CustomRoles.Exorcist))
         {
             SendExorcismRPC(PlayerControl.LocalPlayer.PlayerId);
         }
@@ -241,7 +241,7 @@ internal class Exorcist : RoleBase
 
     public static void ReceiveRPC_Custom(MessageReader reader, PlayerControl pc)
     {
-        if (pc.GetRoleClass() is Exorcist exorcist)
+        if (pc.Is(CustomRoles.Exorcist))
         {
             byte exorcistId = reader.ReadByte();
             PlayerControl exorcistPlayer = Utils.GetPlayerById(exorcistId);

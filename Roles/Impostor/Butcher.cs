@@ -15,7 +15,7 @@ internal class Butcher : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.ImpostorKilling;
     //==================================================================\\
 
-    private static Dictionary<byte, (int, int, Vector2)> MurderTargetLateTask = [];
+    private static Dictionary<byte, (int, int, Vector2)> MurderTargetLateTask {get; set;} = [];
     public override void SetupCustomOption()
     {
         SetupRoleOptions(Id, TabGroup.ImpostorRoles, CustomRoles.Butcher);
@@ -49,8 +49,6 @@ internal class Butcher : RoleBase
         Main.PlayerStates[target.PlayerId].SetDead();
 
         Main.OverDeadPlayerList.Add(target.PlayerId);
-        //var ops = target.GetCustomPosition();
-        var rd = IRandom.Instance;
 
         if (target.Is(CustomRoles.Avanger))
         {

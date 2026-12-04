@@ -14,10 +14,10 @@ internal class Consigliere : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.ImpostorSupport;
     //==================================================================\\
 
-    private static OptionItem KillCooldown;
-    private static OptionItem DivinationMaxCount;
-    private static OptionItem ImpsCanSeeReveals;
-    private static OptionItem RevealsPersist;
+    private static OptionItem KillCooldown {get; set;}
+    private static OptionItem DivinationMaxCount {get; set;}
+    private static OptionItem ImpsCanSeeReveals {get; set;}
+    private static OptionItem RevealsPersist {get; set;}
 
     private static readonly Dictionary<byte, HashSet<byte>> DivinationTarget = [];
 

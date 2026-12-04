@@ -14,13 +14,15 @@ namespace BHR.Roles.Impostor;
 /// </summary>
 internal sealed class RCXD : RoleBase
 {
+    //===========================SETUP================================\\
     public override CustomRoles Role => CustomRoles.RCXD;
     private const int Id = 91000;
     public override CustomRoles ThisRoleBase => CustomRoles.Shapeshifter;
     public override Custom_RoleType ThisRoleType => Custom_RoleType.ImpostorKilling;
+    //==================================================================\\
 
-    private static OptionItem DetonationTime;
-    private static OptionItem ExplosionRadius;
+    private static OptionItem DetonationTime {get; set;}
+    private static OptionItem ExplosionRadius {get; set;}
     private static readonly Dictionary<byte, RCXDCar> ActiveCars = [];
     private static readonly Dictionary<byte, RCXDBody> ParkedBodies = [];
     private float remaining;
@@ -302,7 +304,7 @@ internal sealed class RCXD : RoleBase
 
         public RCXDCar(Vector2 position)
         {
-            CreateNetObject("<size=130%><line-height=72%><#d0d0d0>　▟<#ff3030>▙　<br><#202020>▟<#d0d0d0>▰<#202020>▰<#d0d0d0>▰<#202020>▙<br><#202020>▔<#ff3030>▔<#202020>▔<#ff3030>▔</size>", position);
+            CreateNetObject("<size=130%><line-height=72%><#d0d0d0>\u3000▟<#ff3030>▙\u3000<br><#202020>▟<#d0d0d0>▰<#202020>▰<#d0d0d0>▰<#202020>▙<br><#202020>▔<#ff3030>▔<#202020>▔<#ff3030>▔</size>", position);
         }
     }
 

@@ -19,15 +19,15 @@ internal class BountyHunter : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.ImpostorKilling;
     //==================================================================\\
 
-    private static OptionItem OptionTargetChangeTime;
-    private static OptionItem OptionSuccessKillCooldown;
-    private static OptionItem OptionFailureKillCooldown;
-    private static OptionItem OptionShowTargetArrow;
+    private static OptionItem OptionTargetChangeTime {get; set;}
+    private static OptionItem OptionSuccessKillCooldown {get; set;}
+    private static OptionItem OptionFailureKillCooldown {get; set;}
+    private static OptionItem OptionShowTargetArrow {get; set;}
 
-    private static float TargetChangeTime;
-    private static float SuccessKillCooldown;
-    private static float FailureKillCooldown;
-    private static bool ShowTargetArrow;
+    private static float TargetChangeTime {get; set;}
+    private static float SuccessKillCooldown {get; set;}
+    private static float FailureKillCooldown {get; set;}
+    private static bool ShowTargetArrow {get; set;}
 
     private static Dictionary<byte, byte> Targets = [];
     public static readonly Dictionary<byte, float> ChangeTimer = [];
@@ -146,46 +146,45 @@ internal class BountyHunter : RoleBase
         var targetId = GetTarget(player);
         return targetId == 0xff ? null : Utils.GetPlayerById(targetId);
     }
+
+    private static bool IsRomanticTeammate(PlayerControl player, PlayerControl target) => target.Is(CustomRoles.Romantic)
+            && Romantic.BetPlayer.TryGetValue(target.PlayerId, out byte romanticPartner) && romanticPartner == player.PlayerId;
+    private static bool IsLawyerTeammate(PlayerControl player, PlayerControl target) => target.Is(CustomRoles.Lawyer)
+            && Lawyer.TargetList.Contains(player.PlayerId) && Lawyer.TargetKnowLawyer;
+    private static bool IsCultistTeammate(PlayerControl player, PlayerControl target) => player.Is(CustomRoles.Charmed)
+            && (target.Is(CustomRoles.Cultist) || (target.Is(CustomRoles.Charmed) && Cultist.TargetKnowOtherTargets));
+    private static bool IsInfectedTeammate(PlayerControl player, PlayerControl target) => player.Is(CustomRoles.Infected)
+            && (target.Is(CustomRoles.Infectious) || (target.Is(CustomRoles.Infected) && Infectious.TargetKnowOtherTargets));
+    private static bool IsJackalTeammate(PlayerControl player, PlayerControl target) => player.Is(CustomRoles.Recruit)
+            && (target.Is(CustomRoles.Jackal) || target.Is(CustomRoles.Recruit) || target.Is(CustomRoles.Sidekick));
+    private static bool IsVirusTeammate(PlayerControl player, PlayerControl target) => player.Is(CustomRoles.Contagious)
+            && (target.Is(CustomRoles.Virus) || (target.Is(CustomRoles.Contagious) && Virus.TargetKnowOtherTarget.GetBool()));
+    private static bool IsAdmirerTeammate(PlayerControl player, PlayerControl target) => player.Is(CustomRoles.Admired)
+            && (target.Is(CustomRoles.Admirer) || target.Is(CustomRoles.Admired));
+    private static bool IsCursedSoulTeammate(PlayerControl player, PlayerControl target) => player.Is(CustomRoles.Soulless)
+            && (target.Is(CustomRoles.CursedSoul) || target.Is(CustomRoles.Soulless));
+    private static bool IsCovenTeammate(PlayerControl player, PlayerControl target) => player.Is(CustomRoles.Enchanted)
+            && (target.IsPlayerCoven() || (target.Is(CustomRoles.Enchanted) && Ritualist.EnchantedKnowsEnchanted.GetBool()));
+    private static bool IsImpostorTeammate(PlayerControl player, PlayerControl target) => !player.Is(CustomRoles.Narc) &&
+            (target.CheckImpCanSeeAllies()
+            || ((target.GetCustomRole().IsMadmate() || target.Is(CustomRoles.Madmate)) && Madmate.ImpKnowWhosMadmate.GetBool()));
+    private static bool IsPoliceTeammate(PlayerControl player, PlayerControl target) => player.Is(CustomRoles.Narc) && target.IsPolice();
     private static bool PotentialTarget(PlayerControl player, PlayerControl target)
     {
         if (target == null || player == null) return false;
 
-        if (Lovers.AreLovers(player, target)) return false;
-
-        if (target.Is(CustomRoles.Romantic)
-            && Romantic.BetPlayer.TryGetValue(target.PlayerId, out byte romanticPartner) && romanticPartner == player.PlayerId) return false;
-
-        if (target.Is(CustomRoles.Lawyer)
-            && Lawyer.TargetList.Contains(player.PlayerId) && Lawyer.TargetKnowLawyer) return false;
-
-        if (player.Is(CustomRoles.Charmed)
-            && (target.Is(CustomRoles.Cultist) || (target.Is(CustomRoles.Charmed) && Cultist.TargetKnowOtherTargets))) return false;
-
-        if (player.Is(CustomRoles.Infected)
-            && (target.Is(CustomRoles.Infectious) || (target.Is(CustomRoles.Infected) && Infectious.TargetKnowOtherTargets))) return false;
-
-        if (player.Is(CustomRoles.Recruit)
-            && (target.Is(CustomRoles.Jackal) || target.Is(CustomRoles.Recruit) || target.Is(CustomRoles.Sidekick))) return false;
-
-        if (player.Is(CustomRoles.Contagious)
-            && target.Is(CustomRoles.Virus) || (target.Is(CustomRoles.Contagious) && Virus.TargetKnowOtherTarget.GetBool())) return false;
-
-        if (player.Is(CustomRoles.Admired)
-            && target.Is(CustomRoles.Admirer) || target.Is(CustomRoles.Admired)) return false;
-
-        if (player.Is(CustomRoles.Soulless)
-            && target.Is(CustomRoles.CursedSoul) || target.Is(CustomRoles.Soulless)) return false;
-
-        if (player.Is(CustomRoles.Enchanted)
-            && target.IsPlayerCoven() || (target.Is(CustomRoles.Enchanted) && Ritualist.EnchantedKnowsEnchanted.GetBool())) return false;
-
-        if (!player.Is(CustomRoles.Narc) &&
-            (target.CheckImpCanSeeAllies()
-            || ((target.GetCustomRole().IsMadmate() || target.Is(CustomRoles.Madmate)) && Madmate.ImpKnowWhosMadmate.GetBool()))) return false;
-
-        if (player.Is(CustomRoles.Narc) && target.IsPolice()) return false;
-
-        return true;
+        return !(Lovers.AreLovers(player, target) || 
+            IsRomanticTeammate(player, target) ||
+            IsLawyerTeammate(player, target) ||
+            IsCultistTeammate(player, target) ||
+            IsInfectedTeammate(player, target) ||
+            IsJackalTeammate(player, target) ||
+            IsVirusTeammate(player, target) ||
+            IsAdmirerTeammate(player, target) ||
+            IsCursedSoulTeammate(player, target) ||
+            IsCovenTeammate(player, target) ||
+            IsImpostorTeammate(player, target) ||
+            IsPoliceTeammate(player, target));
     }
     private static byte ResetTarget(PlayerControl player)
     {
@@ -209,7 +208,6 @@ internal class BountyHunter : RoleBase
             return 0xff;
         }
 
-        var rand = IRandom.Instance;
         var target = cTargets.RandomElement();
         var targetId = target.PlayerId;
         Targets[playerId] = targetId;
@@ -232,14 +230,15 @@ internal class BountyHunter : RoleBase
             }
         }
     }
+    private static string GetTargetText(bool isForHud) => isForHud ? GetString("BountyCurrentTarget") : GetString("Target");
     public override string GetLowerText(PlayerControl seer, PlayerControl seen = null, bool isForMeeting = false, bool isForHud = false)
     {
         if (isForMeeting) return string.Empty;
 
         var targetId = GetTarget(seer);
-        return targetId != 0xff ? $"{(isForHud ? GetString("BountyCurrentTarget") : GetString("Target"))}: {Main.AllPlayerNames[targetId].RemoveHtmlTags().Replace("\r\n", string.Empty)}" : string.Empty;
+        return targetId != 0xff ? $"{GetTargetText(isForHud)}: {Main.AllPlayerNames[targetId].RemoveHtmlTags().Replace("\r\n", string.Empty)}" : string.Empty;
     }
-    public override string GetSuffix(PlayerControl seer, PlayerControl seen = null, bool isForMeeting = false)
+    public override string GetSuffix(PlayerControl seer, PlayerControl seen, bool isForMeeting = false)
     {
         if (!ShowTargetArrow || isForMeeting || seer.PlayerId != seen.PlayerId) return string.Empty;
 

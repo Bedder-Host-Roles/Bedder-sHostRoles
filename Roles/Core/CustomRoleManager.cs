@@ -320,7 +320,7 @@ public static class CustomRoleManager
         }
 
         // Check if Killer is a true killing role and Target is possessed by Dollmaster
-        if (DollMaster.HasEnabled && DollMaster.IsControllingPlayer && !(DollMaster.DollMasterTarget == null || DollMaster.controllingTarget == null) && (target == DollMaster.DollMasterTarget || target == DollMaster.controllingTarget))
+        if (DollMaster.HasEnabled && DollMaster.IsControllingPlayer && !(DollMaster.DollMasterTarget == null || DollMaster.ControllingTarget == null) && (target == DollMaster.DollMasterTarget || target == DollMaster.ControllingTarget))
         {
             DollMaster.CheckMurderAsPossessed(killer, target);
             return false;

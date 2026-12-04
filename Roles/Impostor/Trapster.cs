@@ -9,10 +9,10 @@ internal class Trapster : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.ImpostorKilling;
     //==================================================================\\
 
-    private static OptionItem TrapsterKillCooldown;
-    private static OptionItem TrapConsecutiveBodies;
-    private static OptionItem TrapTrapsterBody;
-    private static OptionItem TrapConsecutiveTrapsterBodies;
+    private static OptionItem TrapsterKillCooldown {get; set;}
+    private static OptionItem TrapConsecutiveBodies {get; set;}
+    private static OptionItem TrapTrapsterBody {get; set;}
+    private static OptionItem TrapConsecutiveTrapsterBodies {get; set;}
 
     private static readonly HashSet<byte> BoobyTrapBody = [];
     private static readonly Dictionary<byte, byte> KillerOfBoobyTrapBody = [];

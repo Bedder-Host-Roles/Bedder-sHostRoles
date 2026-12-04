@@ -19,8 +19,8 @@ internal class Witch : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.ImpostorKilling;
     //==================================================================\\
 
-    public static OptionItem ModeSwitchActionOpt;
-    private static OptionItem CanKillTNA;
+    public static OptionItem ModeSwitchActionOpt {get; private set;}
+    private static OptionItem CanKillTNA {get; set;}
 
     private static readonly Dictionary<byte, bool> SpellMode = [];
     private static readonly Dictionary<byte, HashSet<byte>> SpelledPlayer = [];
@@ -32,7 +32,7 @@ internal class Witch : RoleBase
         TriggerVent,
         TriggerDouble,
     };
-    private static SwitchTriggerList NowSwitchTrigger;
+    private static SwitchTriggerList NowSwitchTrigger {get; set;}
 
     public override void SetupCustomOption()
     {
@@ -156,10 +156,9 @@ internal class Witch : RoleBase
     }
     public override void OnCheckForEndVoting(PlayerState.DeathReason deathReason, params byte[] exileIds)
     {
-        foreach (var id in exileIds)
+        foreach (var id in exileIds.Where(SpelledPlayer.ContainsKey))
         {
-            if (SpelledPlayer.ContainsKey(id))
-                SpelledPlayer[id].Clear();
+            SpelledPlayer[id].Clear();
         }
         var spelledIdList = new List<byte>();
         foreach (var pc in Main.EnumerateAlivePlayerControls())
@@ -208,9 +207,9 @@ internal class Witch : RoleBase
         }
         return string.Empty;
     }
-    public override string GetLowerText(PlayerControl witch, PlayerControl seen, bool isForMeeting = false, bool isForHud = false)
+    public override string GetLowerText(PlayerControl seer, PlayerControl seen = null, bool isForMeeting = false, bool isForHud = false)
     {
-        if (!witch.IsAlive() || isForMeeting || witch != seen) return string.Empty;
+        if (!seer.IsAlive() || isForMeeting || seer != seen) return string.Empty;
 
         var str = new StringBuilder();
         if (isForHud)
@@ -227,7 +226,7 @@ internal class Witch : RoleBase
         }
         else
         {
-            str.Append(IsSpellMode(witch.PlayerId) ? GetString("WitchModeSpell") : GetString("KillButtonText"));
+            str.Append(IsSpellMode(seer.PlayerId) ? GetString("WitchModeSpell") : GetString("KillButtonText"));
         }
         return str.ToString();
     }

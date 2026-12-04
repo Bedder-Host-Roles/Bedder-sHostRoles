@@ -23,14 +23,14 @@ internal class Councillor : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.ImpostorKilling;
     //==================================================================\\
 
-    private static OptionItem MurderLimitPerMeeting;
-    private static OptionItem MurderLimitPerGame;
-    private static OptionItem MakeEvilJudgeClear;
-    private static OptionItem CanMurderMadmate;
-    private static OptionItem CanMurderImpostor;
-    private static OptionItem SuicideOnJudgeImpTeam;
-    private static OptionItem CanMurderTaskDoneSnitch;
-    private static OptionItem KillCooldown;
+    private static OptionItem MurderLimitPerMeeting {get; set;}
+    private static OptionItem MurderLimitPerGame {get; set;}
+    private static OptionItem MakeEvilJudgeClear {get; set;}
+    private static OptionItem CanMurderMadmate {get; set;}
+    private static OptionItem CanMurderImpostor {get; set;}
+    private static OptionItem SuicideOnJudgeImpTeam {get; set;}
+    private static OptionItem CanMurderTaskDoneSnitch {get; set;}
+    private static OptionItem KillCooldown {get; set;}
 
     private static readonly Dictionary<byte, int> MurderLimitMeeting = [];
 
@@ -278,8 +278,6 @@ internal class Councillor : RoleBase
 
     public static bool MurderMsg(PlayerControl pc, string msg, bool isUI = false)
     {
-        var originMsg = msg;
-
         if (!AmongUsClient.Instance.AmHost) return false;
         if (!GameStates.IsMeeting || pc == null || GameStates.IsExilling) return false;
 
@@ -314,7 +312,7 @@ internal class Councillor : RoleBase
             if (target.Is(CustomRoles.VoodooMaster) && VoodooMaster.Dolls[target.PlayerId].Count > 0)
             {
                 target = Utils.GetPlayerById(VoodooMaster.Dolls[target.PlayerId].Where(x => Utils.GetPlayerById(x).IsAlive()).ToList().RandomElement());
-                Utils.SendMessage(string.Format(GetString("VoodooMasterTargetInMeeting"), target.GetRealName()), Utils.GetPlayerListByRole(CustomRoles.VoodooMaster).First().PlayerId);
+                Utils.SendMessage(string.Format(GetString("VoodooMasterTargetInMeeting"), target.GetRealName()), Utils.GetPlayerListByRole(CustomRoles.VoodooMaster)[0].PlayerId);
             }
 
             if (Jailer.IsTarget(target.PlayerId))
@@ -436,7 +434,6 @@ internal class Councillor : RoleBase
 
         SkipToPerform:
             var dp = CouncillorSuicide ? pc : target;
-            target = dp;
 
             string Name = dp.GetRealName();
 
@@ -472,7 +469,7 @@ internal class Councillor : RoleBase
 
     private static bool MsgToPlayerAndRole(string msg, out byte id, out string error)
     {
-        if (msg.StartsWith("/")) msg = msg.Replace("/", string.Empty);
+        if (msg.StartsWith('/')) msg = msg.Replace("/", string.Empty);
 
         Regex r = new("\\d+");
         MatchCollection mc = r.Matches(msg);
@@ -505,27 +502,14 @@ internal class Councillor : RoleBase
     }
     public override void SetKillCooldown(byte id) => Main.AllPlayerKillCooldown[id] = KillCooldown.GetFloat();
 
-    private static void SendRPC(byte playerId)
-    {
-        RoleRpcs.SendCouncillorJudge(PlayerControl.LocalPlayer.NetId, playerId);
-    }
     public static void ReceiveRPC_Custom(MessageReader reader, PlayerControl pc)
     {
         int PlayerId = reader.ReadByte();
         MurderMsg(pc, $"/tl {PlayerId}", true);
     }
 
-    private static void CouncillorOnClick(byte playerId/*, MeetingHud __instance*/)
-    {
-        Logger.Msg($"Click: ID {playerId}", "Councillor UI");
-        var pc = Utils.GetPlayerById(playerId);
-        if (pc == null || !pc.IsAlive() || !GameStates.IsVoting) return;
-        if (AmongUsClient.Instance.AmHost) MurderMsg(PlayerControl.LocalPlayer, $"/tl {playerId}", true);
-        else SendRPC(playerId);
-    }
-
     [HarmonyPatch(typeof(MeetingHud), nameof(MeetingHud.Start))]
-    class StartMeetingPatch
+    public static class StartMeetingPatch
     {
         public static void Postfix(MeetingHud __instance)
         {
@@ -534,22 +518,37 @@ internal class Councillor : RoleBase
                 && PlayerControl.LocalPlayer.IsAlive())
                 CreateCouncillorButton(__instance);
         }
-    }
-    private static void CreateCouncillorButton(MeetingHud __instance)
-    {
-        foreach (var pva in __instance.playerStates)
+
+        private static void CouncillorOnClick(byte playerId/*, MeetingHud __instance*/)
         {
-            var pc = Utils.GetPlayerById(pva.PlayerId);
-            if (pc == null || !pc.IsAlive()) continue;
-            GameObject template = pva.Buttons.transform.Find("CancelButton").gameObject;
-            GameObject targetBox = UnityEngine.Object.Instantiate(template, pva.transform);
-            targetBox.name = "ShootButton";
-            targetBox.transform.localPosition = new Vector3(-0.35f, 0.03f, -1.31f);
-            SpriteRenderer renderer = targetBox.GetComponent<SpriteRenderer>();
-            renderer.sprite = CustomButton.Get("MeetingKillButton");
-            PassiveButton button = targetBox.GetComponent<PassiveButton>();
-            button.OnClick.RemoveAllListeners();
-            button.OnClick.AddListener((UnityEngine.Events.UnityAction)(() => CouncillorOnClick(pva.PlayerId)));
+            Logger.Msg($"Click: ID {playerId}", "Councillor UI");
+            var pc = Utils.GetPlayerById(playerId);
+            if (pc == null || !pc.IsAlive() || !GameStates.IsVoting) return;
+            if (AmongUsClient.Instance.AmHost) MurderMsg(PlayerControl.LocalPlayer, $"/tl {playerId}", true);
+            else SendRPC(playerId);
+        }
+
+        private static void SendRPC(byte playerId)
+        {
+            RoleRpcs.SendCouncillorJudge(PlayerControl.LocalPlayer.NetId, playerId);
+        }
+
+        private static void CreateCouncillorButton(MeetingHud __instance)
+        {
+            foreach (var pva in __instance.playerStates)
+            {
+                var pc = Utils.GetPlayerById(pva.PlayerId);
+                if (pc == null || !pc.IsAlive()) continue;
+                GameObject template = pva.Buttons.transform.Find("CancelButton").gameObject;
+                GameObject targetBox = UnityEngine.Object.Instantiate(template, pva.transform);
+                targetBox.name = "ShootButton";
+                targetBox.transform.localPosition = new Vector3(-0.35f, 0.03f, -1.31f);
+                SpriteRenderer renderer = targetBox.GetComponent<SpriteRenderer>();
+                renderer.sprite = CustomButton.Get("MeetingKillButton");
+                PassiveButton button = targetBox.GetComponent<PassiveButton>();
+                button.OnClick.RemoveAllListeners();
+                button.OnClick.AddListener((UnityEngine.Events.UnityAction)(() => CouncillorOnClick(pva.PlayerId)));
+            }
         }
     }
 }

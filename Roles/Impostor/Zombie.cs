@@ -12,8 +12,8 @@ internal class Zombie : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.ImpostorKilling;
     //==================================================================\\
 
-    private static OptionItem ZombieKillCooldown;
-    private static OptionItem ZombieSpeedReduce;
+    private static OptionItem ZombieKillCooldown {get; set;}
+    private static OptionItem ZombieSpeedReduce {get; set;}
 
     public override void SetupCustomOption()
     {

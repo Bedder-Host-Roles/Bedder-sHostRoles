@@ -15,13 +15,13 @@ internal class Disperser : RoleBase
     public override CustomRoles ThisRoleBase => CustomRoles.Shapeshifter;
     public override Custom_RoleType ThisRoleType => Custom_RoleType.ImpostorHindering;
     //==================================================================\\
-    public override void SetAbilityButtonText(HudManager hud, byte id)
+    public override void SetAbilityButtonText(HudManager hud, byte playerId)
     {
         hud.AbilityButton.buttonLabelText.text = GetString("DisperserButtonText");
     }
     public override Sprite GetAbilityButtonSprite(PlayerControl player, bool shapeshifting) => CustomButton.Get("Disperse");
 
-    private static OptionItem DisperserShapeshiftCooldown;
+    private static OptionItem DisperserShapeshiftCooldown {get; set;}
 
     public override void SetupCustomOption()
     {

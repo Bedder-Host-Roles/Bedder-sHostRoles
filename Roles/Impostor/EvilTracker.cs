@@ -21,13 +21,13 @@ internal class EvilTracker : RoleBase
     //==================================================================\\
     public override Sprite GetAbilityButtonSprite(PlayerControl player, bool shapeshifting) => CustomButton.Get("Track");
 
-    private static OptionItem OptionCanSeeKillFlash;
-    private static OptionItem OptionTargetMode;
-    private static OptionItem OptionCanSeeLastRoomInMeeting;
+    private static OptionItem OptionCanSeeKillFlash {get; set;}
+    private static OptionItem OptionTargetMode {get; set;}
+    private static OptionItem OptionCanSeeLastRoomInMeeting {get; set;}
 
-    private static bool CanSeeKillFlash;
-    private static TargetMode CurrentTargetMode;
-    private static bool CanSeeLastRoomInMeeting;
+    private static bool CanSeeKillFlash {get; set;}
+    private static TargetMode CurrentTargetMode {get; set;}
+    private static bool CanSeeLastRoomInMeeting {get; set;}
 
     private static readonly Dictionary<byte, byte> Target = [];
     private static readonly Dictionary<byte, bool> CanSetTarget = [];
@@ -96,9 +96,9 @@ internal class EvilTracker : RoleBase
         AURoleOptions.ShapeshifterCooldown = CanTarget(playerId) ? 1f : 255f;
         AURoleOptions.ShapeshifterDuration = 1f;
     }
-    public override void SetAbilityButtonText(HudManager hud, byte id)
+    public override void SetAbilityButtonText(HudManager hud, byte playerId)
     {
-        hud.AbilityButton.ToggleVisible(CanTarget(id));
+        hud.AbilityButton.ToggleVisible(CanTarget(playerId));
         hud.AbilityButton.OverrideText(GetString("EvilTrackerChangeButtonText"));
     }
 
@@ -177,16 +177,16 @@ internal class EvilTracker : RoleBase
         SetTarget(trackerId, targetId);
     }
 
-    public override string GetProgressText(byte PlayerId, bool comms)
-        => CanTarget(PlayerId) ? Utils.ColorString(Palette.ImpostorRed.ShadeColor(0.5f), "◁") : string.Empty;
+    public override string GetProgressText(byte playerId, bool comms)
+        => CanTarget(playerId) ? Utils.ColorString(Palette.ImpostorRed.ShadeColor(0.5f), "◁") : string.Empty;
 
-    public override string GetMark(PlayerControl seer, PlayerControl seen = null, bool isForMeeting = false)
+    public override string GetMark(PlayerControl seer, PlayerControl seen, bool isForMeeting = false)
     {
         seen ??= seer;
         return Target.ContainsValue(seen.PlayerId)
             ? Utils.ColorString(Palette.ImpostorRed.ShadeColor(0.5f), "◀") : string.Empty;
     }
-    public override string GetSuffix(PlayerControl seer, PlayerControl seen = null, bool isForMeeting = false)
+    public override string GetSuffix(PlayerControl seer, PlayerControl seen, bool isForMeeting = false)
     {
         seen ??= seer;
 

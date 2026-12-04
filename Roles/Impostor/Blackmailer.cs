@@ -18,8 +18,8 @@ internal class Blackmailer : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.ImpostorSupport;
     //==================================================================\\
 
-    private static OptionItem SkillCooldown;
-    private static OptionItem ShowShapeshiftAnimationsOpt;
+    private static OptionItem SkillCooldown {get; set;}
+    private static OptionItem ShowShapeshiftAnimationsOpt { get; set; }
 
     private static readonly Dictionary<byte, byte> ForBlackmailer = []; // <Target, BlackMailer>
 
@@ -61,7 +61,7 @@ internal class Blackmailer : RoleBase
         writer.Write(target);
         LegacyRpcSenders.SendSyncRoleSkill(PlayerControl.LocalPlayer.NetId, _Player.NetId, writer);
     }
-    public override void ReceiveRPC(MessageReader reader, PlayerControl NaN)
+    public override void ReceiveRPC(MessageReader reader, PlayerControl pc)
     {
         var targetId = reader.ReadByte();
 
@@ -77,12 +77,12 @@ internal class Blackmailer : RoleBase
             }
         }
     }
-    public override bool OnCheckShapeshift(PlayerControl blackmailer, PlayerControl target, ref bool resetCooldown, ref bool shouldAnimate)
+    public override bool OnCheckShapeshift(PlayerControl shapeshifter, PlayerControl target, ref bool resetCooldown, ref bool shouldAnimate)
     {
-        if (ShowShapeshiftAnimationsOpt.GetBool() || blackmailer.PlayerId == target.PlayerId) return true;
+        if (ShowShapeshiftAnimationsOpt.GetBool() || shapeshifter.PlayerId == target.PlayerId) return true;
 
-        DoBlackmaile(blackmailer, target);
-        blackmailer.Notify(GetString("RejectShapeshift.AbilityWasUsed"), time: 2f);
+        DoBlackmaile(shapeshifter, target);
+        shapeshifter.Notify(GetString("RejectShapeshift.AbilityWasUsed"), time: 2f);
         return false;
     }
     public override bool OnShapeshift(PlayerControl shapeshifter, PlayerControl target, bool IsAnimate, bool shapeshifting)
@@ -127,8 +127,8 @@ internal class Blackmailer : RoleBase
 
     public static bool CheckBlackmaile(PlayerControl player) => HasEnabled && GameStates.IsInGame && ForBlackmailer.ContainsKey(player.PlayerId);
 
-    public override string GetMarkOthers(PlayerControl seer, PlayerControl target, bool isForMeeting = false)
-       => isForMeeting && CheckBlackmaile(target) ? Utils.ColorString(Utils.GetRoleColor(CustomRoles.Blackmailer), "╳") : string.Empty;
+    public override string GetMarkOthers(PlayerControl seer, PlayerControl seen, bool isForMeeting = false)
+       => isForMeeting && CheckBlackmaile(seen) ? Utils.ColorString(Utils.GetRoleColor(CustomRoles.Blackmailer), "╳") : string.Empty;
 
     public override void OnOthersMeetingHudStart(PlayerControl pc)
     {

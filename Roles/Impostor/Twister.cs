@@ -17,9 +17,9 @@ internal class Twister : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.ImpostorHindering;
     //==================================================================\\
 
-    private static OptionItem ShapeshiftCooldown;
-    private static OptionItem ShapeshiftDuration;
-    private static OptionItem HideTwistedPlayerNames;
+    private static OptionItem ShapeshiftCooldown {get; set;}
+    private static OptionItem ShapeshiftDuration {get; set;}
+    private static OptionItem HideTwistedPlayerNames {get; set;}
 
     private static readonly HashSet<byte> changePositionPlayers = [];
 
@@ -42,16 +42,15 @@ internal class Twister : RoleBase
         AURoleOptions.ShapeshifterCooldown = ShapeshiftCooldown.GetFloat();
         AURoleOptions.ShapeshifterDuration = ShapeshiftDuration.GetFloat();
     }
-    public override bool OnShapeshift(PlayerControl shapeshifter, PlayerControl targetSS, bool IsAnimate, bool shapeshifting)
+    public override bool OnShapeshift(PlayerControl shapeshifter, PlayerControl target, bool IsAnimate, bool shapeshifting)
     {
         // When is force revert shapeshift
-        if (shapeshifter.PlayerId == targetSS.PlayerId && !IsAnimate) return false;
+        if (shapeshifter.PlayerId == target.PlayerId && !IsAnimate) return false;
 
         changePositionPlayers.Clear();
 
         changePositionPlayers.Add(shapeshifter.PlayerId);
 
-        var rd = IRandom.Instance;
         foreach (var pc in Main.EnumerateAlivePlayerControls())
         {
             if (changePositionPlayers.Contains(pc.PlayerId) || !pc.CanBeTeleported())
@@ -64,21 +63,21 @@ internal class Twister : RoleBase
 
             if (filtered.Count == 0) return false;
 
-            var target = filtered.RandomElement();
-            changePositionPlayers.Add(target.PlayerId);
+            var tar = filtered.RandomElement();
+            changePositionPlayers.Add(tar.PlayerId);
             changePositionPlayers.Add(pc.PlayerId);
 
             pc.RPCPlayCustomSound("Teleport");
-            target.RPCPlayCustomSound("Teleport");
+            tar.RPCPlayCustomSound("Teleport");
 
-            var originPs = target.GetCustomPosition();
-            target.RpcTeleport(pc.GetCustomPosition());
+            var originPs = tar.GetCustomPosition();
+            tar.RpcTeleport(pc.GetCustomPosition());
             pc.RpcTeleport(originPs);
 
             if (!HideTwistedPlayerNames.GetBool())
             {
-                target.Notify(ColorString(GetRoleColor(CustomRoles.Twister), string.Format(GetString("TeleportedByTransporter"), pc.GetRealName())));
-                pc.Notify(ColorString(GetRoleColor(CustomRoles.Twister), string.Format(GetString("TeleportedByTransporter"), target.GetRealName())));
+                tar.Notify(ColorString(GetRoleColor(CustomRoles.Twister), string.Format(GetString("TeleportedByTransporter"), pc.GetRealName())));
+                pc.Notify(ColorString(GetRoleColor(CustomRoles.Twister), string.Format(GetString("TeleportedByTransporter"), tar.GetRealName())));
             }
         }
         return false;

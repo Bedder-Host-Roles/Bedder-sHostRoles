@@ -12,7 +12,7 @@ internal class KillingMachine : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.ImpostorKilling;
     //==================================================================\\
 
-    private static OptionItem MNKillCooldown;
+    private static OptionItem MNKillCooldown {get; set;}
 
     public override void SetupCustomOption()
     {

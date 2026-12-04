@@ -12,9 +12,9 @@ internal class Instigator : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.ImpostorKilling;
     //==================================================================\\
 
-    private static OptionItem KillCooldown;
-    private static OptionItem AbilityLimitt;
-    private static OptionItem KillsPerAbilityUse;
+    private static OptionItem KillCooldown { get; set; }
+    private static OptionItem AbilityLimitt { get; set; }
+    private static OptionItem KillsPerAbilityUse { get; set; }
 
     public override void SetupCustomOption()
     {
@@ -33,11 +33,11 @@ internal class Instigator : RoleBase
 
     public override void SetKillCooldown(byte id) => Main.AllPlayerKillCooldown[id] = KillCooldown.GetFloat();
 
-    public override void OnPlayerExiled(PlayerControl instigator, NetworkedPlayerInfo exiled)
+    public override void OnPlayerExiled(PlayerControl player, NetworkedPlayerInfo exiled)
     {
         if (exiled == null || !exiled.GetCustomRole().IsCrewmate()) return;
 
-        if (instigator.GetAbilityUseLimit() <= 0) return;
+        if (player.GetAbilityUseLimit() <= 0) return;
 
         var killer = _Player;
         if (!killer.IsAlive()) return;
@@ -48,7 +48,7 @@ internal class Instigator : RoleBase
         {
             var crewPlayer = Main.EnumeratePlayerControls().FirstOrDefault(a => a.PlayerId == playerVote.PlayerId);
 
-            if (crewPlayer == null || crewPlayer.IsPlayerCrewmateTeam() == instigator.Is(CustomRoles.Narc) || !crewPlayer.IsAlive()) continue;
+            if (crewPlayer == null || crewPlayer.IsPlayerCrewmateTeam() == player.Is(CustomRoles.Narc) || !crewPlayer.IsAlive()) continue;
             killPotentials.Add(crewPlayer);
         }
 
@@ -68,6 +68,6 @@ internal class Instigator : RoleBase
 
         CheckForEndVotingPatch.TryAddAfterMeetingDeathPlayers(PlayerState.DeathReason.Retribution, [.. killPlayers]);
 
-        instigator.RpcRemoveAbilityUse();
+        player.RpcRemoveAbilityUse();
     }
 }

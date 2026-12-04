@@ -11,7 +11,7 @@ internal class Saboteur : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.ImpostorKilling;
     //==================================================================\\
 
-    private static OptionItem SaboteurCD;
+    private static OptionItem SaboteurCD {get; set;}
 
     public override void SetupCustomOption()
     {

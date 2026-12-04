@@ -11,7 +11,7 @@ internal class ShapeMaster : RoleBase // Should be deleted tbh, because it's lit
     public override Custom_RoleType ThisRoleType => Custom_RoleType.ImpostorConcealing;
     //==================================================================\\
 
-    private static OptionItem ShapeMasterShapeshiftDuration;
+    private static OptionItem ShapeMasterShapeshiftDuration {get; set;}
 
     public override void SetupCustomOption()
     {

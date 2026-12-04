@@ -11,9 +11,9 @@ internal class EvilGuesser : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.ImpostorKilling;
     //==================================================================\\
 
-    private static OptionItem EGCanGuessTime;
-    private static OptionItem EGCanGuessImp;
-    private static OptionItem EGCanGuessAdt;
+    private static OptionItem EGCanGuessTime {get; set;}
+    private static OptionItem EGCanGuessImp {get; set;}
+    private static OptionItem EGCanGuessAdt {get; set;}
 
     public override void SetupCustomOption()
     {

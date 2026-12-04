@@ -16,7 +16,7 @@ internal class SoulCatcher : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.ImpostorConcealing;
     //==================================================================\\
 
-    private static OptionItem SoulCatcherShapeshiftCooldown;
+    private static OptionItem SoulCatcherShapeshiftCooldown {get; set;}
 
     public override void SetupCustomOption()
     {
@@ -30,7 +30,7 @@ internal class SoulCatcher : RoleBase
         AURoleOptions.ShapeshifterCooldown = SoulCatcherShapeshiftCooldown.GetFloat();
     }
 
-    public override void SetAbilityButtonText(HudManager hud, byte id) => hud.AbilityButton.OverrideText(GetString("SoulCatcherButtonText"));
+    public override void SetAbilityButtonText(HudManager hud, byte playerId) => hud.AbilityButton.OverrideText(GetString("SoulCatcherButtonText"));
     public override Sprite GetAbilityButtonSprite(PlayerControl player, bool shapeshifting) => CustomButton.Get("Teleport");
 
     public override bool OnCheckShapeshift(PlayerControl shapeshifter, PlayerControl target, ref bool resetCooldown, ref bool shouldAnimate)

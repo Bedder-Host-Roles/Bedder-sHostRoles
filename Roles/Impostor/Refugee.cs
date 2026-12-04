@@ -12,7 +12,7 @@ internal class Refugee : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.Madmate;
     //==================================================================\\
 
-    private static OptionItem RefugeeKillCD;
+    private static OptionItem RefugeeKillCD {get; set;}
 
     public override void SetupCustomOption()
     {

@@ -19,9 +19,9 @@ internal class Ninja : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.ImpostorKilling;
     //==================================================================\\
 
-    private static OptionItem MarkCooldown;
-    private static OptionItem AssassinateCooldownOpt;
-    private static OptionItem ShapeshiftDurationOpt;
+    private static OptionItem MarkCooldown {get; set;}
+    private static OptionItem AssassinateCooldownOpt {get; set;}
+    private static OptionItem ShapeshiftDurationOpt {get; set;}
 
     private static readonly Dictionary<byte, byte> MarkedPlayer = [];
 
@@ -146,7 +146,7 @@ internal class Ninja : RoleBase
 
         return false;
     }
-    public override string GetLowerText(PlayerControl witch, PlayerControl seen = null, bool isForMeeting = false, bool isForHud = false)
+    public override string GetLowerText(PlayerControl seer, PlayerControl seen = null, bool isForMeeting = false, bool isForHud = false)
     {
         if (isForMeeting) return string.Empty;
 
@@ -154,14 +154,14 @@ internal class Ninja : RoleBase
         str.Append(GetString("NinjaModeDouble"));
         return str.ToString();
     }
-    public override void SetAbilityButtonText(HudManager hud, byte playerid)
+    public override void SetAbilityButtonText(HudManager hud, byte playerId)
     {
-        if (!Shapeshifting(playerid))
+        if (!Shapeshifting(playerId))
             hud.KillButton.OverrideText(GetString("NinjaMarkButtonText"));
         else
             hud.KillButton.OverrideText(GetString("KillButtonText"));
 
-        if (MarkedPlayer.ContainsKey(playerid) && !Shapeshifting(playerid))
+        if (MarkedPlayer.ContainsKey(playerId) && !Shapeshifting(playerId))
             hud.AbilityButton.OverrideText(GetString("KillButtonText"));
     }
 

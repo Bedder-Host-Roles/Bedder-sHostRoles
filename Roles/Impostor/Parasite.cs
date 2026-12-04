@@ -12,10 +12,10 @@ internal class Parasite : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.Madmate;
     //==================================================================\\
 
-    private static OptionItem ParasiteCD;
-    private static OptionItem LegacyParasite;
-    private static OptionItem ParasiteShapeshiftCD;
-    private static OptionItem ParasiteShapeshiftDur;
+    private static OptionItem ParasiteCD {get; set;}
+    private static OptionItem LegacyParasite {get; set;}
+    private static OptionItem ParasiteShapeshiftCD {get; set;}
+    private static OptionItem ParasiteShapeshiftDur {get; set;}
 
     public override void SetupCustomOption()
     {

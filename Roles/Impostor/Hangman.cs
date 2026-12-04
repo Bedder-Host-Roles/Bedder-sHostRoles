@@ -17,8 +17,8 @@ internal class Hangman : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.ImpostorKilling;
     //==================================================================\\
 
-    private static OptionItem ShapeshiftCooldown;
-    private static OptionItem ShapeshiftDuration;
+    private static OptionItem ShapeshiftCooldown {get; set;}
+    private static OptionItem ShapeshiftDuration {get; set;}
 
     public override void SetupCustomOption()
     {
@@ -61,7 +61,7 @@ internal class Hangman : RoleBase
         return true;
     }
 
-    private void DoAddOnTriggers(PlayerControl killer, PlayerControl target)
+    private static void DoAddOnTriggers(PlayerControl killer, PlayerControl target)
     {
         if (killer.Is(CustomRoles.Stealer))
             Stealer.OnMurderPlayer(killer, target);

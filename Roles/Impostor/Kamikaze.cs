@@ -19,9 +19,9 @@ internal class Kamikaze : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.ImpostorSupport;
     //==================================================================\\
 
-    private static OptionItem KillCooldown;
-    private static OptionItem OptMaxMarked;
-    private static OptionItem CanKillTNA;
+    private static OptionItem KillCooldown {get; set;}
+    private static OptionItem OptMaxMarked {get; set;}
+    private static OptionItem CanKillTNA {get; set;}
 
     private readonly Dictionary<byte, HashSet<byte>> KamikazedList = [];
 
@@ -75,9 +75,9 @@ internal class Kamikaze : RoleBase
 
         if (!inMeeting)
         {
-            foreach (var BABUSHKA in kList)
+            foreach (var marked in kList)
             {
-                var pc = Utils.GetPlayerById(BABUSHKA);
+                var pc = Utils.GetPlayerById(marked);
                 if (!pc.IsAlive()) continue;
                 if (pc.IsTransformedNeutralApocalypse() && !CanKillTNA.GetBool()) continue;
 
@@ -98,16 +98,10 @@ internal class Kamikaze : RoleBase
         else
         {
             var deathList = new List<byte>();
-            foreach (var pc in Main.EnumerateAlivePlayerControls())
+            foreach (var pc in Main.EnumerateAlivePlayerControls().Where(pc => kList.Contains(pc.PlayerId) && !Main.AfterMeetingDeathPlayers.ContainsKey(pc.PlayerId)))
             {
-                if (kList.Contains(pc.PlayerId))
-                {
-                    if (!Main.AfterMeetingDeathPlayers.ContainsKey(pc.PlayerId))
-                    {
-                        pc.SetRealKiller(target);
-                        deathList.Add(pc.PlayerId);
-                    }
-                }
+                pc.SetRealKiller(target);
+                deathList.Add(pc.PlayerId);
             }
             CheckForEndVotingPatch.TryAddAfterMeetingDeathPlayers(PlayerState.DeathReason.Targeted, [.. deathList]);
         }

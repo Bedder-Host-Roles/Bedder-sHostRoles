@@ -11,8 +11,8 @@ internal class Lurker : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.ImpostorKilling;
     //==================================================================\\
 
-    private static OptionItem DefaultKillCooldown;
-    private static OptionItem ReduceKillCooldown;
+    private static OptionItem DefaultKillCooldown {get; set;}
+    private static OptionItem ReduceKillCooldown {get; set;}
 
 
     public override void SetupCustomOption()

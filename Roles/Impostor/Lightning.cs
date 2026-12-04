@@ -16,9 +16,9 @@ internal class Lightning : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.ImpostorConcealing;
     //==================================================================\\
 
-    private static OptionItem KillCooldown;
-    private static OptionItem ConvertTime;
-    private static OptionItem KillerConvertGhost;
+    private static OptionItem KillCooldown {get; set;}
+    private static OptionItem ConvertTime {get; set;}
+    private static OptionItem KillerConvertGhost {get; set;}
 
     private static readonly List<byte> GhostPlayer = [];
     private static readonly Dictionary<byte, PlayerControl> RealKiller = [];
@@ -108,7 +108,7 @@ internal class Lightning : RoleBase
         if (killer == null || target == null) return;
         if (!KillerConvertGhost.GetBool() || IsGhost(killer)) return;
         RealKiller.TryAdd(killer.PlayerId, target);
-        StartConvertCountDown(target, killer);
+        StartConvertCountDown(killer, target);
     }
     public override void OnFixedUpdate(PlayerControl player, bool lowLoad, long nowTime, int timerLowLoad)
     {
@@ -160,9 +160,9 @@ internal class Lightning : RoleBase
         SendRPC(byte.MaxValue);
     }
 
-    public override string GetMarkOthers(PlayerControl seer, PlayerControl target, bool isForMeeting = false)
+    public override string GetMarkOthers(PlayerControl seer, PlayerControl seen, bool isForMeeting = false)
     {
-        return (!seer.IsAlive() && seer != target && IsGhost(target)) || IsGhost(target) ? Utils.ColorString(Utils.GetRoleColor(CustomRoles.Lightning), "■") : string.Empty;
+        return (!seer.IsAlive() && seer != seen && IsGhost(seen)) || IsGhost(seen) ? Utils.ColorString(Utils.GetRoleColor(CustomRoles.Lightning), "■") : string.Empty;
     }
 
     public override void SetAbilityButtonText(HudManager hud, byte playerId)

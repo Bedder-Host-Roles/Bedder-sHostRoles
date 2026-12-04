@@ -10,7 +10,8 @@ namespace BHR.Roles.Impostor;
 internal class Fireworker : RoleBase
 {
     [Obfuscation(Exclude = true)]
-    private enum FireworkerState
+    [System.Flags]
+    private enum FireworkerStates
     {
         Initial = 1,
         SettingFireworker = 2,
@@ -29,19 +30,19 @@ internal class Fireworker : RoleBase
     //==================================================================\\
     public override Sprite GetAbilityButtonSprite(PlayerControl player, bool shapeshifting) => nowFireworkerCount[player.PlayerId] == 0 ? CustomButton.Get("FireworkD") : CustomButton.Get("FireworkP");
 
-    private static OptionItem FireworkerCount;
-    private static OptionItem FireworkerRadius;
-    private static OptionItem CanKill;
-    private static OptionItem PlaceCooldown;
+    private static OptionItem FireworkerCount {get; set;}
+    private static OptionItem FireworkerRadius {get; set;}
+    private static OptionItem CanKill {get; set;}
+    private static OptionItem PlaceCooldown {get; set;}
 
     private static readonly Dictionary<byte, int> nowFireworkerCount = [];
     private static readonly Dictionary<byte, HashSet<Vector3>> FireworkerPosition = [];
-    private static readonly Dictionary<byte, FireworkerState> state = [];
+    private static readonly Dictionary<byte, FireworkerStates> state = [];
     private static readonly Dictionary<byte, int> FireworkerBombKill = [];
     private readonly List<Firework> Fireworks = [];
 
-    private static int fireworkerCount = 1;
-    private static float fireworkerRadius = 1;
+    private static int fireworkerCount {get; set;} = 1;
+    private static float fireworkerRadius {get; set;} = 1;
 
     public override void SetupCustomOption()
     {
@@ -70,7 +71,7 @@ internal class Fireworker : RoleBase
     {
         nowFireworkerCount[playerId] = fireworkerCount;
         FireworkerPosition[playerId] = [];
-        state.TryAdd(playerId, FireworkerState.Initial);
+        state.TryAdd(playerId, FireworkerStates.Initial);
         FireworkerBombKill[playerId] = 0;
     }
 
@@ -84,7 +85,7 @@ internal class Fireworker : RoleBase
     {
         var playerId = msg.ReadByte();
         nowFireworkerCount[playerId] = msg.ReadInt32();
-        state[playerId] = (FireworkerState)msg.ReadInt32();
+        state[playerId] = (FireworkerStates)msg.ReadInt32();
         Logger.Info($"Player{playerId}:ReceiveRPC", "Fireworker");
     }
 
@@ -98,7 +99,7 @@ internal class Fireworker : RoleBase
         if (!state.ContainsKey(pc.PlayerId) || !pc.IsAlive()) return false;
 
         var canUse = false;
-        if ((state[pc.PlayerId] & FireworkerState.CanUseKill) != 0)
+        if ((state[pc.PlayerId] & FireworkerStates.CanUseKill) != 0)
         {
             canUse = true;
         }
@@ -116,21 +117,26 @@ internal class Fireworker : RoleBase
         var shapeshifterId = shapeshifter.PlayerId;
         switch (state[shapeshifterId])
         {
-            case FireworkerState.Initial:
-            case FireworkerState.SettingFireworker:
+            case FireworkerStates.Initial:
+            case FireworkerStates.SettingFireworker:
                 Logger.Info("One firework set up", "Fireworker");
 
                 FireworkerPosition[shapeshifterId].Add(shapeshifter.transform.position);
                 Fireworks.Add(new(shapeshifter.GetCustomPosition(), [.. Main.EnumeratePlayerControls().Where(x => x.GetCountTypes() == CountTypes.Impostor).Select(x => x.PlayerId)], _state.PlayerId));
                 nowFireworkerCount[shapeshifterId]--;
-                state[shapeshifterId] = nowFireworkerCount[shapeshifterId] == 0
-                    ? Main.AliveImpostorCount <= 1 ? FireworkerState.ReadyFire : FireworkerState.WaitTime
-                    : FireworkerState.SettingFireworker;
+                if (nowFireworkerCount[shapeshifterId] == 0)
+                {
+                    state[shapeshifterId] = Main.AliveImpostorCount <= 1 ? FireworkerStates.ReadyFire : FireworkerStates.WaitTime;
+                }
+                else
+                {
+                    state[shapeshifterId] = FireworkerStates.SettingFireworker;
+                }
 
                 shapeshifter.Notify(GetString("RejectShapeshift.AbilityWasUsed"), time: 2f);
                 break;
 
-            case FireworkerState.ReadyFire:
+            case FireworkerStates.ReadyFire:
                 Logger.Info("Blowing up fireworks", "Fireworker");
                 bool suicide = false;
                 Fireworks.Do(x => x.Despawn());
@@ -165,7 +171,7 @@ internal class Fireworker : RoleBase
                     }
                     shapeshifter.MarkDirtySettings();
                 }
-                state[shapeshifterId] = FireworkerState.FireEnd;
+                state[shapeshifterId] = FireworkerStates.FireEnd;
                 break;
         }
         SendRPC(shapeshifterId);
@@ -179,34 +185,34 @@ internal class Fireworker : RoleBase
         if (seer == null || !seer.IsAlive()) return retText;
         if (!state.ContainsKey(seerId)) return retText;
 
-        if (state[seer.PlayerId] == FireworkerState.WaitTime && Main.AliveImpostorCount <= 1)
+        if (state[seer.PlayerId] == FireworkerStates.WaitTime && Main.AliveImpostorCount <= 1)
         {
             Logger.Info("Ready to blow up", "Fireworker");
-            state[seerId] = FireworkerState.ReadyFire;
+            state[seerId] = FireworkerStates.ReadyFire;
             SendRPC(seerId);
             Utils.NotifyRoles(SpecifySeer: seer);
         }
         switch (state[seerId])
         {
-            case FireworkerState.Initial:
-            case FireworkerState.SettingFireworker:
+            case FireworkerStates.Initial:
+            case FireworkerStates.SettingFireworker:
                 retText = string.Format(GetString("FireworkerPutPhase"), nowFireworkerCount[seerId]);
                 break;
-            case FireworkerState.WaitTime:
+            case FireworkerStates.WaitTime:
                 retText = GetString("FireworkerWaitPhase");
                 break;
-            case FireworkerState.ReadyFire:
+            case FireworkerStates.ReadyFire:
                 retText = GetString("FireworkerReadyFirePhase");
                 break;
-            case FireworkerState.FireEnd:
+            case FireworkerStates.FireEnd:
                 break;
         }
         return retText;
     }
 
-    public override void SetAbilityButtonText(HudManager hud, byte id)
+    public override void SetAbilityButtonText(HudManager hud, byte playerId)
     {
-        if (state[id] == FireworkerState.ReadyFire)
+        if (state[playerId] == FireworkerStates.ReadyFire)
             hud.AbilityButton.OverrideText(GetString("FireworkerExplosionButtonText"));
         else
             hud.AbilityButton.OverrideText(GetString("FireworkerInstallAtionButtonText"));

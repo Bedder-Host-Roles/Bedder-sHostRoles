@@ -12,9 +12,9 @@ internal class Morphling : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.ImpostorSupport;
     //===========================SETUP================================\\
 
-    private static OptionItem KillCooldown;
-    private static OptionItem ShapeshiftCD;
-    private static OptionItem ShapeshiftDur;
+    private static OptionItem KillCooldown {get; set;}
+    private static OptionItem ShapeshiftCD {get; set;}
+    private static OptionItem ShapeshiftDur {get; set;}
 
 
     public override void SetupCustomOption()
@@ -28,11 +28,11 @@ internal class Morphling : RoleBase
             .SetValueFormat(OptionFormat.Seconds);
     }
 
-    public override bool CanUseKillButton(PlayerControl player)
+    public override bool CanUseKillButton(PlayerControl pc)
     {
-        if (player == null || !player.IsAlive()) return false;
+        if (pc == null || !pc.IsAlive()) return false;
 
-        Main.CheckShapeshift.TryGetValue(player.PlayerId, out var IsShapeshift);
+        Main.CheckShapeshift.TryGetValue(pc.PlayerId, out var IsShapeshift);
 
         return IsShapeshift;
     }

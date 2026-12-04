@@ -15,14 +15,14 @@ internal class Dazzler : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.ImpostorHindering;
     //==================================================================\\
 
-    private static OptionItem KillCooldown;
-    private static OptionItem ShapeshiftCooldown;
-    private static OptionItem CauseVision;
-    private static OptionItem DazzleLimit;
-    private static OptionItem ResetDazzledVisionOnDeath;
-    private static OptionItem ShowShapeshiftAnimationsOpt;
+    private static OptionItem KillCooldown {get; set;}
+    private static OptionItem ShapeshiftCooldown {get; set;}
+    private static OptionItem CauseVision {get; set;}
+    private static OptionItem DazzleLimit {get; set;}
+    private static OptionItem ResetDazzledVisionOnDeath {get; set;}
+    private static OptionItem ShowShapeshiftAnimationsOpt {get; set;}
 
-    private static Dictionary<byte, HashSet<byte>> PlayersDazzled = [];
+    private static Dictionary<byte, HashSet<byte>> PlayersDazzled {get; set;} = [];
 
     public override void SetupCustomOption()
     {

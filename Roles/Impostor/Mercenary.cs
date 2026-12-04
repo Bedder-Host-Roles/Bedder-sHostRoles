@@ -13,12 +13,12 @@ internal class Mercenary : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.ImpostorKilling;
     //==================================================================\\
 
-    private static OptionItem KillCooldown;
-    private static OptionItem TimeLimit;
+    private static OptionItem KillCooldown {get; set;}
+    private static OptionItem TimeLimit {get; set;}
 
     private static readonly Dictionary<byte, float> SuicideTimer = [];
 
-    private static float OptTimeLimit;
+    private static float OptTimeLimit {get; set;}
 
     public override void SetupCustomOption()
     {
@@ -32,7 +32,7 @@ internal class Mercenary : RoleBase
     {
         SuicideTimer.Clear();
     }
-    public override void Add(byte serial)
+    public override void Add(byte playerId)
     {
         OptTimeLimit = TimeLimit.GetFloat();
     }

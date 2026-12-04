@@ -14,7 +14,7 @@ internal class Miner : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.ImpostorConcealing;
     //==================================================================\\
 
-    private static OptionItem MinerSSCD;
+    private static OptionItem MinerSSCD {get; set;}
 
     public override void SetupCustomOption()
     {

@@ -16,15 +16,15 @@ internal class Warlock : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.ImpostorConcealing;
     //==================================================================\\
 
-    private static OptionItem WarlockCanKillAllies;
-    private static OptionItem WarlockCanKillSelf;
-    private static OptionItem WarlockShiftDuration;
+    private static OptionItem WarlockCanKillAllies {get; set;}
+    private static OptionItem WarlockCanKillSelf {get; set;}
+    private static OptionItem WarlockShiftDuration {get; set;}
 
     private static readonly Dictionary<byte, float> WarlockTimer = [];
     private static readonly Dictionary<byte, PlayerControl> CursedPlayers = [];
     private static readonly Dictionary<byte, bool> IsCurseAndKill = [];
 
-    private static bool IsCursed = false;
+    private static bool IsCursed {get; set;} = false;
 
     public override void SetupCustomOption()
     {
@@ -87,6 +87,16 @@ internal class Warlock : RoleBase
         return false;
     }
 
+    private static bool IsValidWarlockTarget(PlayerControl cursed, PlayerControl target, PlayerControl shapeshifter)
+    {
+        if (target.PlayerId == cursed.PlayerId) return false;
+        if (!WarlockCanKillSelf.GetBool() && target.PlayerId == shapeshifter.PlayerId) return false;
+        if (!WarlockCanKillAllies.GetBool() && target.Is(Custom_Team.Impostor)) return false;
+        if (Pelican.IsEaten(target.PlayerId) || Medic.IsProtected(target.PlayerId)) return false;
+        if (target.Is(CustomRoles.Glitch) || target.Is(CustomRoles.Pestilence)) return false;
+        return true;
+    }
+
     public override bool OnShapeshift(PlayerControl shapeshifter, PlayerControl target, bool IsAnimate, bool shapeshifting)
     {
         if (CursedPlayers[shapeshifter.PlayerId] != null)
@@ -100,11 +110,7 @@ internal class Warlock : RoleBase
 
                 foreach (PlayerControl p in Main.EnumerateAlivePlayerControls())
                 {
-                    if (p.PlayerId == cp.PlayerId) continue;
-                    if (!WarlockCanKillSelf.GetBool() && p.PlayerId == shapeshifter.PlayerId) continue;
-                    if (!WarlockCanKillAllies.GetBool() && p.Is(Custom_Team.Impostor)) continue;
-                    if (Pelican.IsEaten(p.PlayerId) || Medic.IsProtected(p.PlayerId)) continue;
-                    if (p.Is(CustomRoles.Glitch) || p.Is(CustomRoles.Pestilence)) continue;
+                    if (!IsValidWarlockTarget(cp, p, shapeshifter)) continue;
 
                     dis = Utils.GetDistance(cppos, p.transform.position);
                     cpdistance.Add(p, dis);

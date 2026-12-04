@@ -16,11 +16,11 @@ internal class Stealth : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.ImpostorHindering;
     //==================================================================\\
 
-    private static OptionItem optionExcludeImpostors;
-    private static OptionItem optionDarkenDuration;
+    private static OptionItem OptionExcludeImpostors {get; set;}
+    private static OptionItem OptionDarkenDuration {get; set;}
 
-    private static bool excludeImpostors;
-    private static float darkenDuration;
+    private static bool ExcludeImpostors {get; set;}
+    private static float DarkenDuration {get; set;}
     private float darkenTimer;
     private PlayerControl[] darkenedPlayers;
     private SystemTypes? darkenedRoom;
@@ -28,27 +28,27 @@ internal class Stealth : RoleBase
     public override void SetupCustomOption()
     {
         Options.SetupSingleRoleOptions(Id, TabGroup.ImpostorRoles, CustomRoles.Stealth, 1);
-        optionExcludeImpostors = BooleanOptionItem.Create(Id + 10, "StealthExcludeImpostors", false, TabGroup.ImpostorRoles, false)
+        OptionExcludeImpostors = BooleanOptionItem.Create(Id + 10, "StealthExcludeImpostors", false, TabGroup.ImpostorRoles, false)
             .SetParent(Options.CustomRoleSpawnChances[CustomRoles.Stealth]);
-        optionDarkenDuration = FloatOptionItem.Create(Id + 20, "StealthDarkenDuration", new(0.5f, 10f, 0.5f), 3f, TabGroup.ImpostorRoles, false)
+        OptionDarkenDuration = FloatOptionItem.Create(Id + 20, "StealthDarkenDuration", new(0.5f, 10f, 0.5f), 3f, TabGroup.ImpostorRoles, false)
             .SetParent(Options.CustomRoleSpawnChances[CustomRoles.Stealth])
             .SetValueFormat(OptionFormat.Seconds);
     }
     public override void Add(byte playerId)
     {
-        excludeImpostors = optionExcludeImpostors.GetBool();
-        darkenDuration = darkenTimer = optionDarkenDuration.GetFloat();
+        ExcludeImpostors = OptionExcludeImpostors.GetBool();
+        DarkenDuration = darkenTimer = OptionDarkenDuration.GetFloat();
         darkenedPlayers = null;
     }
     public override bool OnCheckMurderAsKiller(PlayerControl killer, PlayerControl target)
     {
         var playersToDarken = FindPlayersInSameRoom(target);
-        if (playersToDarken == null)
+        if (!playersToDarken.Any())
         {
             Logger.Info("The room will not dim because the hit detection for the room cannot be obtained.", "Stealth");
             return true;
         }
-        if (excludeImpostors)
+        if (ExcludeImpostors)
         {
             playersToDarken = playersToDarken.Where(player => !player.Is(CustomRoles.Impostor)).ToArray();
         }
@@ -62,14 +62,14 @@ internal class Stealth : RoleBase
         var room = killedPlayer.GetPlainShipRoom();
         if (room == null)
         {
-            return null;
+            return [];
         }
         var roomArea = room.roomArea;
         var roomName = room.RoomId;
         RpcDarken(roomName);
         return [.. Main.EnumerateAlivePlayerControls().Where(player => player != _Player && player.Collider.IsTouching(roomArea))];
     }
-    /// <summary>Give the given player zero visibility for <see cref="darkenDuration"/> seconds.</summary>
+    /// <summary>Give the given player zero visibility for <see cref="DarkenDuration"/> seconds.</summary>
     private void DarkenPlayers(PlayerControl[] playersToDarken)
     {
         darkenedPlayers = [.. playersToDarken];
@@ -111,7 +111,7 @@ internal class Stealth : RoleBase
         writer.Write((byte?)roomType ?? byte.MaxValue);
         LegacyRpcSenders.SendSyncRoleSkill(PlayerControl.LocalPlayer.NetId, _Player.NetId, writer);
     }
-    public override void ReceiveRPC(MessageReader reader, PlayerControl NaN)
+    public override void ReceiveRPC(MessageReader reader, PlayerControl pc)
     {
         var roomId = reader.ReadByte();
         darkenedRoom = roomId == byte.MaxValue ? null : (SystemTypes)roomId;
@@ -128,7 +128,7 @@ internal class Stealth : RoleBase
             }
             darkenedPlayers = null;
         }
-        darkenTimer = darkenDuration;
+        darkenTimer = DarkenDuration;
         RpcDarken(null);
         Utils.NotifyRoles(SpecifySeer: _Player, SpecifyTarget: _Player);
     }

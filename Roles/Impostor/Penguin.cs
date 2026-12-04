@@ -20,9 +20,9 @@ internal class Penguin : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.ImpostorHindering;
     //==================================================================\\
 
-    private static OptionItem OptionAbductTimerLimit;
-    private static OptionItem OptionMeetingKill;
-    private static OptionItem OptionVictimCanUseAbilities;
+    private static OptionItem OptionAbductTimerLimit {get; set;}
+    private static OptionItem OptionMeetingKill {get; set;}
+    private static OptionItem OptionVictimCanUseAbilities {get; set;}
 
     public PlayerControl AbductVictim;
     private float AbductTimer;
@@ -149,7 +149,7 @@ internal class Penguin : RoleBase
         LegacyRpcSenders.SendSyncRoleSkill(PlayerControl.LocalPlayer.NetId, _Player.NetId, writer);
     }
 
-    public override void ReceiveRPC(MessageReader reader, PlayerControl NaN)
+    public override void ReceiveRPC(MessageReader reader, PlayerControl pc)
     {
         var victim = reader.ReadByte();
 
@@ -310,36 +310,67 @@ internal class Penguin : RoleBase
 
     public override bool OnCoEnterVentOthers(PlayerPhysics physics, int ventId)
     {
-        if (AbductVictim != null)
+        if (AbductVictim != null && physics.myPlayer.PlayerId == AbductVictim.PlayerId)
         {
-            if (physics.myPlayer.PlayerId == AbductVictim.PlayerId)
+            _ = new LateTask(() =>
             {
-                _ = new LateTask(() =>
-                {
-                    physics?.RpcBootFromVent(ventId);
-                }, 0.5f, $"AbductVictim {physics.myPlayer?.PlayerId} - Boot From Vent");
-                return true;
-            }
+                physics?.RpcBootFromVent(ventId);
+            }, 0.5f, $"AbductVictim {physics.myPlayer?.PlayerId} - Boot From Vent");
+            return true;
         }
 
         return false;
     }
 
-    public override void OnFixedUpdate(PlayerControl penguin, bool lowLoad, long nowTime, int timerLowLoad)
+    private static void SendPenguinMurderRpc(PlayerControl player, PlayerControl abductVictim)
+    {
+        var sender = CustomRpcSender.Create("Penguin.Murder");
+
+        sender.AutoStartRpc(abductVictim.NetTransform.NetId, (byte)RpcCalls.SnapTo);
+
+            NetHelpers.WriteVector2(player.transform.position, sender.stream);
+            sender.Write(abductVictim.NetTransform.lastSequenceId);
+
+        sender.EndRpc();
+
+        sender.AutoStartRpc(player.NetId, (byte)RpcCalls.MurderPlayer);
+
+            sender.WriteNetObject(abductVictim);
+            sender.Write((int)ExtendedPlayerControl.ResultFlags);
+
+        sender.EndRpc();
+
+        sender.SendMessage();
+    }
+
+    private static void SendPenguinDragRpc(PlayerControl player, PlayerControl abductVictim)
+    {
+        var sender = CustomRpcSender.Create("Penguin.Drag");
+        sender.AutoStartRpc(abductVictim.NetTransform.NetId, (byte)RpcCalls.SnapTo);
+        
+            NetHelpers.WriteVector2(player.transform.position, sender.stream);
+            sender.Write(abductVictim.NetTransform.lastSequenceId);
+
+        sender.EndRpc();
+
+        sender.SendMessage();
+    }
+
+    public override void OnFixedUpdate(PlayerControl player, bool lowLoad, long nowTime, int timerLowLoad)
     {
         if (!stopCount)
             AbductTimer -= Time.fixedDeltaTime;
 
         if (AbductVictim != null)
         {
-            if (!penguin.IsAlive() || !AbductVictim.IsAlive())
+            if (!player.IsAlive() || !AbductVictim.IsAlive())
             {
                 RemoveVictim();
                 return;
             }
 
             if (AbductTimer <= 0f &&
-                !penguin.MyPhysics.Animations.IsPlayingAnyLadderAnimation() &&
+                !player.MyPhysics.Animations.IsPlayingAnyLadderAnimation() &&
                 !AbductVictim.IsTransformedNeutralApocalypse())
             {
                 // Set IsDead to true first (prevents ladder chase)
@@ -355,34 +386,17 @@ internal class Penguin : RoleBase
                     {
                         var sId = abductVictim.NetTransform.lastSequenceId + 5;
                         //Host side
-                        abductVictim.NetTransform.SnapTo(penguin.transform.position, (ushort)sId);
-                        penguin.MurderPlayer(abductVictim, ExtendedPlayerControl.ResultFlags);
+                        abductVictim.NetTransform.SnapTo(player.transform.position, (ushort)sId);
+                        player.MurderPlayer(abductVictim, ExtendedPlayerControl.ResultFlags);
 
-                        var sender = CustomRpcSender.Create("PenguinMurder");
-                        {
-                            sender.AutoStartRpc(abductVictim.NetTransform.NetId, (byte)RpcCalls.SnapTo);
-                            {
-                                NetHelpers.WriteVector2(penguin.transform.position, sender.stream);
-                                sender.Write(abductVictim.NetTransform.lastSequenceId);
-                            }
-                            sender.EndRpc();
-
-                            sender.AutoStartRpc(penguin.NetId, (byte)RpcCalls.MurderPlayer);
-                            {
-                                sender.WriteNetObject(abductVictim);
-                                sender.Write((int)ExtendedPlayerControl.ResultFlags);
-                            }
-                            sender.EndRpc();
-                        }
-
-                        sender.SendMessage();
+                        SendPenguinMurderRpc(player, abductVictim);
                     }, 0.3f, "PenguinMurder");
 
                     RemoveVictim();
                 }
             }
             else if (AbductTimer <= 0f &&
-                     !penguin.MyPhysics.Animations.IsPlayingAnyLadderAnimation() &&
+                     !player.MyPhysics.Animations.IsPlayingAnyLadderAnimation() &&
                      AbductVictim.IsTransformedNeutralApocalypse())
             {
                 // If the penguin himself is on a ladder, kill him after getting off the ladder.
@@ -394,21 +408,10 @@ internal class Penguin : RoleBase
                     {
                         var sId = abductVictim.NetTransform.lastSequenceId + 5;
                         //Host side
-                        abductVictim.NetTransform.SnapTo(penguin.transform.position, (ushort)sId);
-                        penguin.MurderPlayer(abductVictim, ExtendedPlayerControl.ResultFlags);
+                        abductVictim.NetTransform.SnapTo(player.transform.position, (ushort)sId);
+                        player.MurderPlayer(abductVictim, ExtendedPlayerControl.ResultFlags);
 
-                        var sender = CustomRpcSender.Create("PenguinMurder");
-                        {
-                            sender.AutoStartRpc(abductVictim.NetTransform.NetId, (byte)RpcCalls.SnapTo);
-                            {
-                                NetHelpers.WriteVector2(penguin.transform.position, sender.stream);
-                                sender.Write(abductVictim.NetTransform.lastSequenceId);
-                            }
-
-                            sender.EndRpc();
-                        }
-
-                        sender.SendMessage();
+                        SendPenguinDragRpc(player, abductVictim);
                     }, 0.3f, "PenguinMurder");
 
                     RemoveVictim();
@@ -417,9 +420,9 @@ internal class Penguin : RoleBase
             // SnapToRPC does not work for players on top of the ladder, and only the host behaves differently, so teleporting is not done uniformly.
             else if (!AbductVictim.MyPhysics.Animations.IsPlayingAnyLadderAnimation())
             {
-                var position = penguin.transform.position;
+                var position = player.transform.position;
 
-                if (!penguin.IsHost())
+                if (!player.IsHost())
                 {
                     AbductVictim.RpcTeleport(position, sendInfoInLogs: false);
                 }
@@ -435,7 +438,7 @@ internal class Penguin : RoleBase
         else if (AbductTimer <= 100f)
         {
             AbductTimer = 255f;
-            penguin.RpcResetAbilityCooldown();
+            player.RpcResetAbilityCooldown();
         }
     }
 }

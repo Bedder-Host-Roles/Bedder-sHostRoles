@@ -12,10 +12,10 @@ internal class Arrogance : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.ImpostorKilling;
     //==================================================================\\
 
-    private static OptionItem DefaultKillCooldown;
-    private static OptionItem ReduceKillCooldown;
-    private static OptionItem MinKillCooldown;
-    public static OptionItem BardChance;
+    private static OptionItem DefaultKillCooldown { get; set; }
+    private static OptionItem ReduceKillCooldown { get; set; }
+    private static OptionItem MinKillCooldown { get; set; }
+    public static OptionItem BardChance { get; private set; }
 
     private static readonly Dictionary<byte, float> NowCooldown = [];
 

@@ -17,15 +17,15 @@ internal class Mastermind : RoleBase
     public override bool IsExperimental => true;
     //==================================================================\\
 
-    private static OptionItem KillCooldown;
-    private static OptionItem TimeLimit;
-    private static OptionItem Delay;
+    private static OptionItem KillCooldown {get; set;}
+    private static OptionItem TimeLimit {get; set;}
+    private static OptionItem Delay {get; set;}
 
     private static readonly Dictionary<byte, long> ManipulatedPlayers = [];
     private static readonly Dictionary<byte, long> ManipulateDelays = [];
     private static readonly Dictionary<byte, float> TempKCDs = [];
 
-    private static float ManipulateCD;
+    private static float ManipulateCD {get; set;}
 
     public override void SetupCustomOption()
     {
@@ -80,7 +80,7 @@ internal class Mastermind : RoleBase
         });
     }
 
-    public override void OnFixedUpdate(PlayerControl mastermind, bool lowLoad, long nowTime, int timerLowLoad)
+    public override void OnFixedUpdate(PlayerControl player, bool lowLoad, long nowTime, int timerLowLoad)
     {
         if (lowLoad) return;
         if (ManipulatedPlayers.Count == 0 && ManipulateDelays.Count == 0) return;
@@ -102,15 +102,15 @@ internal class Mastermind : RoleBase
                 TempKCDs.TryAdd(pc.PlayerId, pc.killTimer);
                 pc.SetKillCooldown(time: 1f);
 
-                NotifyRoles(SpecifySeer: mastermind);
+                NotifyRoles(SpecifySeer: player);
             }
         }
 
         foreach (var x in ManipulatedPlayers)
         {
-            var player = GetPlayerById(x.Key);
+            var target = GetPlayerById(x.Key);
 
-            if (!player.IsAlive())
+            if (!target.IsAlive())
             {
                 ManipulatedPlayers.Remove(x.Key);
                 TempKCDs.Remove(x.Key);
@@ -121,15 +121,15 @@ internal class Mastermind : RoleBase
                 ManipulatedPlayers.Remove(x.Key);
                 TempKCDs.Remove(x.Key);
 
-                player.SetDeathReason(PlayerState.DeathReason.Suicide);
-                player.RpcMurderPlayer(player);
-                player.SetRealKiller(mastermind);
-                RPC.PlaySoundRPC(Sounds.KillSound, mastermind.PlayerId);
+                target.SetDeathReason(PlayerState.DeathReason.Suicide);
+                target.RpcMurderPlayer(target);
+                target.SetRealKiller(player);
+                RPC.PlaySoundRPC(Sounds.KillSound, player.PlayerId);
             }
 
             var time = TimeLimit.GetInt() - (GetTimeStamp() - x.Value);
 
-            player.Notify(string.Format(GetString("ManipulateNotify"), time), 1.1f);
+            target.Notify(string.Format(GetString("ManipulateNotify"), time), 1.1f);
         }
     }
 
@@ -142,7 +142,7 @@ internal class Mastermind : RoleBase
             {
                 pc.SetDeathReason(PlayerState.DeathReason.Suicide);
                 pc.RpcMurderPlayer(pc);
-                pc.SetRealKiller(GetPlayerById(_playerIdList.First()));
+                pc.SetRealKiller(GetPlayerById(_playerIdList[0]));
             }
         }
         ManipulateDelays.Clear();
@@ -156,7 +156,7 @@ internal class Mastermind : RoleBase
 
         ManipulatedPlayers.Remove(killer.PlayerId);
 
-        var mastermind = GetPlayerById(_playerIdList.First());
+        var mastermind = GetPlayerById(_playerIdList[0]);
         mastermind?.Notify(string.Format(GetString("ManipulatedKilled"), killer.GetRealName()), 4f);
         mastermind?.SetKillCooldown(time: KillCooldown.GetFloat());
         _ = new LateTask(() =>

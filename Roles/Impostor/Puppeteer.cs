@@ -19,7 +19,7 @@ internal class Puppeteer : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.ImpostorConcealing;
     //==================================================================\\
 
-    private static OptionItem PuppeteerDoubleKills;
+    private static OptionItem PuppeteerDoubleKills {get; set;}
 
     private static readonly Dictionary<byte, byte> PuppeteerList = [];
 
@@ -122,26 +122,23 @@ internal class Puppeteer : RoleBase
                 var target = Utils.GetPlayerById(min.Key);
                 var KillRange = ExtendedPlayerControl.GetKillDistances();
 
-                if (min.Value <= KillRange && puppet.CanMove && target.CanMove)
+                if (min.Value <= KillRange && puppet.CanMove && target.CanMove && puppet.RpcCheckAndMurder(target, true))
                 {
-                    if (puppet.RpcCheckAndMurder(target, true))
-                    {
-                        var puppeteerId = PuppeteerList[puppet.PlayerId];
-                        RPC.PlaySoundRPC(Sounds.KillSound, puppeteerId);
-                        puppet.RpcMurderPlayer(target);
-                        target.SetRealKiller(Utils.GetPlayerById(puppeteerId));
-                        Utils.MarkEveryoneDirtySettings();
-                        PuppeteerList.Remove(puppet.PlayerId);
-                        SendRPC(byte.MaxValue, puppet.PlayerId, 2);
-                        //Utils.NotifyRoles(SpecifySeer: puppet);
-                        Utils.NotifyRoles(SpecifySeer: Utils.GetPlayerById(puppeteerId), SpecifyTarget: puppet, ForceLoop: true);
+                    var puppeteerId = PuppeteerList[puppet.PlayerId];
+                    RPC.PlaySoundRPC(Sounds.KillSound, puppeteerId);
+                    puppet.RpcMurderPlayer(target);
+                    target.SetRealKiller(Utils.GetPlayerById(puppeteerId));
+                    Utils.MarkEveryoneDirtySettings();
+                    PuppeteerList.Remove(puppet.PlayerId);
+                    SendRPC(byte.MaxValue, puppet.PlayerId, 2);
+                    //Utils.NotifyRoles(SpecifySeer: puppet);
+                    Utils.NotifyRoles(SpecifySeer: Utils.GetPlayerById(puppeteerId), SpecifyTarget: puppet, ForceLoop: true);
 
-                        if (!puppet.IsTransformedNeutralApocalypse() && PuppeteerDoubleKills.GetBool())
-                        {
-                            puppet.SetDeathReason(PlayerState.DeathReason.Drained);
-                            puppet.RpcMurderPlayer(puppet);
-                            puppet.SetRealKiller(Utils.GetPlayerById(puppeteerId));
-                        }
+                    if (!puppet.IsTransformedNeutralApocalypse() && PuppeteerDoubleKills.GetBool())
+                    {
+                        puppet.SetDeathReason(PlayerState.DeathReason.Drained);
+                        puppet.RpcMurderPlayer(puppet);
+                        puppet.SetRealKiller(Utils.GetPlayerById(puppeteerId));
                     }
                 }
             }
@@ -154,11 +151,11 @@ internal class Puppeteer : RoleBase
         SendRPC(byte.MaxValue, byte.MaxValue, 0);
     }
 
-    public override string GetMark(PlayerControl seer, PlayerControl target = null, bool isForMeeting = false)
+    public override string GetMark(PlayerControl seer, PlayerControl seen, bool isForMeeting = false)
     {
-        if (target == null || isForMeeting) return string.Empty;
+        if (seen == null || isForMeeting) return string.Empty;
 
-        return (PuppeteerList.ContainsValue(seer.PlayerId) && PuppeteerList.ContainsKey(target.PlayerId)) ? Utils.ColorString(Utils.GetRoleColor(CustomRoles.Puppeteer), "◆") : "";
+        return (PuppeteerList.ContainsValue(seer.PlayerId) && PuppeteerList.ContainsKey(seen.PlayerId)) ? Utils.ColorString(Utils.GetRoleColor(CustomRoles.Puppeteer), "◆") : "";
     }
 
     public override void SetAbilityButtonText(HudManager hud, byte playerId)

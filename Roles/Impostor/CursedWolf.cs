@@ -14,8 +14,8 @@ internal class CursedWolf : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.ImpostorKilling;
     //==================================================================\\
 
-    private static OptionItem GuardSpellTimes;
-    private static OptionItem KillAttacker;
+    private static OptionItem GuardSpellTimes {get; set;}
+    private static OptionItem KillAttacker {get; set;}
 
     public override void SetupCustomOption()
     {

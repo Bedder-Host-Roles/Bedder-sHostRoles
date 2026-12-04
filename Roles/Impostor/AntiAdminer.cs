@@ -20,12 +20,12 @@ internal class AntiAdminer : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.ImpostorSupport;
     //==================================================================\\
 
-    private static OptionItem CanCheckCamera;
+    private static OptionItem CanCheckCamera { get; set; }
 
-    private static bool IsAdminWatch;
-    private static bool IsVitalWatch;
-    private static bool IsDoorLogWatch;
-    private static bool IsCameraWatch;
+    private static bool IsAdminWatch { get; set; }
+    private static bool IsVitalWatch { get; set; }
+    private static bool IsDoorLogWatch { get; set; }
+    private static bool IsCameraWatch { get; set; }
 
     public override void SetupCustomOption()
     {
@@ -40,11 +40,13 @@ internal class AntiAdminer : RoleBase
         IsCameraWatch = false;
     }
 
-    private static int Count = 0;
+    private static int Count { get; set; } = 0;
     public override void OnFixedUpdate(PlayerControl player, bool lowLoad, long nowTime, int timerLowLoad)
     {
         if (lowLoad) return;
-        Count--; if (Count > 0) return; Count = 3;
+        Count--; 
+        if (Count > 0) return; 
+        Count = 3;
 
         bool Admin = false, Camera = false, DoorLog = false, Vital = false;
         foreach (PlayerControl pc in Main.EnumerateAlivePlayerControls())
@@ -126,11 +128,8 @@ internal class AntiAdminer : RoleBase
             IsCameraWatch = Camera;
         }
 
-        if (isChange)
-        {
-            if (_Player)
+        if (isChange &&_Player)
                 NotifyRoles(SpecifySeer: _Player, ForceLoop: false);
-        }
     }
     public override string GetSuffix(PlayerControl seer, PlayerControl seen, bool isForMeeting = false)
     {

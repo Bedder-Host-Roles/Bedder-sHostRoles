@@ -7,7 +7,7 @@ namespace BHR.Roles.Impostor;
 
 internal class Vampire : RoleBase
 {
-    private class BittenInfo(byte vampierId, float killTimer)
+    private sealed class BittenInfo(byte vampierId, float killTimer)
     {
         public byte VampireId = vampierId;
         public float KillTimer = killTimer;
@@ -20,9 +20,9 @@ internal class Vampire : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.ImpostorConcealing;
     //==================================================================\\
 
-    private static OptionItem OptionKillDelay;
-    private static OptionItem CanVent;
-    private static OptionItem ActionModeOpt;
+    private static OptionItem OptionKillDelay {get; set;}
+    private static OptionItem CanVent {get; set;}
+    private static OptionItem ActionModeOpt {get; set;}
 
     [Obfuscation(Exclude = true)]
     private enum ActionModeList
@@ -30,9 +30,9 @@ internal class Vampire : RoleBase
         Vampire_OnlyBites,
         TriggerDouble
     }
-    private static ActionModeList NowActionMode;
+    private static ActionModeList NowActionMode {get; set;}
 
-    private static float KillDelay = new();
+    private static float KillDelay {get; set;} = new();
     private static readonly Dictionary<byte, BittenInfo> BittenPlayers = [];
 
     public override void SetupCustomOption()
@@ -92,10 +92,10 @@ internal class Vampire : RoleBase
         return false;
     }
 
-    public override void OnFixedUpdate(PlayerControl vampire, bool lowLoad, long nowTime, int timerLowLoad)
+    public override void OnFixedUpdate(PlayerControl player, bool lowLoad, long nowTime, int timerLowLoad)
     {
-        var vampireId = vampire.PlayerId;
-        List<byte> targetList = new(BittenPlayers.Where(b => b.Value.VampireId == vampireId).Select(b => b.Key));
+        var vampireId = player.PlayerId;
+        List<byte> targetList = [.. BittenPlayers.Where(b => b.Value.VampireId == vampireId).Select(b => b.Key)];
 
         foreach (var targetId in targetList)
         {
@@ -106,7 +106,7 @@ internal class Vampire : RoleBase
                 Logger.Info("KillTimer >= KillDelay", "Vampire");
 
                 var target = targetId.GetPlayer();
-                KillBitten(vampire, target);
+                KillBitten(player, target);
                 BittenPlayers.Remove(targetId);
             }
             else
@@ -145,13 +145,13 @@ internal class Vampire : RoleBase
         }
     }
 
-    public override void OnReportDeadBody(PlayerControl reporter, NetworkedPlayerInfo deadBody)
+    public override void OnReportDeadBody(PlayerControl reporter, NetworkedPlayerInfo target)
     {
         foreach (var targetId in BittenPlayers.Keys)
         {
-            var target = Utils.GetPlayerById(targetId);
+            var tar = Utils.GetPlayerById(targetId);
             var vampire = Utils.GetPlayerById(BittenPlayers[targetId].VampireId);
-            KillBitten(vampire, target);
+            KillBitten(vampire, tar);
         }
         BittenPlayers.Clear();
     }

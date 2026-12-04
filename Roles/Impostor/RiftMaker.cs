@@ -18,15 +18,15 @@ internal class RiftMaker : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.ImpostorConcealing;
     //==================================================================\\
 
-    private static OptionItem SSCooldown;
-    private static OptionItem KillCooldown;
-    private static OptionItem TPCooldownOpt;
-    private static OptionItem RiftRadius;
+    private static OptionItem SSCooldown {get; set;}
+    private static OptionItem KillCooldown {get; set;}
+    private static OptionItem TPCooldownOpt {get; set;}
+    private static OptionItem RiftRadius {get; set;}
 
     private readonly Dictionary<Vector2, RiftPortal> MarkedLocation = [];
     private Vector2 Lastadded = Vector2.zero;
     private static readonly Dictionary<byte, long> LastTP = [];
-    private static float TPCooldown = new();
+    private static float TPCooldown {get; set;} = new();
 
     public override void SetupCustomOption()
     {
@@ -55,8 +55,7 @@ internal class RiftMaker : RoleBase
         TPCooldown = TPCooldownOpt.GetFloat();
     }
 
-    public override void SetAbilityButtonText(HudManager hud, byte id) => hud.AbilityButton.OverrideText(Translator.GetString("RiftMakerButtonText"));
-    // public override Sprite GetAbilityButtonSprite(PlayerControl player, bool shapeshifting) => CustomButton.Get("Create Rift");
+    public override void SetAbilityButtonText(HudManager hud, byte playerId) => hud.AbilityButton.OverrideText(Translator.GetString("RiftMakerButtonText"));
 
     private void SendRPC(byte riftID, int operate) // Something here is throwing a null ref
     {
@@ -130,12 +129,8 @@ internal class RiftMaker : RoleBase
 
         var currentPos = shapeshifter.GetCustomPosition();
         var totalMarked = MarkedLocation.Count;
-        if (totalMarked == 1 && Utils.GetDistance(currentPos, MarkedLocation.ElementAt(0).Key) <= 5f)
-        {
-            shapeshifter.Notify(GetString("RiftsTooClose"));
-            return;
-        }
-        else if (totalMarked == 2 && Utils.GetDistance(currentPos, MarkedLocation.ElementAt(1).Key) <= 5f)
+        if ((totalMarked == 1 && Utils.GetDistance(currentPos, MarkedLocation.ElementAt(0).Key) <= 5f) ||
+             (totalMarked == 2 && Utils.GetDistance(currentPos, MarkedLocation.ElementAt(1).Key) <= 5f))
         {
             shapeshifter.Notify(GetString("RiftsTooClose"));
             return;
@@ -203,7 +198,6 @@ internal class RiftMaker : RoleBase
         //SENDRPC
         SendRPC(playerId, 2);
         player.RpcTeleport(TPto);
-        return;
     }
 
     public override void AfterMeetingTasks()
