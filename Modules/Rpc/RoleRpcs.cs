@@ -136,14 +136,6 @@ namespace BHR.Modules.Rpc
             EndAndSend(sender);
         }
 
-        public static void SendSetCurrentDousingTarget(uint netId, byte arsonistId, byte targetId)
-        {
-            var sender = StartRoleRpc(nameof(CustomRPC.SetCurrentDousingTarget), netId, CustomRPC.SetCurrentDousingTarget);
-            sender.stream.Write(arsonistId);
-            sender.stream.Write(targetId);
-            EndAndSend(sender);
-        }
-
         public static void SendSetEvilTrackerTarget(uint netId, byte trackerId, byte targetId)
         {
             var sender = StartRoleRpc(nameof(CustomRPC.SetEvilTrackerTarget), netId, CustomRPC.SetEvilTrackerTarget);
@@ -166,14 +158,6 @@ namespace BHR.Modules.Rpc
             var sender = StartRoleRpc(nameof(CustomRPC.SetCrewpostorTasksDone), netId, CustomRPC.SetCrewpostorTasksDone);
             sender.stream.Write(playerId);
             sender.stream.WritePacked(tasksDone);
-            EndAndSend(sender);
-        }
-
-        public static void SendSetCurrentDrawTarget(uint netId, byte revoId, byte targetId)
-        {
-            var sender = StartRoleRpc(nameof(CustomRPC.SetCurrentDrawTarget), netId, CustomRPC.SetCurrentDrawTarget);
-            sender.stream.Write(revoId);
-            sender.stream.Write(targetId);
             EndAndSend(sender);
         }
 
