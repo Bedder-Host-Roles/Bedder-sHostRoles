@@ -85,12 +85,10 @@ public enum CustomRPC : byte // 182/255 USED
     BetterCheck = 150,
 
     SendFireworkerState,
-    SetCurrentDousingTarget,
     SetEvilTrackerTarget,
 
     SetDrawPlayer,
     SetCrewpostorTasksDone,
-    SetCurrentDrawTarget,
     SyncJailerData,
     SetInspectorLimit,
     KeeperRPC,
@@ -510,14 +508,8 @@ internal class RPCHandlerPatch
             case CustomRPC.SendFireworkerState:
                 Fireworker.ReceiveRPC(reader);
                 break;
-            case CustomRPC.SetCurrentDousingTarget:
-                Arsonist.ReceiveCurrentDousingTargetRPC(reader);
-                break;
             case CustomRPC.SetDousedPlayer:
                 Arsonist.ReceiveSetDousedPlayerRPC(reader);
-                break;
-            case CustomRPC.SetCurrentDrawTarget:
-                Revolutionist.ReceiveSetCurrentDrawTarget(reader);
                 break;
             case CustomRPC.SetEvilTrackerTarget:
                 EvilTracker.ReceiveRPC(reader);
