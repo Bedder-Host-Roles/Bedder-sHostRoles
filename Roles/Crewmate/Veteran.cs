@@ -20,9 +20,9 @@ internal class Veteran : RoleBase
     public override bool BlockMoveInVent(PlayerControl pc) => true;
     //==================================================================\\
 
-    private static OptionItem VeteranSkillCooldown;
-    private static OptionItem VeteranSkillDuration;
-    private static OptionItem VeteranSkillMaxOfUseage;
+    private static OptionItem VeteranSkillCooldown {get; set;}
+    private static OptionItem VeteranSkillDuration {get; set;}
+    private static OptionItem VeteranSkillMaxOfUseage {get; set;}
 
     private static readonly Dictionary<byte, long> VeteranInProtect = [];
 
@@ -62,25 +62,24 @@ internal class Veteran : RoleBase
             or CustomRoles.Jinx)
             return true;
 
-        if (killer.PlayerId != target.PlayerId && VeteranInProtect.TryGetValue(target.PlayerId, out var time))
-            if (time + VeteranSkillDuration.GetInt() >= GetTimeStamp())
+        if (killer.PlayerId != target.PlayerId && VeteranInProtect.TryGetValue(target.PlayerId, out var time) &&time + VeteranSkillDuration.GetInt() >= GetTimeStamp())
+        {
+            if (!killer.IsAlive()) return false;
+            if (killer.Is(CustomRoles.Pestilence) || killer.Is(CustomRoles.War))
             {
-                if (!killer.IsAlive()) return false;
-                if (killer.Is(CustomRoles.Pestilence) || killer.Is(CustomRoles.War))
-                {
-                    killer.RpcMurderPlayer(target);
-                    target.SetRealKiller(killer);
-                    Logger.Info($"{killer.GetRealName()} kill {target.GetRealName()} because killer Pestilence or War", "Veteran");
-                    return false;
-                }
-                else
-                {
-                    target.RpcMurderPlayer(killer);
-                    killer.SetRealKiller(target);
-                    Logger.Info($"{target.GetRealName()} kill {killer.GetRealName()}", "Veteran");
-                    return false;
-                }
+                killer.RpcMurderPlayer(target);
+                target.SetRealKiller(killer);
+                Logger.Info($"{killer.GetRealName()} kill {target.GetRealName()} because killer Pestilence or War", "Veteran");
+                return false;
             }
+            else
+            {
+                target.RpcMurderPlayer(killer);
+                killer.SetRealKiller(target);
+                Logger.Info($"{target.GetRealName()} kill {killer.GetRealName()}", "Veteran");
+                return false;
+            }
+        }
         return true;
     }
     public override void OnFixedUpdate(PlayerControl player, bool lowLoad, long nowTime, int timerLowLoad)
@@ -127,7 +126,7 @@ internal class Veteran : RoleBase
 
     public override void OnReportDeadBody(PlayerControl reporter, NetworkedPlayerInfo target) => VeteranInProtect.Clear();
 
-    public override void SetAbilityButtonText(HudManager hud, byte id)
+    public override void SetAbilityButtonText(HudManager hud, byte playerId)
     {
         hud.AbilityButton.buttonLabelText.text = GetString("VeteranVentButtonText");
     }

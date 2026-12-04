@@ -17,7 +17,7 @@ internal class Stoner : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.CrewmateInvestigative;
     //==================================================================\\
 
-    private static OptionItem JointUses;
+    private static OptionItem JointUses {get; set;}
 
     public override void SetupCustomOption()
     {
@@ -47,17 +47,13 @@ internal class Stoner : RoleBase
 
         // Vanilla clients use the real Shapeshifter target picker. The custom
         // role still intercepts the transformation and never performs one.
-        var stoner = Utils.GetPlayerById(playerId);
+        var stoner = GetPlayerById(playerId);
         if (AmongUsClient.Instance != null && AmongUsClient.Instance.AmHost
             && stoner != null && !stoner.IsModded())
         {
             stoner.RpcSetRoleDesync(RoleTypes.Shapeshifter, stoner.OwnerId);
             stoner.RpcResetAbilityCooldown();
         }
-    }
-
-    public override void Remove(byte playerId)
-    {
     }
 
     public override void ApplyGameOptions(IGameOptions opt, byte playerId)
@@ -72,7 +68,7 @@ internal class Stoner : RoleBase
 
     // Stoner never receives a lethal kill button. Its only active ability is
     // the target-selecting Seer button supplied by the shapeshifter base role.
-    public override bool CanUseKillButton(PlayerControl player) => false;
+    public override bool CanUseKillButton(PlayerControl pc) => false;
 
     public override bool OnCheckShapeshift(
         PlayerControl shapeshifter,
@@ -168,9 +164,9 @@ internal class Stoner : RoleBase
     public override Sprite GetAbilityButtonSprite(PlayerControl player, bool shapeshifting)
         => CustomButton.Get("Examine");
 
-    public override string GetLowerText(PlayerControl seer, PlayerControl target = null, bool isForMeeting = false, bool isForHud = false)
+    public override string GetLowerText(PlayerControl seer, PlayerControl seen = null, bool isForMeeting = false, bool isForHud = false)
     {
-        if (seer == null || seer.PlayerId != target?.PlayerId || isForMeeting)
+        if (seer == null || seer.PlayerId != seen?.PlayerId || isForMeeting)
             return string.Empty;
 
         return ColorString(

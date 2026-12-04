@@ -16,13 +16,13 @@ internal class Telecommunication : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.CrewmatePower;
     //==================================================================\\
 
-    private static OptionItem CanCheckCamera;
-    private static OptionItem CanVent;
+    private static OptionItem CanCheckCamera {get; set;}
+    private static OptionItem CanVent {get; set;}
 
-    private static bool IsAdminWatch;
-    private static bool IsVitalWatch;
-    private static bool IsDoorLogWatch;
-    private static bool IsCameraWatch;
+    private static bool IsAdminWatch {get; set;}
+    private static bool IsVitalWatch {get; set;}
+    private static bool IsDoorLogWatch {get; set;}
+    private static bool IsCameraWatch {get; set;}
 
     public override void SetupCustomOption()
     {
@@ -40,7 +40,7 @@ internal class Telecommunication : RoleBase
 
     public static bool CanUseVent() => CanVent.GetBool();
 
-    private static int Count = 0;
+    private static int Count {get; set;} = 0;
     public override void ApplyGameOptions(IGameOptions opt, byte playerId)
     {
         AURoleOptions.EngineerCooldown = 1f;
@@ -49,7 +49,9 @@ internal class Telecommunication : RoleBase
     public override void OnFixedUpdate(PlayerControl player, bool lowLoad, long nowTime, int timerLowLoad)
     {
         if (lowLoad) return;
-        Count--; if (Count > 0) return; Count = 5;
+        Count--; 
+        if (Count > 0) return; 
+        Count = 5;
 
         bool Admin = false, Camera = false, DoorLog = false, Vital = false;
         foreach (PlayerControl pc in Main.EnumerateAlivePlayerControls())
@@ -139,7 +141,7 @@ internal class Telecommunication : RoleBase
             }
         }
     }
-    public override string GetSuffix(PlayerControl seer, PlayerControl seen = null, bool isForMeeting = false)
+    public override string GetSuffix(PlayerControl seer, PlayerControl seen, bool isForMeeting = false)
     {
         if (seer.PlayerId != seen.PlayerId || isForMeeting) return string.Empty;
 

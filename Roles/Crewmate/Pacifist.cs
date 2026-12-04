@@ -19,8 +19,8 @@ internal class Pacifist : RoleBase
     public override bool BlockMoveInVent(PlayerControl pc) => true;
     //==================================================================\\
 
-    private static OptionItem PacifistCooldown;
-    private static OptionItem PacifistMaxOfUseage;
+    private static OptionItem PacifistCooldown {get; set;}
+    private static OptionItem PacifistMaxOfUseage {get; set;}
 
     public override void SetupCustomOption()
     {
@@ -29,7 +29,7 @@ internal class Pacifist : RoleBase
             .SetValueFormat(OptionFormat.Seconds);
         PacifistMaxOfUseage = IntegerOptionItem.Create(Id + 11, GeneralOption.SkillLimitTimes, new(0, 20, 1), 3, TabGroup.CrewmateRoles, false).SetParent(CustomRoleSpawnChances[CustomRoles.Pacifist])
             .SetValueFormat(OptionFormat.Times);
-        PacifistAbilityUseGainWithEachTaskCompleted = FloatOptionItem.Create(9204, "AbilityUseGainWithEachTaskCompleted", new(0f, 5f, 0.1f), 1f, TabGroup.CrewmateRoles, false).SetParent(CustomRoleSpawnChances[CustomRoles.Pacifist])
+        PacifistAbilityUseGainWithEachTaskCompleted = FloatOptionItem.Create(Id + 4, "AbilityUseGainWithEachTaskCompleted", new(0f, 5f, 0.1f), 1f, TabGroup.CrewmateRoles, false).SetParent(CustomRoleSpawnChances[CustomRoles.Pacifist])
             .SetValueFormat(OptionFormat.Times);
     }
     public override void Add(byte playerId)
@@ -77,7 +77,7 @@ internal class Pacifist : RoleBase
     public override bool CheckBootFromVent(PlayerPhysics physics, int ventId)
         => physics.myPlayer.GetAbilityUseLimit() < 1;
 
-    public override void SetAbilityButtonText(HudManager hud, byte id)
+    public override void SetAbilityButtonText(HudManager hud, byte playerId)
     {
         hud.ReportButton.OverrideText(GetString("ReportButtonText"));
         hud.AbilityButton.buttonLabelText.text = GetString("PacifistVentButtonText");

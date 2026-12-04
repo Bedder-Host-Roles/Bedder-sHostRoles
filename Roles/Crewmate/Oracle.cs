@@ -18,9 +18,9 @@ internal class Oracle : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.CrewmateInvestigative;
     //==================================================================\\
 
-    private static OptionItem CheckLimitOpt;
-    private static OptionItem FailChance;
-    private static OptionItem ChangeRecruitTeam;
+    private static OptionItem CheckLimitOpt {get; set;}
+    private static OptionItem FailChance {get; set;}
+    private static OptionItem ChangeRecruitTeam {get; set;}
 
     private readonly HashSet<byte> DidVote = [];
 
@@ -52,106 +52,98 @@ internal class Oracle : RoleBase
         return OnJudge(voter, target);
     }
 
-    public override bool OnJudge(PlayerControl player, PlayerControl target)
+    private static void GetOracleFailMessage(ref string text)
     {
-        if (player == null || target == null) return true;
-        if (DidVote.Contains(player.PlayerId)) return true;
-        DidVote.Add(player.PlayerId);
-
-        var abilityUse = player.GetAbilityUseLimit();
-        if (abilityUse < 1)
+        int random_number_1 = IRandom.Instance.Next(100);
+        if (random_number_1 < FailChance.GetInt())
         {
-            SendMessage(GetString("OracleCheckReachLimit"), player.PlayerId, ColorString(GetRoleColor(CustomRoles.Oracle), GetString("Oracle").ToUpper()));
-            return true;
-        }
-
-        player.RpcRemoveAbilityUse();
-        abilityUse--;
-
-        if (player.PlayerId == target.PlayerId)
-        {
-            SendMessage(GetString("OracleCheckSelfMsg") + "\n\n" + string.Format(GetString("OracleCheckLimit"), abilityUse), player.PlayerId, ColorString(GetRoleColor(CustomRoles.Oracle), GetString("Oracle").ToUpper()));
-            return true;
-        }
-
-        {
-            string msg;
-
-            {
-                bool targetIsVM = false;
-                if (target.Is(CustomRoles.VoodooMaster) && VoodooMaster.Dolls[target.PlayerId].Count > 0)
-                {
-                    target = GetPlayerById(VoodooMaster.Dolls[target.PlayerId].Where(x => x.GetPlayer().IsAlive()).ToList().RandomElement());
-                    SendMessage(string.Format(GetString("VoodooMasterTargetInMeeting"), target.GetRealName()), Utils.GetPlayerListByRole(CustomRoles.VoodooMaster).First().PlayerId);
-                    targetIsVM = true;
-                }
-                var targetName = target.GetRealName();
-                if (targetIsVM) targetName = Utils.GetPlayerListByRole(CustomRoles.VoodooMaster).First().GetRealName();
-                string text = "Crewmate";
-                if (ChangeRecruitTeam.GetBool())
-                {
-                    if (Lich.IsCursed(target)) text = "Neutral";
-                    else if (target.Is(CustomRoles.Admired) || target.Is(CustomRoles.Narc)) text = "Crewmate";
-                    else if (Illusionist.IsCovIllusioned(target.PlayerId)) text = "Crewmate";
-                    else if (Illusionist.IsNonCovIllusioned(target.PlayerId)) text = "Coven";
-                    else if (target.GetCustomRole().IsImpostorTeamV2() || target.GetCustomSubRoles().Any(role => role.IsImpostorTeamV2())) text = "Impostor";
-                    else if (target.GetCustomRole().IsNeutralTeamV2() || target.GetCustomSubRoles().Any(role => role.IsNeutralTeamV2())) text = "Neutral";
-                    else if (target.IsPlayerCoven() || target.Is(CustomRoles.Enchanted)) text = "Coven";
-                    else if (target.GetCustomRole().IsCrewmateTeamV2() && (target.GetCustomSubRoles().Any(role => role.IsCrewmateTeamV2()) || (target.GetCustomSubRoles().Count == 0))) text = "Crewmate";
-                }
-                else
-                {
-                    if (Lich.IsCursed(target)) text = "Neutral";
-                    else if (Illusionist.IsCovIllusioned(target.PlayerId)) text = "Crewmate";
-                    else if (Illusionist.IsNonCovIllusioned(target.PlayerId)) text = "Coven";
-                    else if (target.Is(CustomRoles.Narc)) text = "Crewmate";
-                    else if (target.Is(Custom_Team.Impostor) && !target.Is(CustomRoles.Trickster)) text = "Impostor";
-                    else if (target.GetCustomRole().IsNeutral()) text = "Neutral";
-                    else if (target.Is(Custom_Team.Coven)) text = "Coven";
-                    else text = "Crewmate";
-                }
-
-                if (FailChance.GetInt() > 0)
-                {
-                    int random_number_1 = IRandom.Instance.Next(100);
-                    if (random_number_1 < FailChance.GetInt())
-                    {
-                        int random_number_2 = IRandom.Instance.Next(1, 4);
-                        if (text == "Crewmate")
-                        {
-                            if (random_number_2 == 1) text = "Neutral";
-                            if (random_number_2 == 2) text = "Impostor";
-                            if (random_number_2 == 3) text = "Coven";
-                        }
-                        if (text == "Neutral")
-                        {
-                            if (random_number_2 == 1) text = "Crewmate";
-                            if (random_number_2 == 2) text = "Impostor";
-                            if (random_number_2 == 3) text = "Coven";
-                        }
-                        if (text == "Impostor")
-                        {
-                            if (random_number_2 == 1) text = "Neutral";
-                            if (random_number_2 == 2) text = "Crewmate";
-                            if (random_number_2 == 3) text = "Coven";
-                        }
-                        if (text == "Coven")
-                        {
-                            if (random_number_2 == 1) text = "Crewmate";
-                            if (random_number_2 == 2) text = "Impostor";
-                            if (random_number_2 == 3) text = "Neutral";
-                        }
-                    }
-                }
-                msg = string.Format(GetString("OracleCheck." + text), targetName);
-            }
-
-            SendMessage(GetString("OracleCheck") + "\n" + msg + "\n\n" + string.Format(GetString("OracleCheckLimit"), abilityUse), player.PlayerId, ColorString(GetRoleColor(CustomRoles.Oracle), GetString("Oracle").ToUpper()));
-            SendMessage(GetString("VoteHasReturned"), player.PlayerId, title: ColorString(GetRoleColor(CustomRoles.Oracle), string.Format(GetString("VoteAbilityUsed"), GetString("Oracle"))), addToHistory: false);
-            return false;
+            var lookup = new List<string> { "Crewmate", "Neutral", "Impostor", "Coven" };
+            int random_number_2 = IRandom.Instance.Next(1, 4);
+            var current = lookup.IndexOf(text);
+            var newIndex = (current + random_number_2) % lookup.Count;
+            text = lookup[newIndex];
         }
     }
-    public override void OnReportDeadBody(PlayerControl reporter, NetworkedPlayerInfo tagret)
+
+    private static void GetOracleMessageConsiderRecruit(PlayerControl target, ref string text)
+    {
+        if (Lich.IsCursed(target)) text = "Neutral";
+        else if (target.Is(CustomRoles.Admired) || target.Is(CustomRoles.Narc)) text = "Crewmate";
+        else if (Illusionist.IsCovIllusioned(target.PlayerId)) text = "Crewmate";
+        else if (Illusionist.IsNonCovIllusioned(target.PlayerId)) text = "Coven";
+        else if (target.GetCustomRole().IsImpostorTeamV2() || target.GetCustomSubRoles().Any(role => role.IsImpostorTeamV2())) text = "Impostor";
+        else if (target.GetCustomRole().IsNeutralTeamV2() || target.GetCustomSubRoles().Any(role => role.IsNeutralTeamV2())) text = "Neutral";
+        else if (target.IsPlayerCoven() || target.Is(CustomRoles.Enchanted)) text = "Coven";
+        else if (target.GetCustomRole().IsCrewmateTeamV2() && (target.GetCustomSubRoles().Any(role => role.IsCrewmateTeamV2()) || (target.GetCustomSubRoles().Count == 0))) text = "Crewmate";
+    }
+
+    private static void GetOracleMessage(PlayerControl target, ref string text)
+    {
+        if (Lich.IsCursed(target)) text = "Neutral";
+        else if (Illusionist.IsCovIllusioned(target.PlayerId)) text = "Crewmate";
+        else if (Illusionist.IsNonCovIllusioned(target.PlayerId)) text = "Coven";
+        else if (target.Is(CustomRoles.Narc)) text = "Crewmate";
+        else if (target.Is(Custom_Team.Impostor) && !target.Is(CustomRoles.Trickster)) text = "Impostor";
+        else if (target.GetCustomRole().IsNeutral()) text = "Neutral";
+        else if (target.Is(Custom_Team.Coven)) text = "Coven";
+        else text = "Crewmate";
+    }
+
+    private static string GetOracleCheckMessage(PlayerControl target)
+    {
+        bool targetIsVM = false;
+        if (target.Is(CustomRoles.VoodooMaster) && VoodooMaster.Dolls[target.PlayerId].Count > 0)
+        {
+            target = GetPlayerById(VoodooMaster.Dolls[target.PlayerId].Where(x => x.GetPlayer().IsAlive()).ToList().RandomElement());
+            SendMessage(string.Format(GetString("VoodooMasterTargetInMeeting"), target.GetRealName()), Utils.GetPlayerListByRole(CustomRoles.VoodooMaster)[0].PlayerId);
+            targetIsVM = true;
+        }
+        var targetName = target.GetRealName();
+        if (targetIsVM) targetName = Utils.GetPlayerListByRole(CustomRoles.VoodooMaster)[0].GetRealName();
+        string text = "Crewmate";
+        if (ChangeRecruitTeam.GetBool())
+        {
+            GetOracleMessageConsiderRecruit(target, ref text);
+        }
+        else
+        {
+            GetOracleMessage(target, ref text);
+        }
+
+        if (FailChance.GetInt() > 0)
+        {
+            GetOracleFailMessage(ref text);
+        }
+        return string.Format(GetString("OracleCheck." + text), targetName);
+    }
+
+    public override bool OnJudge(PlayerControl voter, PlayerControl target)
+    {
+        if (voter == null || target == null) return true;
+        if (DidVote.Contains(voter.PlayerId)) return true;
+        DidVote.Add(voter.PlayerId);
+
+        var abilityUse = voter.GetAbilityUseLimit();
+        if (abilityUse < 1)
+        {
+            SendMessage(GetString("OracleCheckReachLimit"), voter.PlayerId, ColorString(GetRoleColor(CustomRoles.Oracle), GetString("Oracle").ToUpper()));
+            return true;
+        }
+
+        voter.RpcRemoveAbilityUse();
+        abilityUse--;
+
+        if (voter.PlayerId == target.PlayerId)
+        {
+            SendMessage(GetString("OracleCheckSelfMsg") + "\n\n" + string.Format(GetString("OracleCheckLimit"), abilityUse), voter.PlayerId, ColorString(GetRoleColor(CustomRoles.Oracle), GetString("Oracle").ToUpper()));
+            return true;
+        }
+
+        SendMessage(GetString("OracleCheck") + "\n" + GetOracleCheckMessage(target) + "\n\n" + string.Format(GetString("OracleCheckLimit"), abilityUse), voter.PlayerId, ColorString(GetRoleColor(CustomRoles.Oracle), GetString("Oracle").ToUpper()));
+        SendMessage(GetString("VoteHasReturned"), voter.PlayerId, title: ColorString(GetRoleColor(CustomRoles.Oracle), string.Format(GetString("VoteAbilityUsed"), GetString("Oracle"))), addToHistory: false);
+        return false;
+    }
+    public override void OnReportDeadBody(PlayerControl reporter, NetworkedPlayerInfo target)
     {
         DidVote.Clear();
     }

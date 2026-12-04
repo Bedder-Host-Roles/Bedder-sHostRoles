@@ -20,9 +20,9 @@ internal class TimeMaster : RoleBase
     public override bool BlockMoveInVent(PlayerControl pc) => true;
     //==================================================================\\
 
-    private static OptionItem TimeMasterSkillCooldown;
-    private static OptionItem TimeMasterSkillDuration;
-    private static OptionItem TimeMasterMaxUses;
+    private static OptionItem TimeMasterSkillCooldown {get; set;}
+    private static OptionItem TimeMasterSkillDuration {get; set;}
+    private static OptionItem TimeMasterMaxUses {get; set;}
 
     private static readonly Dictionary<byte, Vector2> TimeMasterBackTrack = [];
     private static readonly Dictionary<byte, int> TimeMasterNum = [];
@@ -56,7 +56,7 @@ internal class TimeMaster : RoleBase
         AURoleOptions.EngineerCooldown = TimeMasterSkillCooldown.GetFloat();
         AURoleOptions.EngineerInVentMaxTime = 1;
     }
-    public override void SetAbilityButtonText(HudManager hud, byte id)
+    public override void SetAbilityButtonText(HudManager hud, byte playerId)
     {
         hud.ReportButton.OverrideText(GetString("ReportButtonText"));
         hud.AbilityButton.buttonLabelText.text = GetString("TimeMasterVentButtonText");
@@ -73,25 +73,21 @@ internal class TimeMaster : RoleBase
     }
     public override bool OnCheckMurderAsTarget(PlayerControl killer, PlayerControl target)
     {
-        if (TimeMasterInProtect.ContainsKey(target.PlayerId) && killer.PlayerId != target.PlayerId)
-            if (TimeMasterInProtect[target.PlayerId] + TimeMasterSkillDuration.GetInt() >= GetTimeStamp(DateTime.UtcNow))
+        if (TimeMasterInProtect.ContainsKey(target.PlayerId) && killer.PlayerId != target.PlayerId && TimeMasterInProtect[target.PlayerId] + TimeMasterSkillDuration.GetInt() >= GetTimeStamp(DateTime.UtcNow))
+        {
+            foreach (var player in Main.EnumeratePlayerControls())
             {
-                foreach (var player in Main.EnumeratePlayerControls())
+                if (!killer.Is(CustomRoles.Pestilence) && TimeMasterBackTrack.TryGetValue(player.PlayerId, out var position) &&player.CanBeTeleported())
                 {
-                    if (!killer.Is(CustomRoles.Pestilence) && TimeMasterBackTrack.TryGetValue(player.PlayerId, out var position))
-                    {
-                        if (player.CanBeTeleported())
-                        {
-                            player.RpcTeleport(position);
-                        }
-                    }
+                    player.RpcTeleport(position);
                 }
-                killer.SetKillCooldown(target: target, forceAnime: true);
-                return false;
             }
+            killer.SetKillCooldown(target: target, forceAnime: true);
+            return false;
+        }
         return true;
     }
-    public override void OnEnterVent(PlayerControl pc, Vent currentVent)
+    public override void OnEnterVent(PlayerControl pc, Vent vent)
     {
         if (pc.GetAbilityUseLimit() >= 1)
         {
@@ -116,7 +112,7 @@ internal class TimeMaster : RoleBase
                     }
                     else if (pc == player)
                     {
-                        player?.MyPhysics?.RpcBootFromVent(Main.LastEnteredVent.TryGetValue(player.PlayerId, out var vent) ? vent.Id : player.PlayerId);
+                        player?.MyPhysics?.RpcBootFromVent(Main.LastEnteredVent.TryGetValue(player.PlayerId, out var lastVent) ? lastVent.Id : player.PlayerId);
                     }
 
                     TimeMasterBackTrack.Remove(player.PlayerId);

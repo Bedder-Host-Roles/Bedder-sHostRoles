@@ -13,7 +13,7 @@ internal class Transporter : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.CrewmateBasic;
     //==================================================================\\
 
-    private static OptionItem TransporterTeleportMax;
+    private static OptionItem TransporterTeleportMax {get; set;}
 
     public override void SetupCustomOption()
     {
@@ -29,7 +29,6 @@ internal class Transporter : RoleBase
         {
             Logger.Info($"Transporter: {player.GetNameWithRole().RemoveHtmlTags()} completed the task", "Transporter");
 
-            var rd = IRandom.Instance;
             List<PlayerControl> AllAlivePlayer = [.. Main.EnumerateAlivePlayerControls().Where(x => x.CanBeTeleported())];
 
             if (AllAlivePlayer.Count >= 2)

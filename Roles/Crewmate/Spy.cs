@@ -15,12 +15,11 @@ internal class Spy : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.CrewmateSupport;
     //==================================================================\\
 
-    private static OptionItem SpyRedNameDur;
-    private static OptionItem UseLimitOpt;
-    private static OptionItem SpyInteractionBlocked;
+    private static OptionItem SpyRedNameDur {get; set;}
+    private static OptionItem UseLimitOpt {get; set;}
+    private static OptionItem SpyInteractionBlocked {get; set;}
 
     private readonly Dictionary<byte, long> SpyRedNameList = [];
-    private bool change = false;
 
     public override void SetupCustomOption()
     {
@@ -37,7 +36,6 @@ internal class Spy : RoleBase
     public override void Init()
     {
         SpyRedNameList.Clear();
-        change = false;
     }
     public override void Add(byte playerId)
     {
@@ -65,13 +63,13 @@ internal class Spy : RoleBase
         Logger.Info($"RPC to remove player {susId} from red name list and change `change` to {changeColor}", "Spy");
         LegacyRpcSenders.SendSyncRoleSkill(PlayerControl.LocalPlayer.NetId, _Player.NetId, writer);
     }
-    public override void ReceiveRPC(MessageReader reader, PlayerControl player)
+    public override void ReceiveRPC(MessageReader reader, PlayerControl pc)
     {
         bool isRemove = reader.ReadByte() == 2;
         if (isRemove)
         {
             SpyRedNameList.Remove(reader.ReadByte());
-            change = reader.ReadBoolean();
+            _ = reader.ReadBoolean();
             return;
         }
         byte susId = reader.ReadByte();
@@ -108,17 +106,14 @@ internal class Spy : RoleBase
     {
         if (lowLoad || !SpyRedNameList.Any()) return;
 
-        change = false;
+        bool change = false;
         foreach (var x in SpyRedNameList)
         {
-            if (x.Value + SpyRedNameDur.GetInt() < nowTime)
+            if (x.Value + SpyRedNameDur.GetInt() < nowTime && SpyRedNameList.ContainsKey(x.Key))
             {
-                if (SpyRedNameList.ContainsKey(x.Key))
-                {
-                    SpyRedNameList.Remove(x.Key);
-                    change = true;
-                    SendRPC(x.Key, change);
-                }
+                SpyRedNameList.Remove(x.Key);
+                change = true;
+                SendRPC(x.Key, change);
             }
         }
         if (change) { NotifyRoles(SpecifySeer: player, ForceLoop: true); }

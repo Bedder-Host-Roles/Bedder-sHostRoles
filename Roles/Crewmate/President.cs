@@ -17,13 +17,12 @@ internal class President : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.CrewmatePower;
     //==================================================================\\
 
-    private static OptionItem PresidentAbilityUses;
-    private static OptionItem PresidentCanBeGuessedAfterRevealing;
-    private static OptionItem HidePresidentEndCommand;
-    private static OptionItem NeutralsSeePresident;
-    private static OptionItem MadmatesSeePresident;
-    private static OptionItem ImpsSeePresident;
-    private static OptionItem CovenSeePresident;
+    private static OptionItem PresidentAbilityUses {get; set;}
+    private static OptionItem PresidentCanBeGuessedAfterRevealing {get; set;}
+    private static OptionItem NeutralsSeePresident {get; set;}
+    private static OptionItem MadmatesSeePresident {get; set;}
+    private static OptionItem ImpsSeePresident {get; set;}
+    private static OptionItem CovenSeePresident {get; set;}
 
     private static readonly Dictionary<byte, int> RevealLimit = [];
     private static readonly Dictionary<byte, bool> CheckPresidentReveal = [];
@@ -38,7 +37,6 @@ internal class President : RoleBase
         MadmatesSeePresident = BooleanOptionItem.Create(Id + 13, "MadmatesSeePresident", true, TabGroup.CrewmateRoles, false).SetParent(CustomRoleSpawnChances[CustomRoles.President]);
         ImpsSeePresident = BooleanOptionItem.Create(Id + 14, "ImpsSeePresident", true, TabGroup.CrewmateRoles, false).SetParent(CustomRoleSpawnChances[CustomRoles.President]);
         CovenSeePresident = BooleanOptionItem.Create(Id + 16, "CovenSeePresident", true, TabGroup.CrewmateRoles, false).SetParent(CustomRoleSpawnChances[CustomRoles.President]);
-        HidePresidentEndCommand = BooleanOptionItem.Create(Id + 15, "HidePresidentEndCommand", true, TabGroup.CrewmateRoles, false).SetParent(CustomRoleSpawnChances[CustomRoles.President]);
     }
     public override void Init()
     {
@@ -66,8 +64,6 @@ internal class President : RoleBase
             ChatCommands.RequestCommandProcessingFromHost(text, commandKey);
             return;
         }
-
-        var originMsg = text;
 
         if (!GameStates.IsMeeting || player == null || GameStates.IsExilling || player.Data.IsDead) return;
         if (!player.Is(CustomRoles.President)) return;
@@ -98,8 +94,6 @@ internal class President : RoleBase
             ChatCommands.RequestCommandProcessingFromHost(text, commandKey);
             return;
         }
-
-        var originMsg = text;
 
         if (!GameStates.IsMeeting || player == null || GameStates.IsExilling || player.Data.IsDead) return;
         if (!player.Is(CustomRoles.President)) return;
@@ -147,7 +141,6 @@ internal class President : RoleBase
         {
             bool revealed = reader.ReadBoolean();
             CheckPresidentReveal[PlayerId] = revealed;
-            return;
         }
     }
     public override bool OnRoleGuess(bool isUI, PlayerControl target, PlayerControl guesser, CustomRoles role, ref bool guesserSuicide)

@@ -15,10 +15,10 @@ internal class Tracefinder : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.CrewmateInvestigative;
     //==================================================================\\
 
-    private static OptionItem VitalsDuration;
-    private static OptionItem VitalsCooldown;
-    private static OptionItem ArrowDelayMin;
-    private static OptionItem ArrowDelayMax;
+    private static OptionItem VitalsDuration {get; set;}
+    private static OptionItem VitalsCooldown {get; set;}
+    private static OptionItem ArrowDelayMin {get; set;}
+    private static OptionItem ArrowDelayMax {get; set;}
 
     public override void SetupCustomOption()
     {
@@ -47,13 +47,13 @@ internal class Tracefinder : RoleBase
     {
         CustomRoleManager.CheckDeadBodyOthers.Remove(CheckDeadBody);
     }
-    public override void ApplyGameOptions(IGameOptions opt, byte playerid)
+    public override void ApplyGameOptions(IGameOptions opt, byte playerId)
     {
         AURoleOptions.ScientistCooldown = VitalsCooldown.GetFloat();
         AURoleOptions.ScientistBatteryCharge = VitalsDuration.GetFloat();
     }
 
-    public override void OnReportDeadBody(PlayerControl GODZILLA_VS, NetworkedPlayerInfo KINGKONG)
+    public override void OnReportDeadBody(PlayerControl reporter, NetworkedPlayerInfo target)
     {
         if (_Player)
             LocateArrow.RemoveAllTarget(_Player.PlayerId);
@@ -62,8 +62,6 @@ internal class Tracefinder : RoleBase
     public void CheckDeadBody(PlayerControl killer, PlayerControl target, bool inMeeting)
     {
         if (inMeeting || target.IsDisconnected()) return;
-
-        var pos = target.GetCustomPosition();
 
         float delay;
         if (ArrowDelayMax.GetFloat() < ArrowDelayMin.GetFloat()) delay = 0f;
@@ -82,9 +80,9 @@ internal class Tracefinder : RoleBase
             }
         }, delay, "Get Arrow Tracefinder");
     }
-    public override string GetSuffix(PlayerControl seer, PlayerControl target, bool isForMeeting = false)
+    public override string GetSuffix(PlayerControl seer, PlayerControl seen, bool isForMeeting = false)
     {
-        if (isForMeeting || seer.PlayerId != target.PlayerId) return string.Empty;
+        if (isForMeeting || seer.PlayerId != seen.PlayerId) return string.Empty;
         return Utils.ColorString(Color.white, LocateArrow.GetArrows(seer));
     }
 }

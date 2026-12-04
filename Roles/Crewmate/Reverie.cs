@@ -15,14 +15,14 @@ internal class Reverie : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.CrewmateKilling;
     //==================================================================\\
 
-    private static OptionItem DefaultKillCooldown;
-    private static OptionItem ReduceKillCooldown;
-    private static OptionItem IncreaseKillCooldown;
-    private static OptionItem MinKillCooldown;
-    private static OptionItem MaxKillCooldown;
-    private static OptionItem MisfireSuicide;
-    private static OptionItem ResetCooldownMeeting;
-    private static OptionItem ConvertedReverieRogue;
+    private static OptionItem DefaultKillCooldown {get; set;}
+    private static OptionItem ReduceKillCooldown {get; set;}
+    private static OptionItem IncreaseKillCooldown {get; set;}
+    private static OptionItem MinKillCooldown {get; set;}
+    private static OptionItem MaxKillCooldown {get; set;}
+    private static OptionItem MisfireSuicide {get; set;}
+    private static OptionItem ResetCooldownMeeting {get; set;}
+    private static OptionItem ConvertedReverieRogue {get; set;}
 
     private static readonly Dictionary<byte, float> NowCooldown = [];
 
@@ -55,15 +55,13 @@ internal class Reverie : RoleBase
     {
         NowCooldown.Remove(playerId);
     }
-    public override void OnReportDeadBody(PlayerControl HES, NetworkedPlayerInfo HIM)
+    public override void OnReportDeadBody(PlayerControl reporter, NetworkedPlayerInfo target)
     {
-        foreach (var playerId in NowCooldown.Keys)
-        {
-            if (ResetCooldownMeeting.GetBool())
+        if (ResetCooldownMeeting.GetBool())
+            foreach (var playerId in NowCooldown.Keys)
             {
                 NowCooldown[playerId] = DefaultKillCooldown.GetFloat();
             }
-        }
     }
     public override void SetKillCooldown(byte id) => Main.AllPlayerKillCooldown[id] = NowCooldown[id];
     public override bool CanUseImpostorVentButton(PlayerControl pc) => false;

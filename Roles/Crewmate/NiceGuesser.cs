@@ -12,9 +12,9 @@ internal class NiceGuesser : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.CrewmateKilling;
     //==================================================================\\
 
-    private static OptionItem GGCanGuessTime;
-    private static OptionItem GGCanGuessCrew;
-    private static OptionItem GGCanGuessAdt;
+    private static OptionItem GGCanGuessTime {get; set;}
+    private static OptionItem GGCanGuessCrew {get; set;}
+    private static OptionItem GGCanGuessAdt {get; set;}
 
     public override void SetupCustomOption()
     {

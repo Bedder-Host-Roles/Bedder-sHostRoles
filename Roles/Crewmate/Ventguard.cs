@@ -18,10 +18,10 @@ internal class Ventguard : RoleBase
     public override bool BlockMoveInVent(PlayerControl pc) => true;
     //==================================================================\\
 
-    private static OptionItem MaxGuards;
-    private static OptionItem BlockVentCooldown;
-    private static OptionItem BlockDoesNotAffectCrew;
-    private static OptionItem BlocksResetOnMeeting;
+    private static OptionItem MaxGuards {get; set;}
+    private static OptionItem BlockVentCooldown {get; set;}
+    private static OptionItem BlockDoesNotAffectCrew {get; set;}
+    private static OptionItem BlocksResetOnMeeting {get; set;}
 
     private readonly HashSet<int> BlockedVents = [];
 
@@ -63,28 +63,28 @@ internal class Ventguard : RoleBase
     }
     public override Sprite GetAbilityButtonSprite(PlayerControl player, bool shapeshifting) => CustomButton.Get("Block");
 
-    public override void OnEnterVent(PlayerControl ventguard, Vent vent)
+    public override void OnEnterVent(PlayerControl pc, Vent vent)
     {
-        if (ventguard.GetAbilityUseLimit() > 0)
+        if (pc.GetAbilityUseLimit() > 0)
         {
-            ventguard.RpcRemoveAbilityUse();
+            pc.RpcRemoveAbilityUse();
 
             var ventId = vent.Id;
             BlockedVents.Add(ventId);
             foreach (var player in Main.EnumerateAlivePlayerControls())
             {
                 if (player.NotUnlockVent(ventId)) continue;
-                if (ventguard.PlayerId != player.PlayerId && BlockDoesNotAffectCrew.GetBool() && player.IsPlayerCrewmateTeam()) continue;
+                if (pc.PlayerId != player.PlayerId && BlockDoesNotAffectCrew.GetBool() && player.IsPlayerCrewmateTeam()) continue;
 
                 CustomRoleManager.BlockedVentsList[player.PlayerId].Add(ventId);
                 player.RpcSetVentInteraction();
             }
-            ventguard.Notify(GetString("VentIsBlocked"));
-            _ = new LateTask(() => ventguard?.MyPhysics?.RpcBootFromVent(ventId), 0.5f, $"Ventguard {ventguard.PlayerId} Boot From Vent");
+            pc.Notify(GetString("VentIsBlocked"));
+            _ = new LateTask(() => pc?.MyPhysics?.RpcBootFromVent(ventId), 0.5f, $"Ventguard {pc.PlayerId} Boot From Vent");
         }
         else
         {
-            ventguard.Notify(GetString("OutOfAbilityUsesDoMoreTasks"));
+            pc.Notify(GetString("OutOfAbilityUsesDoMoreTasks"));
         }
     }
     public override void AfterMeetingTasks()

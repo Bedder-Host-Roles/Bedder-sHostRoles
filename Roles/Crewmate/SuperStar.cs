@@ -13,7 +13,7 @@ internal class SuperStar : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.CrewmateBasic;
     //==================================================================\\
 
-    private static OptionItem EveryOneKnowSuperStar; // You should always have this enabled TBHHH 💀💀
+    private static OptionItem EveryOneKnowSuperStar { get; set; } // You should always have this enabled TBHHH 💀💀
 
     public override void SetupCustomOption()
     {
@@ -32,11 +32,11 @@ internal class SuperStar : RoleBase
                 x.PlayerId != target.PlayerId &&
                 GetDistance(x.transform.position, target.transform.position) < 2f);
     }
-    public override bool OnRoleGuess(bool isUI, PlayerControl target, PlayerControl pc, CustomRoles role, ref bool guesserSuicide)
+    public override bool OnRoleGuess(bool isUI, PlayerControl target, PlayerControl guesser, CustomRoles role, ref bool guesserSuicide)
     {
         if (role is CustomRoles.SuperStar)
         {
-            pc.ShowInfoMessage(isUI, GetString("GuessSuperStar"));
+            guesser.ShowInfoMessage(isUI, GetString("GuessSuperStar"));
             return true;
         }
         return false;

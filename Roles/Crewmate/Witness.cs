@@ -19,8 +19,8 @@ internal class Witness : RoleBase
 
     public static readonly Dictionary<byte, MurderTresspass> AllMurderTresspass = [];
 
-    private static OptionItem WitnessCD;
-    private static OptionItem WitnessTime;
+    private static OptionItem WitnessCD {get; set;}
+    private static OptionItem WitnessTime {get; set;}
 
     public override void SetupCustomOption()
     {
@@ -41,7 +41,7 @@ internal class Witness : RoleBase
     public override void SetKillCooldown(byte id) => Main.AllPlayerKillCooldown[id] = WitnessCD.GetFloat();
     public override void ApplyGameOptions(IGameOptions opt, byte playerId) => opt.SetVision(false);
 
-    public override void SetAbilityButtonText(HudManager hud, byte id)
+    public override void SetAbilityButtonText(HudManager hud, byte playerId)
     {
         hud.KillButton.OverrideText(GetString("WitnessButtonText"));
     }

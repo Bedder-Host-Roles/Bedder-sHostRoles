@@ -13,10 +13,10 @@ internal class Spiritualist : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.CrewmateInvestigative;
     //==================================================================\\
 
-    private static OptionItem ShowGhostArrowEverySeconds;
-    private static OptionItem ShowGhostArrowForSeconds;
+    private static OptionItem ShowGhostArrowEverySeconds {get; set;}
+    private static OptionItem ShowGhostArrowForSeconds {get; set;}
 
-    private static byte SpiritualistTarget = new();
+    private static byte SpiritualistTarget {get; set;}= new();
     private static readonly Dictionary<byte, long> ShowGhostArrowUntil = [];
     private static readonly Dictionary<byte, long> LastGhostArrowShowTime = [];
 
@@ -61,7 +61,7 @@ internal class Spiritualist : RoleBase
         return false;
     }
 
-    public override void OnReportDeadBody(PlayerControl reported, NetworkedPlayerInfo target)
+    public override void OnReportDeadBody(PlayerControl reporter, NetworkedPlayerInfo target)
     {
         if (target == null) return;
 
@@ -103,10 +103,10 @@ internal class Spiritualist : RoleBase
         writer.SendMessage();
     }
 
-    public override string GetSuffix(PlayerControl seer, PlayerControl target = null, bool isForMeeting = false)
+    public override string GetSuffix(PlayerControl seer, PlayerControl seen, bool isForMeeting = false)
     {
         if (!seer.Is(CustomRoles.Spiritualist) || !seer.IsAlive()) return string.Empty;
-        if (target != null && seer.PlayerId != target.PlayerId) return string.Empty;
+        if (seen != null && seer.PlayerId != seen.PlayerId) return string.Empty;
         if (GameStates.IsMeeting) return string.Empty;
         if (SpiritualistTarget != byte.MaxValue && ShowArrow(seer.PlayerId))
         {

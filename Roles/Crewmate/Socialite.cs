@@ -16,9 +16,9 @@ internal class Socialite : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.CrewmateSupport;
     //==================================================================\\
 
-    private static OptionItem AbilityCooldown;
-    private static OptionItem AbilityLimit;
-    private static OptionItem ResetParties;
+    private static OptionItem AbilityCooldown {get; set;}
+    private static OptionItem AbilityLimit {get; set;}
+    private static OptionItem ResetParties {get; set;}
 
     private readonly HashSet<byte> PartiedPlayers = [];
     private readonly HashSet<byte> PreGuestList = [];
@@ -54,9 +54,9 @@ internal class Socialite : RoleBase
         writer.Write(target.PlayerId);
         LegacyRpcSenders.SendSyncRoleSkill(PlayerControl.LocalPlayer.NetId, _Player.NetId, writer);
     }
-    public override void ReceiveRPC(MessageReader reader, PlayerControl NaN)
+    public override void ReceiveRPC(MessageReader reader, PlayerControl pc)
     {
-        byte playerId = reader.ReadByte();
+        _ = reader.ReadByte();
 
         PartiedPlayers.Add(reader.ReadByte());
     }
@@ -66,7 +66,7 @@ internal class Socialite : RoleBase
         if (PartiedPlayers.Contains(target.PlayerId)) return false;
         PartiedPlayers.Add(target.PlayerId);
         SendRPC(killer, target);
-        killer.Notify(string.Format(GetString(("SocialitePartyMsg")), target.GetRealName()));
+        killer.Notify(string.Format(GetString("SocialitePartyMsg"), target.GetRealName()));
         killer.RpcRemoveAbilityUse();
         killer.SetKillCooldown();
         killer.ResetKillCooldown();

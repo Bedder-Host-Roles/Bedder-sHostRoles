@@ -24,23 +24,23 @@ internal class Prosecutor : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.CrewmateKilling;
     //==================================================================\\
 
-    public static OptionItem TrialLimitPerMeeting;
-    private static OptionItem TrialLimitPerGame;
-    private static OptionItem CanTrialMadmate;
-    private static OptionItem CanTrialCharmed;
-    private static OptionItem CanTrialSidekick;
-    private static OptionItem CanTrialInfected;
-    private static OptionItem CanTrialContagious;
-    private static OptionItem CanTrialEnchanted;
-    private static OptionItem CanTrialCrewKilling;
-    private static OptionItem CanTrialNeutralB;
-    private static OptionItem CanTrialNeutralP;
-    private static OptionItem CanTrialNeutralK;
-    private static OptionItem CanTrialNeutralE;
-    private static OptionItem CanTrialNeutralC;
-    private static OptionItem CanTrialNeutralA;
-    private static OptionItem CanTrialCoven;
-    private static OptionItem CanTrialAdmired;
+    public static OptionItem TrialLimitPerMeeting {get; private set;}
+    private static OptionItem TrialLimitPerGame {get; set;}
+    private static OptionItem CanTrialMadmate {get; set;}
+    private static OptionItem CanTrialCharmed {get; set;}
+    private static OptionItem CanTrialSidekick {get; set;}
+    private static OptionItem CanTrialInfected {get; set;}
+    private static OptionItem CanTrialContagious {get; set;}
+    private static OptionItem CanTrialEnchanted {get; set;}
+    private static OptionItem CanTrialCrewKilling {get; set;}
+    private static OptionItem CanTrialNeutralB {get; set;}
+    private static OptionItem CanTrialNeutralP {get; set;}
+    private static OptionItem CanTrialNeutralK {get; set;}
+    private static OptionItem CanTrialNeutralE {get; set;}
+    private static OptionItem CanTrialNeutralC {get; set;}
+    private static OptionItem CanTrialNeutralA {get; set;}
+    private static OptionItem CanTrialCoven {get; set;}
+    private static OptionItem CanTrialAdmired {get; set;}
 
     private static readonly Dictionary<byte, int> TrialLimitMeeting = [];
     private static readonly Dictionary<byte, int> TrialLimitGame = [];
@@ -84,7 +84,7 @@ internal class Prosecutor : RoleBase
         TrialLimitMeeting.Remove(playerId);
         TrialLimitGame.Remove(playerId);
     }
-    public override void OnReportDeadBody(PlayerControl party, NetworkedPlayerInfo dinosaur)
+    public override void OnReportDeadBody(PlayerControl reporter, NetworkedPlayerInfo target)
     {
         if (!_Player) return;
 
@@ -126,73 +126,73 @@ internal class Prosecutor : RoleBase
         return OnJudge(voter, target);
     }
 
-    public override bool OnJudge(PlayerControl pc, PlayerControl target)
+    public override bool OnJudge(PlayerControl voter, PlayerControl target)
     {
-        Logger.Info($"{pc.GetNameWithRole()} try trial {target.GetNameWithRole()}", "Prosecutor");
+        Logger.Info($"{voter.GetNameWithRole()} try trial {target.GetNameWithRole()}", "Prosecutor");
         bool judgeSuicide = true;
-        if (TrialLimitMeeting[pc.PlayerId] < 1)
+        if (TrialLimitMeeting[voter.PlayerId] < 1)
         {
-            pc.ShowInfoMessage(false, GetString("ProsecutorTrialMaxMeetingMsg"));
+            voter.ShowInfoMessage(false, GetString("ProsecutorTrialMaxMeetingMsg"));
             return true;
         }
-        if (pc.GetAbilityUseLimit() < 1)
+        if (voter.GetAbilityUseLimit() < 1)
         {
-            pc.ShowInfoMessage(false, GetString("ProsecutorTrialMaxGameMsg"));
+            voter.ShowInfoMessage(false, GetString("ProsecutorTrialMaxGameMsg"));
         }
         if (target.Is(CustomRoles.VoodooMaster) && VoodooMaster.Dolls[target.PlayerId].Count > 0)
         {
             target = GetPlayerById(VoodooMaster.Dolls[target.PlayerId].Where(x => GetPlayerById(x).IsAlive()).ToList().RandomElement());
-            SendMessage(string.Format(GetString("VoodooMasterTargetInMeeting"), target.GetRealName()), Utils.GetPlayerListByRole(CustomRoles.VoodooMaster).First().PlayerId);
+            SendMessage(string.Format(GetString("VoodooMasterTargetInMeeting"), target.GetRealName()), Utils.GetPlayerListByRole(CustomRoles.VoodooMaster)[0].PlayerId);
         }
         if (Jailer.IsTarget(target.PlayerId))
         {
-            pc.ShowInfoMessage(false, GetString("CanNotTrialJailed"), ColorString(GetRoleColor(CustomRoles.Jailer), GetString("Jailer").ToUpper()));
+            voter.ShowInfoMessage(false, GetString("CanNotTrialJailed"), ColorString(GetRoleColor(CustomRoles.Jailer), GetString("Jailer").ToUpper()));
             return true;
         }
-        if (pc.PlayerId == target.PlayerId)
+        if (voter.PlayerId == target.PlayerId)
         {
-            pc.ShowInfoMessage(false, GetString("Prosecutor_LaughToWhoTrialSelf"), ColorString(Color.cyan, GetString("MessageFromKPD")));
+            voter.ShowInfoMessage(false, GetString("Prosecutor_LaughToWhoTrialSelf"), ColorString(Color.cyan, GetString("MessageFromKPD")));
             goto SkipToPerform;
         }
         if (target.Is(CustomRoles.NiceMini) && Mini.Age < 18)
         {
-            pc.ShowInfoMessage(false, GetString("GuessMini"));
+            voter.ShowInfoMessage(false, GetString("GuessMini"));
             return true;
         }
         if (target.Is(CustomRoles.PunchingBag))
         {
-            pc.ShowInfoMessage(false, GetString("EradicatePunchingBag"));
+            voter.ShowInfoMessage(false, GetString("EradicatePunchingBag"));
             return true;
         }
 
         if (target.Is(CustomRoles.Rebound))
         {
-            Logger.Info($"{pc.GetNameWithRole()} judged {target.GetNameWithRole()}, judge sucide = true because target rebound", "ProsecutorTrialMsg");
+            Logger.Info($"{voter.GetNameWithRole()} judged {target.GetNameWithRole()}, judge sucide = true because target rebound", "ProsecutorTrialMsg");
             judgeSuicide = true;
         }
         else if (target.Is(CustomRoles.Onbound))
         {
-            pc.ShowInfoMessage(false, GetString("GuessOnbound"));
+            voter.ShowInfoMessage(false, GetString("GuessOnbound"));
             return true;
         }
         else if (target.Is(CustomRoles.Solsticer))
         {
-            pc.ShowInfoMessage(false, GetString("GuessSolsticer"));
+            voter.ShowInfoMessage(false, GetString("GuessSolsticer"));
             return true;
         }
         else if (target.Is(CustomRoles.Admired) && !CanTrialAdmired.GetBool()) judgeSuicide = true;
         else if (target.IsTransformedNeutralApocalypse()) judgeSuicide = true;
         else if (Medic.IsProtected(target.PlayerId) && !Medic.GuesserIgnoreShield.GetBool())
         {
-            pc.ShowInfoMessage(false, GetString("GuessShielded"));
+            voter.ShowInfoMessage(false, GetString("GuessShielded"));
             return true;
         }
         else if (Guardian.CannotBeKilled(target))
         {
-            pc.ShowInfoMessage(false, GetString("GuessGuardianTask"));
+            voter.ShowInfoMessage(false, GetString("GuessGuardianTask"));
             return true;
         }
-        else if (pc.IsAnySubRole(x => x.IsConverted())) judgeSuicide = false;
+        else if (voter.IsAnySubRole(x => x.IsConverted())) judgeSuicide = false;
         else if (target.Is(CustomRoles.Trickster)) judgeSuicide = true;
         else if (target.Is(CustomRoles.Rascal)) judgeSuicide = false;
         else if (target.Is(CustomRoles.Narc)) judgeSuicide = true;
@@ -218,24 +218,23 @@ internal class Prosecutor : RoleBase
         }
 
     SkipToPerform:
-        var dp = judgeSuicide ? pc : target;
-        target = dp;
+        var dp = judgeSuicide ? voter : target;
 
         string Name = dp.GetRealName();
 
-        TrialLimitMeeting[pc.PlayerId]--;
-        TrialLimitGame[pc.PlayerId]--;
-        pc.RpcRemoveAbilityUse();
+        TrialLimitMeeting[voter.PlayerId]--;
+        TrialLimitGame[voter.PlayerId]--;
+        voter.RpcRemoveAbilityUse();
 
         if (!GameStates.IsProceeding)
             _ = new LateTask(() =>
             {
                 dp.SetDeathReason(PlayerState.DeathReason.Trialed);
-                dp.SetRealKiller(pc);
+                dp.SetRealKiller(voter);
                 GuessManager.RpcGuesserMurderPlayer(dp);
 
                 Main.PlayersDiedInMeeting.Add(dp.PlayerId);
-                MurderPlayerPatch.AfterPlayerDeathTasks(pc, dp, true);
+                MurderPlayerPatch.AfterPlayerDeathTasks(voter, dp, true);
 
                 _ = new LateTask(() => { SendMessage(string.Format(GetString("Prosecutor_TrialKill"), Name), 255, ColorString(GetRoleColor(CustomRoles.Prosecutor), GetString("Prosecutor_TrialKillTitle")), noSplit: true, final: true); }, 0.6f, "Guess Msg");
 
@@ -246,8 +245,6 @@ internal class Prosecutor : RoleBase
 
     public static bool TrialMsg(PlayerControl pc, string msg, bool isUI = false)
     {
-        var originMsg = msg;
-
         if (!AmongUsClient.Instance.AmHost) return false;
         if (!GameStates.IsMeeting || pc == null || GameStates.IsExilling) return false;
         if (!pc.Is(CustomRoles.Prosecutor)) return false;
@@ -274,7 +271,7 @@ internal class Prosecutor : RoleBase
     }
     private static bool MsgToPlayerAndRole(string msg, out byte id, out string error)
     {
-        if (msg.StartsWith("/")) msg = msg.Replace("/", string.Empty);
+        if (msg.StartsWith('/')) msg = msg.Replace("/", string.Empty);
 
         Regex r = new("\\d+");
         MatchCollection mc = r.Matches(msg);

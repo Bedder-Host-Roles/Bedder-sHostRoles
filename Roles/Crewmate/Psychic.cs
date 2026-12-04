@@ -19,15 +19,15 @@ internal class Psychic : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.CrewmateInvestigative;
     //==================================================================\\
 
-    private static OptionItem CanSeeNum;
-    private static OptionItem Fresh;
-    private static OptionItem CkshowEvil;
-    private static OptionItem NBshowEvil;
-    private static OptionItem NEshowEvil;
-    private static OptionItem NCshowEvil;
-    private static OptionItem NAshowEvil;
-    private static OptionItem NKshowEvil;
-    private static OptionItem CovshowEvil;
+    private static OptionItem CanSeeNum {get; set;}
+    private static OptionItem Fresh {get; set;}
+    private static OptionItem CkshowEvil {get; set;}
+    private static OptionItem NBshowEvil {get; set;}
+    private static OptionItem NEshowEvil {get; set;}
+    private static OptionItem NCshowEvil {get; set;}
+    private static OptionItem NAshowEvil {get; set;}
+    private static OptionItem NKshowEvil {get; set;}
+    private static OptionItem CovshowEvil {get; set;}
 
 
     private readonly HashSet<byte> RedPlayer = [];
@@ -80,7 +80,7 @@ internal class Psychic : RoleBase
         if (seer.Is(CustomRoles.Madmate)) return targetRole.IsNeutral() || targetRole.IsCrewKiller();
         else return RedPlayer != null && RedPlayer.Contains(target.PlayerId);
     }
-    public override void OnReportDeadBody(PlayerControl reported, NetworkedPlayerInfo target)
+    public override void OnReportDeadBody(PlayerControl reporter, NetworkedPlayerInfo target)
     {
         if (Fresh.GetBool() || RedPlayer == null || RedPlayer.Count < 1)
         {

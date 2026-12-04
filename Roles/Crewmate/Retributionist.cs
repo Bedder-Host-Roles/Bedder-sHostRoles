@@ -20,10 +20,10 @@ internal class Retributionist : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.CrewmateKilling;
     //==================================================================\\
 
-    private static OptionItem RetributionistCanKillNum;
-    private static OptionItem MinimumPlayersAliveToRetri;
-    private static OptionItem CanOnlyRetributeWithTasksDone;
-    private static OptionItem PreventSeeRolesBeforeSkillUsedUp;
+    private static OptionItem RetributionistCanKillNum {get; set;}
+    private static OptionItem MinimumPlayersAliveToRetri {get; set;}
+    private static OptionItem CanOnlyRetributeWithTasksDone {get; set;}
+    private static OptionItem PreventSeeRolesBeforeSkillUsedUp {get; set;}
 
     private static readonly Dictionary<byte, int> RetributionistRevenged = [];
 
@@ -57,7 +57,7 @@ internal class Retributionist : RoleBase
             return true;
         return false;
     }
-    public override string GetMark(PlayerControl seer, PlayerControl seen = null, bool isForMeeting = false)
+    public override string GetMark(PlayerControl seer, PlayerControl seen, bool isForMeeting = false)
     {
         seen ??= seer;
 
@@ -93,14 +93,12 @@ internal class Retributionist : RoleBase
             return;
         }
 
-        if (CanOnlyRetributeWithTasksDone.GetBool())
+        if (CanOnlyRetributeWithTasksDone.GetBool() && !player.GetPlayerTaskState().IsTaskFinished && !player.IsAlive() && !CopyCat.playerIdList.Contains(player.PlayerId) && !Main.TasklessCrewmate.Contains(player.PlayerId))
         {
-            if (!player.GetPlayerTaskState().IsTaskFinished && !player.IsAlive() && !CopyCat.playerIdList.Contains(player.PlayerId) && !Main.TasklessCrewmate.Contains(player.PlayerId))
-            {
-                player.ShowInfoMessage(isUI, GetString("RetributionistKillDisable"));
-                return;
-            }
+            player.ShowInfoMessage(isUI, GetString("RetributionistKillDisable"));
+            return;
         }
+
         if (player.IsAlive())
         {
             player.ShowInfoMessage(isUI, GetString("RetributionistAliveKill"));
@@ -227,7 +225,7 @@ internal class Retributionist : RoleBase
     }
 
     [HarmonyPatch(typeof(MeetingHud), nameof(MeetingHud.Start))]
-    class StartMeetingPatch
+    public static class StartMeetingPatch
     {
         public static void Postfix(MeetingHud __instance)
         {

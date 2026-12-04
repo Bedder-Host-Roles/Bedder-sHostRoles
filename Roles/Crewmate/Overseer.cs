@@ -27,11 +27,9 @@ internal class Overseer : RoleBase
     private static readonly Dictionary<byte, (PlayerControl, float)> OverseerTimer = [];
     public static readonly Dictionary<(byte, byte), bool> IsRevealed = [];
 
-    private static OptionItem OverseerCooldown;
-    private static OptionItem OverseerRevealTime;
-    private static OptionItem Vision;
-
-    //private static byte CurrentRevealTarget = byte.MaxValue;
+    private static OptionItem OverseerCooldown {get; set;}
+    private static OptionItem OverseerRevealTime {get; set;}
+    private static OptionItem Vision {get; set;}
 
     private static readonly List<CustomRoles> randomRolesForTrickster =
     [
@@ -258,14 +256,14 @@ internal class Overseer : RoleBase
         return RoleText;
     }
 
-    public override string GetMark(PlayerControl seer, PlayerControl seen = null, bool isForMeeting = false)
+    public override string GetMark(PlayerControl seer, PlayerControl seen, bool isForMeeting = false)
     {
         if (OverseerTimer.TryGetValue(seer.PlayerId, out var fa_kvp) && fa_kvp.Item1 == seen)
             return $"<color={GetRoleColorCode(CustomRoles.Overseer)}>○</color>";
 
         return string.Empty;
     }
-    public override void SetAbilityButtonText(HudManager hud, byte id)
+    public override void SetAbilityButtonText(HudManager hud, byte playerId)
     {
         hud.ReportButton.OverrideText(GetString("ReportButtonText"));
         hud.KillButton.OverrideText(GetString("OverseerKillButtonText"));

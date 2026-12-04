@@ -22,21 +22,21 @@ internal class Snitch : RoleBase
 
     private static readonly Color RoleColor = Utils.GetRoleColor(CustomRoles.Snitch);
 
-    private static OptionItem OptionEnableTargetArrow;
-    private static OptionItem OptionCanGetColoredArrow;
-    private static OptionItem OptionCanFindNeutralKiller;
-    private static OptionItem OptionCanFindNeutralApocalypse;
-    private static OptionItem OptionCanFindCoven;
-    private static OptionItem OptionCanFindMadmate;
-    private static OptionItem OptionRemainingTasks;
+    private static OptionItem OptionEnableTargetArrow {get; set;}
+    private static OptionItem OptionCanGetColoredArrow {get; set;}
+    private static OptionItem OptionCanFindNeutralKiller {get; set;}
+    private static OptionItem OptionCanFindNeutralApocalypse {get; set;}
+    private static OptionItem OptionCanFindCoven {get; set;}
+    private static OptionItem OptionCanFindMadmate {get; set;}
+    private static OptionItem OptionRemainingTasks {get; set;}
 
-    private static bool EnableTargetArrow;
-    private static bool CanGetColoredArrow;
-    private static bool CanFindNeutralKiller;
-    private static bool CanFindNeutralApocalypse;
-    private static bool CanFindCoven;
-    private static bool CanFindMadmate;
-    private static int RemainingTasksToBeFound;
+    private static bool EnableTargetArrow {get; set;}
+    private static bool CanGetColoredArrow {get; set;}
+    private static bool CanFindNeutralKiller {get; set;}
+    private static bool CanFindNeutralApocalypse {get; set;}
+    private static bool CanFindCoven {get; set;}
+    private static bool CanFindMadmate {get; set;}
+    private static int RemainingTasksToBeFound {get; set;}
 
     private static readonly Dictionary<byte, bool> IsExposed = [];
     private static readonly Dictionary<byte, bool> IsComplete = [];
@@ -208,10 +208,10 @@ internal class Snitch : RoleBase
 
         return IsSnitchTarget(seen) && IsComplete[seer.PlayerId] ? Utils.ColorString(RoleColor, "⚠") : string.Empty;
     }
-    public override string GetSuffix(PlayerControl seer, PlayerControl target = null, bool isForMeeting = false)
+    public override string GetSuffix(PlayerControl seer, PlayerControl seen, bool isForMeeting = false)
     {
         if (!EnableTargetArrow || isForMeeting || seer.Is(CustomRoles.Madmate)) return string.Empty;
-        if (target != null && seer.PlayerId != target.PlayerId) return string.Empty;
+        if (seen != null && seer.PlayerId != seen.PlayerId) return string.Empty;
 
         var arrows = "";
         foreach (var targetId in TargetList)
@@ -222,16 +222,16 @@ internal class Snitch : RoleBase
         return arrows;
     }
 
-    public override string GetMarkOthers(PlayerControl seer, PlayerControl target, bool isForMeeting = false)
+    public override string GetMarkOthers(PlayerControl seer, PlayerControl seen, bool isForMeeting = false)
     {
-        if (target == null) return string.Empty;
+        if (seen == null) return string.Empty;
 
-        return IsSnitchTarget(seer) && GetExpose(target) ? Utils.ColorString(RoleColor, "⚠") : string.Empty;
+        return IsSnitchTarget(seer) && GetExpose(seen) ? Utils.ColorString(RoleColor, "⚠") : string.Empty;
     }
 
-    public override string GetSuffixOthers(PlayerControl seer, PlayerControl target, bool isForMeeting = false)
+    public override string GetSuffixOthers(PlayerControl seer, PlayerControl seen, bool isForMeeting = false)
     {
-        if (target != null && seer.PlayerId != target.PlayerId) return string.Empty;
+        if (seen != null && seer.PlayerId != seen.PlayerId) return string.Empty;
         if (!IsSnitchTarget(seer) || isForMeeting) return string.Empty;
 
         var exposedSnitch = playerIdList.Where(s => !Main.PlayerStates[s].IsDead && IsExposed[s]).ToArray();
@@ -244,12 +244,12 @@ internal class Snitch : RoleBase
         return Utils.ColorString(RoleColor, warning);
     }
 
-    public override bool OnRoleGuess(bool isUI, PlayerControl target, PlayerControl pc, CustomRoles role, ref bool guesserSuicide)
+    public override bool OnRoleGuess(bool isUI, PlayerControl target, PlayerControl guesser, CustomRoles role, ref bool guesserSuicide)
     {
         if (role != CustomRoles.Snitch) return false;
         if (target.GetPlayerTaskState().IsTaskFinished)
         {
-            pc.ShowInfoMessage(isUI, GetString("EGGuessSnitchTaskDone"));
+            guesser.ShowInfoMessage(isUI, GetString("EGGuessSnitchTaskDone"));
             return true;
         }
         return false;

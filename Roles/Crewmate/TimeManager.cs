@@ -12,9 +12,9 @@ internal class TimeManager : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.CrewmateSupport;
     //==================================================================\\
 
-    public static OptionItem IncreaseMeetingTime;
-    public static OptionItem MeetingTimeLimit;
-    public static OptionItem MadMinMeetingTimeLimit;
+    public static OptionItem IncreaseMeetingTime {get; private set;}
+    public static OptionItem MeetingTimeLimit {get; private set;}
+    public static OptionItem MadMinMeetingTimeLimit {get; private set;}
 
     public override void SetupCustomOption()
     {

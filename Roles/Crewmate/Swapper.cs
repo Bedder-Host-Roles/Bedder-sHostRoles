@@ -24,9 +24,9 @@ internal class Swapper : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.CrewmatePower;
     //==================================================================\\
 
-    private static OptionItem SwapMax;
-    private static OptionItem CanSwapSelf;
-    private static OptionItem OptCanStartMeeting;
+    private static OptionItem SwapMax { get; set; }
+    private static OptionItem CanSwapSelf { get; set; }
+    private static OptionItem OptCanStartMeeting { get; set; }
 
     private static readonly HashSet<byte> ResultSent = [];
     private static readonly Dictionary<byte, byte> Vote = [];
@@ -64,99 +64,99 @@ internal class Swapper : RoleBase
         return OnJudge(voter, target);
     }
 
-    public override bool OnJudge(PlayerControl pc, PlayerControl target)
+    public override bool OnJudge(PlayerControl voter, PlayerControl target)
     {
-        if (pc.GetAbilityUseLimit() <= 0)
+        if (voter.GetAbilityUseLimit() <= 0)
         {
-            pc.ShowInfoMessage(false, GetString("SwapperTrialMax"), ColorString(GetRoleColor(CustomRoles.Swapper), GetString("Swapper").ToUpper()));
+            voter.ShowInfoMessage(false, GetString("SwapperTrialMax"), ColorString(GetRoleColor(CustomRoles.Swapper), GetString("Swapper").ToUpper()));
             return false;
         }
         //Swapper skill limit is changed in after meeting task
 
-        if (!Vote.ContainsKey(pc.PlayerId) || !VoteTwo.ContainsKey(pc.PlayerId))
+        if (!Vote.ContainsKey(voter.PlayerId) || !VoteTwo.ContainsKey(voter.PlayerId))
         {
-            Vote.TryAdd(pc.PlayerId, 253);
-            VoteTwo.TryAdd(pc.PlayerId, 253);
-            Vote[pc.PlayerId] = 253;
-            VoteTwo[pc.PlayerId] = 253;
+            Vote.TryAdd(voter.PlayerId, 253);
+            VoteTwo.TryAdd(voter.PlayerId, 253);
+            Vote[voter.PlayerId] = 253;
+            VoteTwo[voter.PlayerId] = 253;
 
-            pc.ShowInfoMessage(false, GetString("SwapNull"), ColorString(GetRoleColor(CustomRoles.Swapper), GetString("Swapper").ToUpper()));
+            voter.ShowInfoMessage(false, GetString("SwapNull"), ColorString(GetRoleColor(CustomRoles.Swapper), GetString("Swapper").ToUpper()));
 
             return false;
         }
 
         var dp = target;
-        if (pc.PlayerId == dp.PlayerId && !CanSwapSelf.GetBool())
+        if (voter.PlayerId == dp.PlayerId && !CanSwapSelf.GetBool())
         {
-            pc.ShowInfoMessage(false, GetString("CantSwapSelf"), ColorString(GetRoleColor(CustomRoles.Swapper), GetString("Swapper").ToUpper()));
+            voter.ShowInfoMessage(false, GetString("CantSwapSelf"), ColorString(GetRoleColor(CustomRoles.Swapper), GetString("Swapper").ToUpper()));
             return false;
         }
         if (dp == null || !dp.IsAlive())
         {
-            pc.ShowInfoMessage(false, GetString("SwapNull"), ColorString(GetRoleColor(CustomRoles.Swapper), GetString("Swapper").ToUpper()));
+            voter.ShowInfoMessage(false, GetString("SwapNull"), ColorString(GetRoleColor(CustomRoles.Swapper), GetString("Swapper").ToUpper()));
             return false;
         }
 
-        if (Vote[pc.PlayerId] != 253 && VoteTwo[pc.PlayerId] != 253)
+        if (Vote[voter.PlayerId] != 253 && VoteTwo[voter.PlayerId] != 253)
         {
-            var target1 = Vote[pc.PlayerId].GetPlayer();
-            var target2 = VoteTwo[pc.PlayerId].GetPlayer();
+            var target1 = Vote[voter.PlayerId].GetPlayer();
+            var target2 = VoteTwo[voter.PlayerId].GetPlayer();
 
             if (target1 == null || target2 == null || !target1.IsAlive() || !target2.IsAlive())
             {
-                Vote.TryAdd(pc.PlayerId, 253);
-                VoteTwo.TryAdd(pc.PlayerId, 253);
-                Vote[pc.PlayerId] = 253;
-                VoteTwo[pc.PlayerId] = 253;
+                Vote.TryAdd(voter.PlayerId, 253);
+                VoteTwo.TryAdd(voter.PlayerId, 253);
+                Vote[voter.PlayerId] = 253;
+                VoteTwo[voter.PlayerId] = 253;
 
-                pc.ShowInfoMessage(false, GetString("CancelSwapDueToTarget"), ColorString(GetRoleColor(CustomRoles.Swapper), GetString("Swapper").ToUpper()));
+                voter.ShowInfoMessage(false, GetString("CancelSwapDueToTarget"), ColorString(GetRoleColor(CustomRoles.Swapper), GetString("Swapper").ToUpper()));
             }
-            else pc.ShowInfoMessage(false, string.Format(GetString("SwapperPreResult"), target1.GetRealName(), target2.GetRealName()), ColorString(GetRoleColor(CustomRoles.Swapper), GetString("Swapper").ToUpper()));
+            else voter.ShowInfoMessage(false, string.Format(GetString("SwapperPreResult"), target1.GetRealName(), target2.GetRealName()), ColorString(GetRoleColor(CustomRoles.Swapper), GetString("Swapper").ToUpper()));
 
             return false;
         }
-        else if (Vote[pc.PlayerId] == 253 && VoteTwo[pc.PlayerId] == 253)
+        else if (Vote[voter.PlayerId] == 253 && VoteTwo[voter.PlayerId] == 253)
         {
-            Vote[pc.PlayerId] = dp.PlayerId;
-            pc.ShowInfoMessage(false, GetString("Swap1"), ColorString(GetRoleColor(CustomRoles.Swapper), GetString("Swapper").ToUpper()));
+            Vote[voter.PlayerId] = dp.PlayerId;
+            voter.ShowInfoMessage(false, GetString("Swap1"), ColorString(GetRoleColor(CustomRoles.Swapper), GetString("Swapper").ToUpper()));
 
             return true;
         }
-        else if (Vote[pc.PlayerId] != 253 && VoteTwo[pc.PlayerId] == 253)
+        else if (Vote[voter.PlayerId] != 253 && VoteTwo[voter.PlayerId] == 253)
         {
-            if (dp.PlayerId != Vote[pc.PlayerId])
+            if (dp.PlayerId != Vote[voter.PlayerId])
             {
-                VoteTwo[pc.PlayerId] = dp.PlayerId;
-                pc.ShowInfoMessage(false, GetString("Swap2"), ColorString(GetRoleColor(CustomRoles.Swapper), GetString("Swapper").ToUpper()));
+                VoteTwo[voter.PlayerId] = dp.PlayerId;
+                voter.ShowInfoMessage(false, GetString("Swap2"), ColorString(GetRoleColor(CustomRoles.Swapper), GetString("Swapper").ToUpper()));
 
-                var target1 = Vote[pc.PlayerId].GetPlayer();
-                var target2 = VoteTwo[pc.PlayerId].GetPlayer();
+                var target1 = Vote[voter.PlayerId].GetPlayer();
+                var target2 = VoteTwo[voter.PlayerId].GetPlayer();
 
                 if (target1 == null || target2 == null || !target1.IsAlive() || !target2.IsAlive())
                 {
-                    Vote.TryAdd(pc.PlayerId, 253);
-                    VoteTwo.TryAdd(pc.PlayerId, 253);
-                    Vote[pc.PlayerId] = 253;
-                    VoteTwo[pc.PlayerId] = 253;
+                    Vote.TryAdd(voter.PlayerId, 253);
+                    VoteTwo.TryAdd(voter.PlayerId, 253);
+                    Vote[voter.PlayerId] = 253;
+                    VoteTwo[voter.PlayerId] = 253;
 
-                    pc.ShowInfoMessage(false, GetString("CancelSwapDueToTarget"), ColorString(GetRoleColor(CustomRoles.Swapper), GetString("Swapper").ToUpper()));
+                    voter.ShowInfoMessage(false, GetString("CancelSwapDueToTarget"), ColorString(GetRoleColor(CustomRoles.Swapper), GetString("Swapper").ToUpper()));
                     return false;
                 }
-                else pc.ShowInfoMessage(false, string.Format(GetString("SwapperPreResult"), target1.GetRealName(), target2.GetRealName()), ColorString(GetRoleColor(CustomRoles.Swapper), GetString("Swapper").ToUpper()));
+                else voter.ShowInfoMessage(false, string.Format(GetString("SwapperPreResult"), target1.GetRealName(), target2.GetRealName()), ColorString(GetRoleColor(CustomRoles.Swapper), GetString("Swapper").ToUpper()));
                 return true;
             }
-            else pc.ShowInfoMessage(false, GetString("Swap1=Swap2"), ColorString(GetRoleColor(CustomRoles.Swapper), GetString("Swapper").ToUpper()));
+            else voter.ShowInfoMessage(false, GetString("Swap1=Swap2"), ColorString(GetRoleColor(CustomRoles.Swapper), GetString("Swapper").ToUpper()));
 
             return false;
         }
-        else if (Vote[pc.PlayerId] == 253 && VoteTwo[pc.PlayerId] != 253) //How could this happen
+        else if (Vote[voter.PlayerId] == 253 && VoteTwo[voter.PlayerId] != 253) //How could this happen
         {
-            Vote.TryAdd(pc.PlayerId, 253);
-            VoteTwo.TryAdd(pc.PlayerId, 253);
-            Vote[pc.PlayerId] = 253;
-            VoteTwo[pc.PlayerId] = 253;
+            Vote.TryAdd(voter.PlayerId, 253);
+            VoteTwo.TryAdd(voter.PlayerId, 253);
+            Vote[voter.PlayerId] = 253;
+            VoteTwo[voter.PlayerId] = 253;
 
-            pc.ShowInfoMessage(false, GetString("CancelSwapDueToTarget"), ColorString(GetRoleColor(CustomRoles.Swapper), GetString("Swapper").ToUpper()));
+            voter.ShowInfoMessage(false, GetString("CancelSwapDueToTarget"), ColorString(GetRoleColor(CustomRoles.Swapper), GetString("Swapper").ToUpper()));
             return false;
         }
         return false;
@@ -244,13 +244,13 @@ internal class Swapper : RoleBase
         if (target1.Is(CustomRoles.VoodooMaster) && VoodooMaster.Dolls[target1.PlayerId].Count > 0)
         {
             target1 = VoodooMaster.Dolls[target1.PlayerId].Where(x => x.GetPlayer().IsAlive()).ToList().RandomElement().GetPlayer();
-            SendMessage(string.Format(GetString("VoodooMasterTargetInMeeting"), target1.GetRealName()), Utils.GetPlayerListByRole(CustomRoles.VoodooMaster).First().PlayerId);
+            SendMessage(string.Format(GetString("VoodooMasterTargetInMeeting"), target1.GetRealName()), Utils.GetPlayerListByRole(CustomRoles.VoodooMaster)[0].PlayerId);
         }
         var target2 = tid2.GetPlayer();
         if (target2.Is(CustomRoles.VoodooMaster) && VoodooMaster.Dolls[target2.PlayerId].Count > 0)
         {
             target2 = VoodooMaster.Dolls[target2.PlayerId].Where(x => x.GetPlayer().IsAlive()).ToList().RandomElement().GetPlayer();
-            SendMessage(string.Format(GetString("VoodooMasterTargetInMeeting"), target2.GetRealName()), Utils.GetPlayerListByRole(CustomRoles.VoodooMaster).First().PlayerId);
+            SendMessage(string.Format(GetString("VoodooMasterTargetInMeeting"), target2.GetRealName()), Utils.GetPlayerListByRole(CustomRoles.VoodooMaster)[0].PlayerId);
         }
 
         if (target1 == null || target2 == null || !target1.IsAlive() || !target2.IsAlive()) return;
@@ -284,7 +284,7 @@ internal class Swapper : RoleBase
 
     private static bool GetIdFromCommand(string msg, out byte id, out string error)
     {
-        if (msg.StartsWith("/")) msg = msg.Replace("/", string.Empty);
+        if (msg.StartsWith('/')) msg = msg.Replace("/", string.Empty);
 
         Regex r = new("\\d+"); // number regex
         MatchCollection mc = r.Matches(msg);
@@ -342,7 +342,7 @@ internal class Swapper : RoleBase
     }
 
     [HarmonyPatch(typeof(MeetingHud), nameof(MeetingHud.Start))]
-    class StartMeetingPatch
+    public static class StartMeetingPatch
     {
         public static void Postfix(MeetingHud __instance)
         {
@@ -376,7 +376,6 @@ internal class Swapper : RoleBase
             if (pva.transform.Find("SwapButton") != null) UnityEngine.Object.Destroy(pva.transform.Find("SwapButton").gameObject);
 
             var pc = ((byte)pva.PlayerId).GetPlayer();
-            var local = PlayerControl.LocalPlayer;
             if (pc == null || !pc.IsAlive()) continue;
 
             GameObject template = pva.Buttons.transform.Find("CancelButton").gameObject;

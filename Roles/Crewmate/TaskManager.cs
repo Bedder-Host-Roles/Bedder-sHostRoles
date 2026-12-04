@@ -19,16 +19,16 @@ internal class TaskManager : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.CrewmateBasic;
     //==================================================================\\
 
-    private static OptionItem CanCompleteTaskAfterDeath;
-    private static OptionItem LimitGetsAddOns;
-    private static OptionItem CanGetHelpfulAddons;
-    private static OptionItem CanGetHarmfulAddons;
-    private static OptionItem CanGetMixedAddons;
-    private static OptionItem CanSeeAllCompletedTasks;
+    private static OptionItem CanCompleteTaskAfterDeath { get; set; }
+    private static OptionItem LimitGetsAddOns { get; set; }
+    private static OptionItem CanGetHelpfulAddons { get; set; }
+    private static OptionItem CanGetHarmfulAddons { get; set; }
+    private static OptionItem CanGetMixedAddons { get; set; }
+    private static OptionItem CanSeeAllCompletedTasks { get; set; }
 
     private int LastTarget = byte.MaxValue;
 
-    private static List<CustomRoles> Addons = [];
+    private static List<CustomRoles> Addons {get; set;} = [];
     private static readonly Dictionary<int, byte> Target = [];
     private static readonly Dictionary<TaskTypes, string> VisualTasksCompleted = [];
 
@@ -71,7 +71,7 @@ internal class TaskManager : RoleBase
             Addons.AddRange(GroupedAddons[AddonTypes.Mixed]);
         }
 
-        Addons = Addons.Where(role => role.GetMode() != 0).Shuffle().ToList();
+        Addons = [.. Addons.Where(role => role.GetMode() != 0).Shuffle()];
     }
     public override void Add(byte playerId)
     {
@@ -82,15 +82,15 @@ internal class TaskManager : RoleBase
         Target.Remove(LastTarget);
         LastTarget = byte.MaxValue;
     }
-    public override bool OnTaskComplete(PlayerControl taskManager, int completedTaskCount, int totalTaskCount)
+    public override bool OnTaskComplete(PlayerControl player, int completedTaskCount, int totalTaskCount)
     {
-        if (!taskManager.IsAlive() && !CanCompleteTaskAfterDeath.GetBool()) return true;
+        if (!player.IsAlive() && !CanCompleteTaskAfterDeath.GetBool()) return true;
 
-        var randomPlayer = Main.EnumerateAlivePlayerControls().Where(pc => taskManager.PlayerId != pc.PlayerId && pc.Is(Custom_Team.Crewmate) && Utils.HasTasks(pc.Data, false)).ToList().RandomElement();
+        var randomPlayer = Main.EnumerateAlivePlayerControls().Where(pc => player.PlayerId != pc.PlayerId && pc.Is(Custom_Team.Crewmate) && Utils.HasTasks(pc.Data, false)).ToList().RandomElement();
 
         if (randomPlayer == null)
         {
-            taskManager.Notify(GetString("TaskManager_FailCompleteRandomTasks"));
+            player.Notify(GetString("TaskManager_FailCompleteRandomTasks"));
             return true;
         }
 
@@ -99,15 +99,15 @@ internal class TaskManager : RoleBase
         if (allNotCompletedTasks.Count > 0)
         {
             LastTarget = randomPlayer.PlayerId;
-            Target[LastTarget] = taskManager.PlayerId;
+            Target[LastTarget] = player.PlayerId;
             randomPlayer.RpcCompleteTask(allNotCompletedTasks.RandomElement().Id);
 
-            taskManager.Notify(GetString("TaskManager_YouCompletedRandomTask"));
+            player.Notify(GetString("TaskManager_YouCompletedRandomTask"));
             randomPlayer.Notify(GetString("TaskManager_CompletedRandomTaskForPlayer"));
         }
         return true;
     }
-    public override void OnOthersTaskComplete(PlayerControl player, PlayerTask task, bool playerIsOverridden, PlayerControl realPlayer)
+    public override void OnOthersTaskComplete(PlayerControl pc, PlayerTask task, bool playerIsOverridden, PlayerControl realPlayer)
     {
         if (!_Player.IsAlive() || !_Player.Is(CustomRoles.TaskManager)) return;
 
@@ -119,10 +119,12 @@ internal class TaskManager : RoleBase
 
         var taskManager = _Player;
 
-        Addons.RemoveAll(taskManager.Is);
-        taskManager.CheckConflictedAddOnsFromList(ref Addons);
+        var addons = Addons.ToList();
 
-        if (Addons.Count == 0)
+        addons.RemoveAll(taskManager.Is);
+        taskManager.CheckConflictedAddOnsFromList(ref addons);
+
+        if (addons.Count == 0)
         {
             taskManager.Notify(GetString("TaskManager_FailGetAddon"), time: 10);
         }
@@ -130,7 +132,7 @@ internal class TaskManager : RoleBase
         {
             abilityLimit--;
             taskManager.RpcRemoveAbilityUse();
-            var randomAddOn = Addons.RandomElement();
+            var randomAddOn = addons.RandomElement();
 
             taskManager.RpcSetCustomRole(randomAddOn, false, false);
             taskManager.Notify(string.Format(GetString("TaskManager_YouGetAddon"), abilityLimit), time: 10);

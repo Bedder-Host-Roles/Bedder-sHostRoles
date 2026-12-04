@@ -14,9 +14,9 @@ internal class Vigilante : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.CrewmateKilling;
     //==================================================================\\
 
-    private static OptionItem VigilanteKillCooldown;
-    private static OptionItem ConvertedVigilanteCanVent;
-    private static OptionItem CanSabotageAsRecruit;
+    private static OptionItem VigilanteKillCooldown {get; set;}
+    private static OptionItem ConvertedVigilanteCanVent {get; set;}
+    private static OptionItem CanSabotageAsRecruit {get; set;}
 
     public override void SetupCustomOption()
     {
@@ -33,7 +33,7 @@ internal class Vigilante : RoleBase
     public override bool CanUseKillButton(PlayerControl pc) => true;
     public static bool CheckCanUseVent(PlayerControl player) => player.Is(CustomRoles.Madmate) || player.IsAnySubRole(sub => sub.IsConverted() && ConvertedVigilanteCanVent.GetBool());
     public override bool CanUseImpostorVentButton(PlayerControl pc) => CheckCanUseVent(pc);
-    public override bool CanUseSabotage(PlayerControl player) => player.Is(CustomRoles.Madmate) || player.Is(CustomRoles.Recruit) && CanSabotageAsRecruit.GetBool();
+    public override bool CanUseSabotage(PlayerControl pc) => pc.Is(CustomRoles.Madmate) || pc.Is(CustomRoles.Recruit) && CanSabotageAsRecruit.GetBool();
     public override bool OnCheckMurderAsKiller(PlayerControl killer, PlayerControl target)
     {
         if (!killer.IsPlayerCrewmateTeam()) return true;
