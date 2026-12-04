@@ -11,7 +11,7 @@ internal class JudgeBHR : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.CrewmateVanilla;
     //==================================================================\\
 
-    private static OptionItem JudgeTaskRequirementPercentage;
+    private static OptionItem JudgeTaskRequirementPercentage {get; set;}
 
     public override void SetupCustomOption()
     {

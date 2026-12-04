@@ -11,7 +11,7 @@ internal class DetectiveBHR : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.CrewmateVanilla;
     //==================================================================\\
 
-    private static OptionItem DetectiveSuspectLimit;
+    private static OptionItem DetectiveSuspectLimit {get; set;}
 
     public override void SetupCustomOption()
     {

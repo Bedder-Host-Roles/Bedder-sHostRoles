@@ -15,8 +15,8 @@ internal class NoisemakerBHR : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.CrewmateVanilla;
     //==================================================================\\
 
-    private static OptionItem ImpostorAlert;
-    private static OptionItem AlertDuration;
+    private static OptionItem ImpostorAlert {get; set;}
+    private static OptionItem AlertDuration {get; set;}
 
     public override void SetupCustomOption()
     {

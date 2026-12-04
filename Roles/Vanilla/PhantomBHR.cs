@@ -11,8 +11,8 @@ internal class PhantomBHR : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.ImpostorVanilla;
     //==================================================================\\
 
-    private static OptionItem InvisCooldown;
-    private static OptionItem InvisDuration;
+    private static OptionItem InvisCooldown {get; set;}
+    private static OptionItem InvisDuration {get; set;}
 
     public override void SetupCustomOption()
     {

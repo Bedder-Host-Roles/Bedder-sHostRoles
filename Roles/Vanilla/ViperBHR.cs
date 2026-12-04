@@ -11,7 +11,7 @@ internal class ViperBHR : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.ImpostorVanilla;
     //==================================================================\\
 
-    private static OptionItem ViperDissolveTime;
+    private static OptionItem ViperDissolveTime {get; set;}
 
     public override void SetupCustomOption()
     {

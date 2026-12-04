@@ -11,9 +11,9 @@ internal class ShapeshifterBHR : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.ImpostorVanilla;
     //==================================================================\\
 
-    private static OptionItem ShapeshiftCooldown;
-    private static OptionItem ShapeshiftDuration;
-    private static OptionItem LeaveShapeshiftingEvidence;
+    private static OptionItem ShapeshiftCooldown {get; set;}
+    private static OptionItem ShapeshiftDuration {get; set;}
+    private static OptionItem LeaveShapeshiftingEvidence {get; set;}
 
     public override void SetupCustomOption()
     {

@@ -11,9 +11,9 @@ internal class TrackerBHR : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.CrewmateVanilla;
     //==================================================================\\
 
-    private static OptionItem TrackCooldown;
-    private static OptionItem TrackDuration;
-    private static OptionItem TrackDelay;
+    private static OptionItem TrackCooldown {get; set;}
+    private static OptionItem TrackDuration {get; set;}
+    private static OptionItem TrackDelay {get; set;}
 
     public override void SetupCustomOption()
     {

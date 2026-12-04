@@ -12,8 +12,8 @@ internal class EngineerBHR : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.CrewmateVanilla;
     //==================================================================\\
 
-    private static OptionItem VentUseCooldown;
-    private static OptionItem InVentMaxTime;
+    private static OptionItem VentUseCooldown {get; set;}
+    private static OptionItem InVentMaxTime {get; set;}
 
     public override void SetupCustomOption()
     {

@@ -12,8 +12,8 @@ internal class ScientistBHR : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.CrewmateVanilla;
     //==================================================================\\
 
-    private static OptionItem BatteryCooldown;
-    private static OptionItem BatteryDuration;
+    private static OptionItem BatteryCooldown {get; set;}
+    private static OptionItem BatteryDuration {get; set;}
 
     public override void SetupCustomOption()
     {
