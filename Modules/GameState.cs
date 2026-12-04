@@ -42,7 +42,7 @@ public class PlayerState(byte playerId)
     /// </summary>
     public bool IsFalseRole => IsNecromancer || IsRandomizer;
     public bool IsNecromancer { get; set; } = false;
-    public (DateTime, byte) RealKiller {get; set;} = (DateTime.MinValue, byte.MaxValue);
+    public (DateTime, byte) RealKiller = (DateTime.MinValue, byte.MaxValue);
     public List<(DateTime, CustomRoles)> MainRoleLogs {get; set;} = [];
     public PlainShipRoom LastRoom {get; set;} = null;
     public bool HasSpawned { get; set; } = false;

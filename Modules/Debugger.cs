@@ -35,7 +35,7 @@ static class Logger
     private static readonly HashSet<string> NowDetailedErrorLog = [];
 
     public static bool IsDetail {get; private set;} = false;
-    public static bool IsAlsoInGame {get; private set;} = false;
+    public static bool IsAlsoInGame {get; set;} = false;
     public static void Enable() => IsEnable = true;
     public static void Enable(string tag, bool toGame = false)
     {

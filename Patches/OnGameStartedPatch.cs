@@ -257,7 +257,7 @@ internal class ChangeRoleSettings
             MeetingStates.MeetingCalled = false;
             MeetingStates.FirstMeeting = true;
             GameStates.AlreadyDied = false;
-            EAC.ReportTimes = [];
+            EAC.ReportTimes.Clear();
 
             SetEverythingUpPatch.LastWinsText = "";
             SetEverythingUpPatch.LastWinsReason = "";
@@ -397,7 +397,7 @@ internal class StartGameHostPatch
             RpcSetRoleReplacer.Initialize();
 
             // Select custom Roles/Add-ons
-            EAC.OriginalRoles = [];
+            EAC.OriginalRoles.Clear();
 
             if (Options.DraftMode.GetBool())
                 DraftAssign.StartSelect();
@@ -661,7 +661,7 @@ internal class SelectRolesPatch
                 }
             }
 
-            EAC.OriginalRoles = [];
+            EAC.OriginalRoles.Clear();
 
             GameOptionsSender.AllSenders.Clear();
             foreach (var pc in PlayerControl.AllPlayerControls.GetFastEnumerator())

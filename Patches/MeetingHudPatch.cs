@@ -1705,7 +1705,7 @@ class MeetingHudOnDestroyPatch
             }, 0.1f, "AntiBlackout");
 
             Main.LastVotedPlayerInfo = null;
-            EAC.ReportTimes = [];
+            EAC.ReportTimes.Clear();
 
             if (!AntiBlackout.SkipTasks)
             {
