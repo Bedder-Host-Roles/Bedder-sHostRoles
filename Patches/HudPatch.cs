@@ -4,6 +4,7 @@ using BHR.Roles.AddOns.Common;
 using BHR.Roles.Core;
 using UnityEngine;
 using static BHR.Translator;
+using BHR.GameModes;
 
 namespace BHR;
 

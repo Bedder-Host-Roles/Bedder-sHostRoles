@@ -15,6 +15,7 @@ using BHR.Roles.Core.AssignManager;
 using BHR.Roles.Neutral;
 using UnityEngine;
 using static BHR.Translator;
+using BHR.GameModes;
 
 namespace BHR;
 

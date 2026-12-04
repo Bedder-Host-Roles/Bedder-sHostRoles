@@ -74,8 +74,8 @@ internal static class OnGameJoinedPatch
 
             switch (GameOptionsManager.Instance.CurrentGameOptions.GameMode)
             {
-                case GameModes.NormalFools:
-                case GameModes.Normal:
+                case AmongUs.GameOptions.GameModes.NormalFools:
+                case AmongUs.GameOptions.GameModes.Normal:
                     Logger.Info(" Is Normal Game", "Game Mode");
 
                     if (Main.NormalOptions.KillCooldown == 0f)
@@ -97,8 +97,8 @@ internal static class OnGameJoinedPatch
                     }
                     break;
 
-                case GameModes.SeekFools:
-                case GameModes.HideNSeek:
+                case AmongUs.GameOptions.GameModes.SeekFools:
+                case AmongUs.GameOptions.GameModes.HideNSeek:
                     Logger.Info(" Is Hide & Seek", "Game Mode");
 
                     // If custom Gamemode is Standard/FFA/Speedrun in H&S game, set HideNSeekBHR
@@ -109,7 +109,7 @@ internal static class OnGameJoinedPatch
                     }
                     break;
 
-                case GameModes.None:
+                case AmongUs.GameOptions.GameModes.None:
                     Logger.Info(" Is None", "Game Mode");
                     break;
 

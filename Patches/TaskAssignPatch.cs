@@ -7,6 +7,7 @@ using BHR.Roles.AddOns.Crewmate;
 using BHR.Roles.AddOns.Impostor;
 using BHR.Roles.Impostor;
 using BHR.Roles.Neutral;
+using BHR.GameModes;
 
 namespace BHR;
 

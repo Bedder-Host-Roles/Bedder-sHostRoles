@@ -20,7 +20,7 @@ internal static class FFAManager
     private readonly static Dictionary<byte, float> originalSpeed = [];
     public readonly static Dictionary<byte, int> KBScore = [];
     public readonly static Dictionary<byte, long> FFALastKill = [];
-    public static int RoundTime {get; private set;}
+    public static int RoundTime {get; set;}
 
     //Options
     public static OptionItem FFA_GameTime {get; private set;}

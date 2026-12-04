@@ -15,6 +15,7 @@ using BHR.Roles.Core.DraftAssign;
 using BHR.Roles.Crewmate;
 using UnityEngine;
 using static BHR.Translator;
+using BHR.GameModes;
 
 namespace BHR;
 

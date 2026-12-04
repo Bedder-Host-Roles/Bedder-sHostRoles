@@ -7,27 +7,29 @@ using Il2CppSystem.Linq;
 using InnerNet;
 using BHR.Roles.Core;
 using BHR.Roles.Crewmate;
+using BHR.GameModes;
 using Mathf = UnityEngine.Mathf;
 
 namespace BHR.Modules;
 
 public class PlayerGameOptionsSender(PlayerControl player) : GameOptionsSender
 {
-    public static void SetDirty(PlayerControl player) => SetDirty(player.PlayerId);
-    public PlayerControl player = player;
+    
+    public PlayerControl Player {get; private set;} = player;
 
     private static IGameOptions BasedGameOptions =>
         Main.RealOptionsData.Restore(new NormalGameOptionsV12(new UnityLogger().CastFast<ILogger>()).CastFast<IGameOptions>());
 
     protected override bool IsDirty { get; set; }
 
+    public static void SetDirty(PlayerControl player) => SetDirty(player.PlayerId);
     public static void SetDirty(byte playerId)
     {
         for (var index = 0; index < AllSenders.Count; index++)
         {
             GameOptionsSender allSender = AllSenders[index];
 
-            if (allSender is PlayerGameOptionsSender sender && sender.player.PlayerId == playerId)
+            if (allSender is PlayerGameOptionsSender sender && sender.Player.PlayerId == playerId)
             {
                 sender.SetDirty();
                 break; // Only one sender can have the same player id
@@ -41,7 +43,7 @@ public class PlayerGameOptionsSender(PlayerControl player) : GameOptionsSender
         {
             GameOptionsSender allSender = AllSenders[index];
 
-            if (allSender is PlayerGameOptionsSender sender && sender.player.PlayerId == playerId)
+            if (allSender is PlayerGameOptionsSender sender && sender.Player.PlayerId == playerId)
             {
                 ForceWaitFrame = true;
                 sender.SendGameOptions();
@@ -136,7 +138,7 @@ public class PlayerGameOptionsSender(PlayerControl player) : GameOptionsSender
         {
             GameOptionsSender allSender = AllSenders[index];
 
-            if (allSender is PlayerGameOptionsSender { IsDirty: false } sender && sender.player.IsAlive() && (sender.player.HasDesyncRole() || sender.player.GetCustomRole() is CustomRoles.Transporter or CustomRoles.Lighter or CustomRoles.Doomsayer || sender.player.Is(CustomRoles.Torch) || sender.player.Is(CustomRoles.Mare)))
+            if (allSender is PlayerGameOptionsSender { IsDirty: false } sender && sender.Player.IsAlive() && (sender.Player.HasDesyncRole() || sender.Player.GetCustomRole() is CustomRoles.Transporter or CustomRoles.Lighter or CustomRoles.Doomsayer || sender.Player.Is(CustomRoles.Torch) || sender.Player.Is(CustomRoles.Mare)))
                 sender.SetDirty();
         }
     }
@@ -148,7 +150,7 @@ public class PlayerGameOptionsSender(PlayerControl player) : GameOptionsSender
         {
             GameOptionsSender allSender = AllSenders[index];
 
-            if (allSender is PlayerGameOptionsSender { IsDirty: false } sender && sender.player.IsAlive() && sender.player.CanUseKillButton())
+            if (allSender is PlayerGameOptionsSender { IsDirty: false } sender && sender.Player.IsAlive() && sender.Player.CanUseKillButton())
                 sender.SetDirty();
         }
     }
@@ -160,7 +162,7 @@ public class PlayerGameOptionsSender(PlayerControl player) : GameOptionsSender
 
     protected override void SendGameOptions()
     {
-        if (player.AmOwner)
+        if (Player.AmOwner)
         {
             IGameOptions opt = BuildGameOptions();
 
@@ -181,7 +183,7 @@ public class PlayerGameOptionsSender(PlayerControl player) : GameOptionsSender
 
     protected override IEnumerator SendGameOptionsAsync()
     {
-        if (player.AmOwner)
+        if (Player.AmOwner)
         {
             IGameOptions opt = BuildGameOptions();
 
@@ -211,21 +213,21 @@ public class PlayerGameOptionsSender(PlayerControl player) : GameOptionsSender
                 MessageWriter writer = MessageWriter.Get(SendOption.Reliable);
 
                 writer.StartMessage(6);
-                {
+
                     writer.Write(AmongUsClient.Instance.GameId);
-                    writer.WritePacked(player.OwnerId);
+                    writer.WritePacked(Player.OwnerId);
 
                     writer.StartMessage(1);
-                    {
+                    
                         writer.WritePacked(GameManager.Instance.NetId);
                         writer.StartMessage(logicOptionsIndex);
-                        {
+                        
                             writer.WriteBytesAndSize(optionArray);
-                        }
+                        
                         writer.EndMessage();
-                    }
+                    
                     writer.EndMessage();
-                }
+                
 
                 writer.EndMessage();
 
@@ -238,32 +240,32 @@ public class PlayerGameOptionsSender(PlayerControl player) : GameOptionsSender
         PackedWriterMessages++;
         
         PackedWriter.StartMessage(6);
-        {
+        
             PackedWriter.Write(AmongUsClient.Instance.GameId);
-            PackedWriter.WritePacked(player.OwnerId);
+            PackedWriter.WritePacked(Player.OwnerId);
 
             PackedWriter.StartMessage(1);
-            {
+            
                 PackedWriter.WritePacked(GameManager.Instance.NetId);
                 PackedWriter.StartMessage(logicOptionsIndex);
-                {
+                
                     PackedWriter.WriteBytesAndSize(optionArray);
-                }
+                
                 PackedWriter.EndMessage();
-            }
+            
             PackedWriter.EndMessage();
-        }
+        
         PackedWriter.EndMessage();
     }
 
     public static void RemoveSender(PlayerControl player)
     {
         PlayerGameOptionsSender sender = AllSenders.OfType<PlayerGameOptionsSender>()
-            .FirstOrDefault(sender => sender.player.PlayerId == player.PlayerId);
+            .FirstOrDefault(sender => sender.Player.PlayerId == player.PlayerId);
 
         if (sender == null) return;
 
-        sender.player = null;
+        sender.Player = null;
         AllSenders.Remove(sender);
     }
 
@@ -277,15 +279,14 @@ public class PlayerGameOptionsSender(PlayerControl player) : GameOptionsSender
             if (GameStates.IsNormalGame) AURoleOptions.SetOpt(opt);
             else if (GameStates.IsHideNSeek) return opt;
 
-            PlayerState state = Main.PlayerStates[player.PlayerId];
+            PlayerState state = Main.PlayerStates[Player.PlayerId];
             opt.BlackOut(state.IsBlackOut);
 
-            CustomRoles role = player.GetCustomRole();
-            RoleTypes roleTypes = player.GetCustomRole().GetRoleTypes();
+            CustomRoles role = Player.GetCustomRole();
 
             if (Options.CurrentGameMode == CustomGameMode.FFA)
             {
-                if (FFAManager.FFALowerVisionList.ContainsKey(player.PlayerId))
+                if (FFAManager.FFALowerVisionList.ContainsKey(Player.PlayerId))
                 {
                     opt.SetVision(true);
                     opt.SetFloat(FloatOptionNames.CrewLightMod, FFAManager.FFA_LowerVision.GetFloat());
@@ -299,7 +300,7 @@ public class PlayerGameOptionsSender(PlayerControl player) : GameOptionsSender
                 }
             }
 
-            if (player.Is(Custom_Team.Impostor))
+            if (Player.Is(Custom_Team.Impostor))
             {
                 AURoleOptions.ShapeshifterCooldown = Options.DefaultShapeshiftCooldown.GetFloat();
                 opt.SetVision(true);
@@ -311,28 +312,28 @@ public class PlayerGameOptionsSender(PlayerControl player) : GameOptionsSender
             /*
             * Builds Modified GameOptions
             */
-            player.BuildCustomGameOptions(ref opt);
+            Player.BuildCustomGameOptions(ref opt);
 
             AURoleOptions.EngineerCooldown = Mathf.Max(0.01f, AURoleOptions.EngineerCooldown);
 
-            if (Main.AllPlayerKillCooldown.TryGetValue(player.PlayerId, out var killCooldown))
+            if (Main.AllPlayerKillCooldown.TryGetValue(Player.PlayerId, out var killCooldown))
             {
                 AURoleOptions.KillCooldown = Mathf.Max(0.02f, killCooldown);
             }
 
-            if (Main.AllPlayerSpeed.TryGetValue(player.PlayerId, out var speed))
+            if (Main.AllPlayerSpeed.TryGetValue(Player.PlayerId, out var speed))
             {
                 AURoleOptions.PlayerSpeedMod = Mathf.Clamp(speed, Main.MinSpeed, 10f);
             }
 
-            state.taskState.hasTasks = Utils.HasTasks(player.Data, false);
+            state.taskState.hasTasks = Utils.HasTasks(Player.Data, false);
 
-            if (Main.UnShapeShifter.Contains(player.PlayerId))
+            if (Main.UnShapeShifter.Contains(Player.PlayerId))
             {
                 AURoleOptions.ShapeshifterDuration = 1f;
             }
 
-            if (Options.GhostCanSeeOtherVotes.GetBool() && !player.IsAlive())
+            if (Options.GhostCanSeeOtherVotes.GetBool() && !Player.IsAlive())
             {
                 opt.SetBool(BoolOptionNames.AnonymousVotes, false);
             }
@@ -358,13 +359,13 @@ public class PlayerGameOptionsSender(PlayerControl player) : GameOptionsSender
         }
         catch (Exception e)
         {
-            Logger.Error($"Error for {player.GetRealName()} ({player.GetCustomRole()}): {e}", "PlayerGameOptionsSender.BuildGameOptions");
+            Logger.Error($"Error for {Player.GetRealName()} ({Player.GetCustomRole()}): {e}", "PlayerGameOptionsSender.BuildGameOptions");
             return BasedGameOptions;
         }
     }
 
     protected override bool AmValid()
     {
-        return base.AmValid() && player && player.Data && !player.Data.Disconnected && Main.RealOptionsData != null;
+        return base.AmValid() && Player && Player.Data && !Player.Data.Disconnected && Main.RealOptionsData != null;
     }
 }

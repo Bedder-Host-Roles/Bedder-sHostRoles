@@ -49,20 +49,19 @@ public sealed class NormalGameOptionsSender : GameOptionsSender
             MessageWriter writer = MessageWriter.Get(SendOption.Reliable);
 
             writer.StartMessage(5);
-            {
+
                 writer.Write(AmongUsClient.Instance.GameId);
 
                 writer.StartMessage(1);
-                {
+
                     writer.WritePacked(GameManager.Instance.NetId);
                     writer.StartMessage(logicOptionsIndex);
-                    {
+
                         writer.WriteBytesAndSize(optionArray);
-                    }
+
                     writer.EndMessage();
-                }
+
                 writer.EndMessage();
-            }
 
             writer.EndMessage();
 

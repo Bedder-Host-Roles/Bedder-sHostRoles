@@ -14,6 +14,7 @@ using BHR.Roles.Crewmate;
 using BHR.Roles.Impostor;
 using BHR.Roles.Neutral;
 using static BHR.Translator;
+using BHR.GameModes;
 
 namespace BHR;
 
@@ -78,7 +79,6 @@ public enum CustomRPC : byte // 182/255 USED
     DoSpell,
     DoHex,
     SniperSync,
-    // SetLoversPlayers,
     SetLoverPairs,
 
     // BetterAmongUs (BAU) RPC, This is sent to allow other BAU users know who's using BAU!

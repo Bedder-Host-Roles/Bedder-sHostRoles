@@ -20,6 +20,7 @@ using BHR.Roles.Neutral;
 using UnityEngine;
 using static BHR.Translator;
 using System.Runtime.Serialization;
+using BHR.GameModes;
 
 
 namespace BHR.Patches;

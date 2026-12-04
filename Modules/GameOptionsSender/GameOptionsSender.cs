@@ -84,8 +84,8 @@ public abstract class GameOptionsSender
 
     public static readonly List<GameOptionsSender> AllSenders = [new NormalGameOptionsSender()];
 
-    protected static MessageWriter PackedWriter;
-    protected static int PackedWriterMessages;
+    protected static MessageWriter PackedWriter {get; set;}
+    protected static int PackedWriterMessages {get; set;}
 
     public static IEnumerator SendDirtyGameOptionsContinuously()
     {
@@ -101,7 +101,8 @@ public abstract class GameOptionsSender
                     PackedWriter.WritePacked(AmongUsClient.Instance.GameId);
                 }
                 
-                for (var index = 0; index < AllSenders.Count; index++)
+                int index = 0;
+                while (index < AllSenders.Count)
                 {
                     yield return WaitFrameIfNecessary();
 
@@ -125,9 +126,10 @@ public abstract class GameOptionsSender
                     if (sender == null || !sender.AmValid())
                     {
                         AllSenders.RemoveAt(index);
-                        index--;
                         continue;
                     }
+
+                    index++;
 
                     if (sender.IsDirty)
                         yield return sender.SendGameOptionsAsync();
@@ -153,7 +155,6 @@ public abstract class GameOptionsSender
         }
         finally
         {
-            ActiveCoroutine = null;
             PackedWriter?.Recycle();
             PackedWriter = null;
             PackedWriterMessages = 0;
@@ -171,10 +172,9 @@ public abstract class GameOptionsSender
         }
     }
 
-    public static Coroutine ActiveCoroutine;
     private static readonly Stopwatch Stopwatch = new();
     private const int FrameBudget = 3; // in milliseconds
-    protected static bool ForceWaitFrame;
+    protected static bool ForceWaitFrame { get; set; }
 
     #endregion
 }

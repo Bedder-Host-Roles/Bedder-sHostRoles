@@ -7,6 +7,7 @@ using BHR.Roles.Core;
 using BHR.Test;
 using UnityEngine;
 using static BHR.Translator;
+using BHR.GameModes;
 
 namespace BHR.Patches;
 

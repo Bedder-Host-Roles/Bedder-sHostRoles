@@ -20,6 +20,7 @@ using BHR.Roles.Impostor;
 using BHR.Roles.Neutral;
 using UnityEngine;
 using static BHR.Translator;
+using BHR.GameModes;
 
 namespace BHR;
 
@@ -1109,7 +1110,7 @@ public static class ExtendedPlayerControl
     }
     public static void WriteSettingsInWriter(this MessageWriter writer, PlayerControl player)
     {
-        var optionsender = PlayerGameOptionsSender.AllSenders.OfType<PlayerGameOptionsSender>().FirstOrDefault(x => x.player.PlayerId == player.PlayerId);
+        var optionsender = PlayerGameOptionsSender.AllSenders.OfType<PlayerGameOptionsSender>().FirstOrDefault(x => x.Player.PlayerId == player.PlayerId);
         if (optionsender == null) return;
 
         var options = optionsender.BuildGameOptions();

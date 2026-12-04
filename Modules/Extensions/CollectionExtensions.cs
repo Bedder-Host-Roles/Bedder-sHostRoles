@@ -16,12 +16,9 @@ public static class CollectionExtensions
     /// <returns>The key of the <paramref name="dictionary"/> that corresponds to the given <paramref name="value"/>, or the default value of <typeparamref name="TKey"/> if the <paramref name="value"/> is not found in the <paramref name="dictionary"/></returns>
     public static TKey GetKeyByValue<TKey, TValue>(this Dictionary<TKey, TValue> dictionary, TValue value)
     {
-        foreach (KeyValuePair<TKey, TValue> pair in dictionary)
+        if (dictionary.Any(p => p.Value.Equals(value)))
         {
-            if (pair.Value.Equals(value))
-            {
-                return pair.Key;
-            }
+            return dictionary.First(p => p.Value.Equals(value)).Key;
         }
 
         return default;
@@ -138,13 +135,10 @@ public static class CollectionExtensions
             return false;
         }
 
-        foreach (T item in collection)
+        if (collection.Any(predicate))
         {
-            if (predicate(item))
-            {
-                element = item;
-                return true;
-            }
+            element = collection.First(predicate);
+            return true;
         }
 
         element = default;
@@ -178,20 +172,17 @@ public static class CollectionExtensions
                 }
             }
 
-            element = default(T);
+            element = default;
             return false;
         }
 
-        foreach (T item in collection)
+        if (collection.Any(predicate))
         {
-            if (predicate(item))
-            {
-                element = item;
-                return true;
-            }
+            element = collection.First(predicate);
+            return true;
         }
 
-        element = default(T);
+        element = default;
         return false;
     }
 
@@ -199,7 +190,7 @@ public static class CollectionExtensions
     /// Return the first byte of a HashSet(Byte)
     /// </summary>
     public static byte First(this HashSet<byte> source)
-        => source.ToArray().First();
+        => source.ToArray()[0];
 
     #region ToValidPlayers
 

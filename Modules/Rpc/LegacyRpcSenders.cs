@@ -120,7 +120,7 @@ public static class LegacyRpcSenders
     private static Il2CppStructArray<byte> BuildGameOptionsBytes(PlayerControl player)
     {
         var optionSender = PlayerGameOptionsSender.AllSenders.OfType<PlayerGameOptionsSender>()
-            .FirstOrDefault(x => x.player.PlayerId == player.PlayerId);
+            .FirstOrDefault(x => x.Player.PlayerId == player.PlayerId);
 
         var options = optionSender == null
             ? GameManager.Instance.LogicOptions.currentGameOptions

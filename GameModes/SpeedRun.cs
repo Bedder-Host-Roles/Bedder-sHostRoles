@@ -40,7 +40,7 @@ public static class SpeedRun
     public static OptionItem SpeedRun_EndGameForTime {get; private set;}
     public static OptionItem SpeedRun_MaxTimeForTie {get; private set;}
 
-    public static long StartedAt {get; private set;} = 0;
+    public static long StartedAt {get; set;} = 0;
     public static readonly Dictionary<byte, (int, int)> PlayerTaskCounts = [];
     public static readonly Dictionary<byte, long> PlayerTaskFinishedAt = [];
     public static readonly Dictionary<byte, byte> PlayerNumKills = [];

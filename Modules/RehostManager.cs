@@ -59,7 +59,7 @@ namespace BHR.Modules
 
             if (seconds == 0)
             {
-                PSManager.Instance.CreateGame(GameModes.Normal);
+                PSManager.Instance.CreateGame(AmongUs.GameOptions.GameModes.Normal);
                 Logger.Info("Auto Rehost!", "Rehost Manager");
             }
             else _ = new LateTask(() =>
