@@ -4,38 +4,39 @@ using BHR.Modules;
 using BHR.Modules.Rpc;
 using UnityEngine;
 using static BHR.Translator;
+using System;
 
-namespace BHR;
+namespace BHR.GameModes;
 
 internal static class FFAManager
 {
-    private static Dictionary<byte, long> FFAShieldedList = [];
-    private static Dictionary<byte, long> FFAIncreasedSpeedList = [];
-    private static Dictionary<byte, long> FFADecreasedSpeedList = [];
-    public static Dictionary<byte, long> FFALowerVisionList = [];
-    public static Dictionary<byte, long> FFAEnterVentTime = [];
-    public static Dictionary<byte, float> FFAVentDuration = [];
+    private readonly static Dictionary<byte, long> FFAShieldedList = [];
+    private readonly static Dictionary<byte, long> FFAIncreasedSpeedList = [];
+    private readonly static Dictionary<byte, long> FFADecreasedSpeedList = [];
+    public readonly static Dictionary<byte, long> FFALowerVisionList = [];
+    public readonly static Dictionary<byte, long> FFAEnterVentTime = [];
+    public readonly static Dictionary<byte, float> FFAVentDuration = [];
 
-    private static Dictionary<byte, float> originalSpeed = [];
-    public static Dictionary<byte, int> KBScore = [];
-    public static Dictionary<byte, long> FFALastKill = [];
-    public static int RoundTime;
+    private readonly static Dictionary<byte, float> originalSpeed = [];
+    public readonly static Dictionary<byte, int> KBScore = [];
+    public readonly static Dictionary<byte, long> FFALastKill = [];
+    public static int RoundTime {get; private set;}
 
     //Options
-    public static OptionItem FFA_GameTime;
-    public static OptionItem FFA_ShowChatInGame;
-    public static OptionItem FFA_KCD;
-    public static OptionItem FFA_LowerVision;
-    public static OptionItem FFA_IncreasedSpeed;
-    public static OptionItem FFA_DecreasedSpeed;
-    public static OptionItem FFA_ShieldDuration;
-    public static OptionItem FFA_ModifiedVisionDuration;
-    public static OptionItem FFA_ModifiedSpeedDuration;
-    public static OptionItem FFA_DisableVentingWhenTwoPlayersAlive;
-    public static OptionItem FFA_DisableVentingWhenKCDIsUp;
-    public static OptionItem FFA_EnableRandomAbilities;
-    public static OptionItem FFA_EnableRandomTwists;
-    public static OptionItem FFA_ShieldIsOneTimeUse;
+    public static OptionItem FFA_GameTime {get; private set;}
+    public static OptionItem FFA_ShowChatInGame {get; private set;}
+    public static OptionItem FFA_KCD {get; private set;}
+    public static OptionItem FFA_LowerVision {get; private set;}
+    public static OptionItem FFA_IncreasedSpeed {get; private set;}
+    public static OptionItem FFA_DecreasedSpeed {get; private set;}
+    public static OptionItem FFA_ShieldDuration {get; private set;}
+    public static OptionItem FFA_ModifiedVisionDuration {get; private set;}
+    public static OptionItem FFA_ModifiedSpeedDuration {get; private set;}
+    public static OptionItem FFA_DisableVentingWhenTwoPlayersAlive {get; private set;}
+    public static OptionItem FFA_DisableVentingWhenKCDIsUp {get; private set;}
+    public static OptionItem FFA_EnableRandomAbilities {get; private set;}
+    public static OptionItem FFA_EnableRandomTwists {get; private set;}
+    public static OptionItem FFA_ShieldIsOneTimeUse {get; private set;}
 
     public static void SetupCustomOption()
     {
@@ -96,19 +97,19 @@ internal static class FFAManager
     {
         if (Options.CurrentGameMode != CustomGameMode.FFA) return;
 
-        FFADecreasedSpeedList = [];
-        FFAIncreasedSpeedList = [];
-        FFALowerVisionList = [];
-        FFAShieldedList = [];
+        FFADecreasedSpeedList.Clear();
+        FFAIncreasedSpeedList.Clear();
+        FFALowerVisionList.Clear();
+        FFAShieldedList.Clear();
 
-        originalSpeed = [];
-        KBScore = [];
+        originalSpeed.Clear();
+        KBScore.Clear();
 
         if (FFA_DisableVentingWhenKCDIsUp.GetBool())
         {
-            FFALastKill = [];
-            FFAVentDuration = [];
-            FFAEnterVentTime = [];
+            FFALastKill.Clear();
+            FFAVentDuration.Clear();
+            FFAEnterVentTime.Clear();
         }
     }
     public static void SetData()
@@ -117,10 +118,10 @@ internal static class FFAManager
 
         RoundTime = FFA_GameTime.GetInt() + 8;
         var now = Utils.GetTimeStamp() + 8;
-        foreach (PlayerControl pc in Main.EnumerateAlivePlayerControls())
+        foreach (byte playerId in Main.EnumerateAlivePlayerControls().Select(x => x.PlayerId))
         {
-            KBScore[pc.PlayerId] = 0;
-            if (FFA_DisableVentingWhenKCDIsUp.GetBool()) FFALastKill[pc.PlayerId] = now;
+            KBScore[playerId] = 0;
+            if (FFA_DisableVentingWhenKCDIsUp.GetBool()) FFALastKill[playerId] = now;
         }
     }
     private static void SendRPCSyncFFAPlayer(byte playerId)
@@ -146,14 +147,13 @@ internal static class FFAManager
         if (name != null && name != string.Empty)
             NameNotify.Add(PlayerControl.LocalPlayer.PlayerId, (name, 0));
     }
-    public static Dictionary<byte, (string TEXT, long TIMESTAMP)> NameNotify = [];
+    public static readonly Dictionary<byte, (string TEXT, long TIMESTAMP)> NameNotify = [];
     public static void GetNameNotify(PlayerControl player, ref string name)
     {
         if (Options.CurrentGameMode != CustomGameMode.FFA || player == null) return;
         if (NameNotify.ContainsKey(player.PlayerId))
         {
             name = NameNotify[player.PlayerId].TEXT;
-            return;
         }
     }
     public static string GetDisplayScore(byte playerId)
@@ -314,7 +314,7 @@ internal static class FFAManager
                 Main.AllPlayerKillCooldown[killer.PlayerId] = FFA_KCD.GetFloat();
             }
 
-            if (sync || nowKCD != Main.AllPlayerKillCooldown[killer.PlayerId])
+            if (sync || Math.Abs(nowKCD - Main.AllPlayerKillCooldown[killer.PlayerId]) > 0.001f)
             {
                 mark = false;
                 killer.SyncSettings();
@@ -406,10 +406,9 @@ internal static class FFAManager
 
         string arrows = string.Empty;
         PlayerControl otherPlayer = null;
-        foreach (var pc in Main.EnumerateAlivePlayerControls().Where(pc => pc.IsAlive() && pc.PlayerId != seer.PlayerId).ToArray())
+        if (Main.EnumerateAlivePlayerControls().Any(pc => pc.IsAlive() && pc.PlayerId != seer.PlayerId))
         {
-            otherPlayer = pc;
-            break;
+            otherPlayer = Main.EnumerateAlivePlayerControls().First(pc => pc.IsAlive() && pc.PlayerId != seer.PlayerId);
         }
         if (otherPlayer == null) return string.Empty;
 
@@ -429,7 +428,7 @@ internal static class FFAManager
     }
 
     [HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.FixedUpdate))]
-    class FixedUpdateInGameModeFFAPatch
+    public static class FixedUpdateInGameModeFFAPatch
     {
         private static long LastFixedUpdate;
         public static void Postfix()

@@ -7,43 +7,43 @@ using UnityEngine;
 using static BHR.Translator;
 using static BHR.Utils;
 
-namespace BHR;
+namespace BHR.GameModes;
 
 public static class SpeedRun
 {
     private const int Id = 67_225_001;
 
-    public static OptionItem SpeedRun_NumCommonTasks;
-    public static OptionItem SpeedRun_NumShortTasks;
-    public static OptionItem SpeedRun_NumLongTasks;
+    public static OptionItem SpeedRun_NumCommonTasks {get; private set;}
+    public static OptionItem SpeedRun_NumShortTasks {get; private set;}
+    public static OptionItem SpeedRun_NumLongTasks {get; private set;}
 
-    public static OptionItem SpeedRun_ShowChatInGame;
+    public static OptionItem SpeedRun_ShowChatInGame {get; private set;}
 
-    public static OptionItem SpeedRun_RunnerNormalSpeed;
-    public static OptionItem SpeedRun_RunnerKcd;
-    public static OptionItem SpeedRun_RunnerKcdPerDeadPlayer;
-    public static OptionItem SpeedRun_RunnerSpeedAfterFinishTasks;
-    public static OptionItem SpeedRun_AllowCloseDoor;
+    public static OptionItem SpeedRun_RunnerNormalSpeed {get; private set;}
+    public static OptionItem SpeedRun_RunnerKcd {get; private set;}
+    public static OptionItem SpeedRun_RunnerKcdPerDeadPlayer {get; private set;}
+    public static OptionItem SpeedRun_RunnerSpeedAfterFinishTasks {get; private set;}
+    public static OptionItem SpeedRun_AllowCloseDoor {get; private set;}
 
-    public static OptionItem SpeedRun_ArrowPlayers;
-    public static OptionItem SpeedRun_ArrowPlayersPlayerLiving; // Only * players left show arrows
+    public static OptionItem SpeedRun_ArrowPlayers {get; private set;}
+    public static OptionItem SpeedRun_ArrowPlayersPlayerLiving {get; private set;} // Only * players left show arrows
 
-    public static OptionItem SpeedRun_SpeedBoostAfterTask;
-    public static OptionItem SpeedRun_SpeedBoostSpeed;
-    public static OptionItem SpeedRun_SpeedBoostDuration;
+    public static OptionItem SpeedRun_SpeedBoostAfterTask {get; private set;}
+    public static OptionItem SpeedRun_SpeedBoostSpeed {get; private set;}
+    public static OptionItem SpeedRun_SpeedBoostDuration {get; private set;}
 
-    public static OptionItem SpeedRun_ProtectAfterTask;
-    public static OptionItem SpeedRun_ProtectDuration;
-    public static OptionItem SpeedRun_ProtectOnlyOnce;
-    public static OptionItem SpeedRun_ProtectKcd;
+    public static OptionItem SpeedRun_ProtectAfterTask {get; private set;}
+    public static OptionItem SpeedRun_ProtectDuration {get; private set;}
+    public static OptionItem SpeedRun_ProtectOnlyOnce {get; private set;}
+    public static OptionItem SpeedRun_ProtectKcd {get; private set;}
 
-    public static OptionItem SpeedRun_EndGameForTime;
-    public static OptionItem SpeedRun_MaxTimeForTie;
+    public static OptionItem SpeedRun_EndGameForTime {get; private set;}
+    public static OptionItem SpeedRun_MaxTimeForTie {get; private set;}
 
-    public static long StartedAt = 0;
-    public static Dictionary<byte, (int, int)> PlayerTaskCounts = [];
-    public static Dictionary<byte, long> PlayerTaskFinishedAt = [];
-    public static Dictionary<byte, byte> PlayerNumKills = [];
+    public static long StartedAt {get; private set;} = 0;
+    public static readonly Dictionary<byte, (int, int)> PlayerTaskCounts = [];
+    public static readonly Dictionary<byte, long> PlayerTaskFinishedAt = [];
+    public static readonly Dictionary<byte, byte> PlayerNumKills = [];
 
     public static void SetupCustomOption()
     {
@@ -145,9 +145,9 @@ public static class SpeedRun
     public static void Init()
     {
         StartedAt = GetTimeStamp();
-        PlayerTaskCounts = [];
-        PlayerTaskFinishedAt = [];
-        PlayerNumKills = [];
+        PlayerTaskCounts.Clear();
+        PlayerTaskFinishedAt.Clear();
+        PlayerNumKills.Clear();
     }
 
     public static void RpcSyncSpeedRunStates(byte specificPlayerId = 255) // Not 255, Sync single single player
@@ -184,7 +184,7 @@ public static class SpeedRun
 
             return;
         }
-
+        else
         {
             var writer = MessageWriter.Get(SendOption.Reliable);
             var amount = Main.PlayerStates.Count(x => x.Value.MainRole == CustomRoles.Runner);
@@ -214,10 +214,11 @@ public static class SpeedRun
     public static void HandleSyncSpeedRunStates(MessageReader reader)
     {
         var start = reader.ReadString();
-        if (!long.TryParse(start, out StartedAt))
+        if (!long.TryParse(start, out var startedAt))
         {
             Logger.Error("Failed to parse StartedAt timestamp from " + start, "HandleSyncSpeedRunStates");
         }
+        StartedAt = startedAt;
 
         var amount = reader.ReadByte();
         for (int i = 0; i < amount; i++)
@@ -258,12 +259,12 @@ public static class SpeedRun
         var list = Main.EnumerateAlivePlayerControls().Where(x => x.Is(CustomRoles.Runner));
         if (list.Count() <= SpeedRun_ArrowPlayersPlayerLiving.GetInt())
         {
-            foreach (var seer in list)
+            foreach (var seer in list.Select(x => x.PlayerId))
             {
-                foreach (var seen in list)
+                foreach (var seen in list.Select(x => x.PlayerId))
                 {
-                    if (seer.PlayerId == seen.PlayerId) continue;
-                    TargetArrow.Add(seer.PlayerId, seen.PlayerId);
+                    if (seer == seen) continue;
+                    TargetArrow.Add(seer, seen);
                 }
             }
         }
@@ -277,12 +278,11 @@ public static class SpeedRun
         StringBuilder builder = new();
         var playerInfoList = new List<(byte playerId, string playerName, bool isAlive, bool finishedTasks, int kills, long finishTime, int completedTasks, int totalTasks)>();
 
-        foreach (var kvp in Main.PlayerStates)
+        foreach (var playerState in Main.PlayerStates.Select(x => x.Value))
         {
-            var playerId = kvp.Value.PlayerId;
-            var playerState = kvp.Value;
+            var playerId = playerState.PlayerId;
 
-            if (kvp.Value.MainRole is not CustomRoles.Runner) continue;
+            if (playerState.MainRole is not CustomRoles.Runner) continue;
 
             var playerName = ColorString(Main.PlayerColors.GetValueOrDefault(playerId, Color.white), Main.AllPlayerNames[playerId] ?? "ERROR");
             bool isAlive = !playerState.IsDead;
@@ -311,12 +311,11 @@ public static class SpeedRun
         }
 
         // Alive > Finish all tasks > Kill number > Time cost to finish all tasks > Not yet finish tasks then task number
-        playerInfoList = playerInfoList.OrderByDescending(p => p.isAlive)
+        playerInfoList = [.. playerInfoList.OrderByDescending(p => p.isAlive)
                                      .ThenByDescending(p => p.finishedTasks)
                                      .ThenByDescending(p => p.kills)
                                      .ThenBy(p => p.finishTime)
-                                     .ThenByDescending(p => p.completedTasks)
-                                     .ToList();
+                                     .ThenByDescending(p => p.completedTasks)];
 
         if (forGameEnd)
         {
@@ -412,10 +411,10 @@ public class Runner : RoleBase
 
     public override bool CanUseImpostorVentButton(PlayerControl pc) => false;
 
-    public (bool, float) ProtectState = (false, 0f);
-    public (bool, float) SpeedBoostState = (false, 0f);
+    private (bool, float) ProtectState = (false, 0f);
+    private (bool, float) SpeedBoostState = (false, 0f);
     private (int, int) LastTaskCount = (0, 0);
-    public bool BasisChanged = false;
+    public bool BasisChanged {get; set;} = false;
 
     public override void Add(byte playerId)
     {
@@ -600,12 +599,9 @@ public class Runner : RoleBase
 
     public override string GetMark(PlayerControl seer, PlayerControl seen, bool isForMeeting = false)
     {
-        if (seer.PlayerId == seen.PlayerId)
+        if (seer.PlayerId == seen.PlayerId && ProtectState.Item1)
         {
-            if (ProtectState.Item1)
-            {
-                return ColorString(GetRoleColor(CustomRoles.Medic), "✚");
-            }
+            return ColorString(GetRoleColor(CustomRoles.Medic), "✚");
         }
 
         return "";
@@ -623,9 +619,9 @@ public class Runner : RoleBase
         return "";
     }
 
-    public override string GetSuffix(PlayerControl seer, PlayerControl target, bool isForMeeting = false)
+    public override string GetSuffix(PlayerControl seer, PlayerControl seen, bool isForMeeting = false)
     {
-        if (target != null && seer.PlayerId != target.PlayerId) return "";
+        if (seen != null && seer.PlayerId != seen.PlayerId) return "";
         if (!seer.IsAlive() || !SpeedRun.SpeedRun_ArrowPlayers.GetBool()) return "";
 
         var listing = Main.EnumerateAlivePlayerControls().Where(x => x.Is(CustomRoles.Runner));
