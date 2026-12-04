@@ -10,11 +10,11 @@ public static class DataFlagRateLimiter
 {
     public class QueuedAction
     {
-        public Action Action;
-        public Action Cleanup;
-        public int Cost;
-        public bool Done;
-        public bool Dropped;
+        public Action Action {get; set;}
+        public Action Cleanup {get; set;}
+        public int Cost {get; set;}
+        public bool Done {get; set;}
+        public bool Dropped {get; set;}
         
         public System.Collections.IEnumerator Wait()
         {

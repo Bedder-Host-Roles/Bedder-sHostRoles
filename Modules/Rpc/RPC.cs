@@ -133,7 +133,7 @@ public enum Sounds
     Test,
 }
 [HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.ShouldProcessRpc))]
-class ShouldProcessRpcPatch
+public static class ShouldProcessRpcPatch
 {
     /*
      * Sinse stupid AU code added check process rpc for outfit players, so need patch this
@@ -150,7 +150,7 @@ class ShouldProcessRpcPatch
 }
 
 [HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.HandleRoleRpc))]
-class HandleRoleRpcPatch
+public static class HandleRoleRpcPatch
 {
     public static bool Prefix(PlayerControl __instance, byte callId)
     {
@@ -163,14 +163,13 @@ class HandleRoleRpcPatch
 }
 
 [HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.HandleRpc))]
-internal class RPCHandlerPatch
+public static class RPCHandlerPatch
 {
     public static bool TrustedRpc(byte id)
     => (CustomRPC)id is CustomRPC.VersionCheck
         or CustomRPC.RequestRetryVersionCheck
         or CustomRPC.AntiBlackout
         or CustomRPC.RequestCommandProcessing
-        // or CustomRPC.Judge
         or CustomRPC.ExorcistExorcise
         or CustomRPC.CouncillorJudge
         or CustomRPC.NemesisRevenge
@@ -269,12 +268,8 @@ internal class RPCHandlerPatch
             case CustomRPC.RequestRetryVersionCheck:
                 // Reply only to the BHR client that initiated the handshake.
                 // A broadcast would expose this BHR-only RPC to vanilla clients.
-                RPC.RpcVersionCheck(__instance.GetClientId());
+                _ = RPC.RpcVersionCheck(__instance.GetClientId());
                 break;
-
-            // case CustomRPC.SetFriendCode:
-            //     RPC.SetFriendCode(__instance, reader.ReadString());
-            //     break;
 
             case CustomRPC.SyncCustomSettings:
                 if (AmongUsClient.Instance.AmHost) break;
@@ -483,7 +478,6 @@ internal class RPCHandlerPatch
                 break;
             case CustomRPC.BetterCheck: // Better Among Us RPC
                 {
-                    var SetBetterUser = reader.ReadBoolean(); // Used to set player as better user, boolean is used for a future for BAU later on.
                     var IsBetterHost = reader.ReadBoolean(); // Used to set the player as better host, this should never be flagged for a BHR lobby, if it is it's a spoofed RPC
                     var Signature = reader.ReadString(); // Used to verify that the RPC isn't spoofed, only possible in BAU mod due to a special signature that can't really be replicated easily
                     var Version = reader.ReadString(); // Used to read players BAU version
@@ -738,12 +732,12 @@ internal class RPCHandlerPatch
             if (!Main.PlayerVersions.TryGetValue(__instance.GetClientId(), out _))
             {
                 // The host's version response must be addressed to this BHR client only.
-                RPC.RpcVersionCheck(__instance.GetClientId());
+                _ = RPC.RpcVersionCheck(__instance.GetClientId());
             }
 
             Main.PlayerVersions[__instance.GetClientId()] = new PlayerVersion(version, tag, forkId);
 
-            if (Main.VersionCheat.Value && __instance.GetClientId() == AmongUsClient.Instance.HostId) RPC.RpcVersionCheck();
+            if (Main.VersionCheat.Value && __instance.GetClientId() == AmongUsClient.Instance.HostId) _ = RPC.RpcVersionCheck();
 
             if (__instance.GetClientId() == Main.HostClientId && cheating)
                 Main.IsHostVersionCheating = true;
@@ -752,21 +746,18 @@ internal class RPCHandlerPatch
                 Main.PlayerVersions[__instance.GetClientId()] = Main.PlayerVersions[AmongUsClient.Instance.HostId];
 
             // Kick Unmached Player Start
-            if (AmongUsClient.Instance.AmHost)
+            if (AmongUsClient.Instance.AmHost && !IsVersionMatch(__instance.GetClientId()) && !Main.VersionCheat.Value)
             {
-                if (!IsVersionMatch(__instance.GetClientId()) && !Main.VersionCheat.Value)
+                _ = new LateTask(() =>
                 {
-                    _ = new LateTask(() =>
+                    if (__instance?.Data?.Disconnected is not null and not true)
                     {
-                        if (__instance?.Data?.Disconnected is not null and not true)
-                        {
-                            var msg = string.Format(GetString("KickBecauseDiffrentVersionOrMod"), __instance?.Data?.PlayerName);
-                            Logger.Warn(msg, "Version Kick");
-                            Logger.SendInGame(msg);
-                            AmongUsClient.Instance.KickPlayer(__instance.GetClientId(), false);
-                        }
-                    }, 5f, "Kick Because Diffrent Version Or Mod");
-                }
+                        var msg = string.Format(GetString("KickBecauseDiffrentVersionOrMod"), __instance?.Data?.PlayerName);
+                        Logger.Warn(msg, "Version Kick");
+                        Logger.SendInGame(msg);
+                        AmongUsClient.Instance.KickPlayer(__instance.GetClientId(), false);
+                    }
+                }, 5f, "Kick Because Diffrent Version Or Mod");
             }
             // Kick Unmached Player End
         }
@@ -798,16 +789,10 @@ internal class RPCHandlerPatch
 }
 
 [HarmonyPatch(typeof(PlayerPhysics), nameof(PlayerPhysics.HandleRpc))]
-internal class PlayerPhysicsRPCHandlerPatch
+public static class PlayerPhysicsRPCHandlerPatch
 {
-    private static bool HasVent(int ventId) => ShipStatus.Instance.AllVents.Any(v => v.Id == ventId);
-    private static bool HasLadder(int ladderId) => ShipStatus.Instance.Ladders.Any(l => l.Id == ladderId);
-
     public static bool Prefix(PlayerPhysics __instance, byte callId, MessageReader reader)
     {
-        //var rpcType = (RpcCalls)callId;
-        //MessageReader subReader = MessageReader.Get(reader);
-
         if (EAC.PlayerPhysicsRpcCheck(__instance, callId, reader)) return false;
 
         var player = __instance.myPlayer;
@@ -820,7 +805,6 @@ internal class PlayerPhysicsRPCHandlerPatch
 
         if (!Main.MeetingIsStarted)
         {
-            //__instance.myPlayer.walkingToVent = true;
             VentSystemDeterioratePatch.ForceUpadate = true;
         }
 
@@ -913,7 +897,7 @@ internal static class RPC
         if (!AmongUsClient.Instance.AmHost) return;
         LegacyRpcSenders.SendShowPopUp(pc.NetId, pc.PlayerId, message, title);
     }
-    public static async void RpcVersionCheck(int targetClientId = -1)
+    public static async Task RpcVersionCheck(int targetClientId = -1)
     {
         // Official Among Us servers do not support BHR custom RPCs.
         // Never send the BHR version handshake through a vanilla server.
@@ -934,19 +918,6 @@ internal static class RPC
                 return;
             }
 
-            // Never send BHR custom RPCs from a BHR client into an official
-            // vanilla-hosted lobby.  The official server/host does not know
-            // CustomRPC.VersionCheck and can classify the packet as invalid
-            // mod traffic.  This is especially important during the first
-            // seconds after joining, when the official region is being resolved.
-            // if (!AmongUsClient.Instance.AmHost && GameStates.IsVanillaServer)
-            // {
-            //     Logger.Info("Skipping BHR version-check RPC on a vanilla host.", "VersionCheck");
-            //     Main.playerVersion[PlayerControl.LocalPlayer.GetClientId()] =
-            //         new PlayerVersion(Main.PluginVersion, $"{ThisAssembly.Git.Commit}({ThisAssembly.Git.Branch})", Main.ForkId);
-            //     return;
-            // }
-
             var cheating = Main.VersionCheat.Value;
             if (cheating && !Main.PlayerVersions.ContainsKey(hostId)) return;
 
@@ -965,11 +936,11 @@ internal static class RPC
         catch (Exception ex)
         {
             Logger.Error($"Error while trying to send RPCVersionCheck: {ex}", "RpcVersionCheck");
-            _ = new LateTask(() => RpcVersionCheck(targetClientId), 1f, "Retry RPCVersionCheck");
+            _ = new LateTask(() => _ = RpcVersionCheck(targetClientId), 1f, "Retry RPCVersionCheck");
         }
     }
 
-    public static async void RpcRequestRetryVersionCheck()
+    public static async Task RpcRequestRetryVersionCheck()
     {
         // A vanilla host cannot answer BHR's custom version-check RPC.
         if (GameStates.IsVanillaServer && !GameStates.IsLocalGame) return;
@@ -1009,7 +980,6 @@ internal static class RPC
         if (AmongUsClient.Instance.AmHost)
         {
             ShipStatus.Instance.enabled = false;
-            // Utils.NotifyGameEnding();
 
             try { GameManager.Instance.LogicFlow.CheckEndCriteria(); }
             catch { }
@@ -1151,7 +1121,7 @@ internal static class RPC
 }
 
 [HarmonyPatch(typeof(InnerNetClient), nameof(InnerNetClient.StartRpcImmediately))]
-public class StartRpcImmediatelyPatch
+public static class StartRpcImmediatelyPatch
 {
     public static void Prefix(InnerNetClient __instance, [HarmonyArgument(0)] uint targetNetId, [HarmonyArgument(1)] byte callId, [HarmonyArgument(2)] SendOption option, [HarmonyArgument(3)] int targetClientId, ref MessageWriter __result)
     {

@@ -6,7 +6,7 @@ namespace BHR;
 
 public class OptionBackupData
 {
-    public List<OptionBackupValue> AllValues;
+    public List<IOptionBackupValue> AllValues {get; set;}
     public OptionBackupData(IGameOptions option)
     {
         AllValues = new(32);

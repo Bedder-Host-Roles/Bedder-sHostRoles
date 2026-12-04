@@ -33,7 +33,7 @@ public class CustomRpcSender
         set
         {
             if (isUnsafe) currentState = value;
-            else Logger.Warn("CurrentStateはisUnsafeがtrueの時のみ上書きできます", "CustomRpcSender");
+            else Logger.Warn("CurrentState is only allowed to be overwritten when isUnsafe is true", "CustomRpcSender");
         }
     }
     private State currentState = State.BeforeInit;

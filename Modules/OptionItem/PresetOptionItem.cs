@@ -3,8 +3,8 @@ namespace BHR;
 [Obfuscation(Exclude = true, ApplyToMembers = true)]
 public class PresetOptionItem(int defaultValue, TabGroup tab, bool vanilla) : OptionItem(0, "Preset", defaultValue, tab, true, vanillaStr: vanilla)
 {
-    public IntegerValueRule Rule = (0, NumPresets - 1, 1);
-    public int ValuePresets = NumPresets;
+    public IntegerValueRule Rule {get; set;} = (0, NumPresets - 1, 1);
+    public int ValuePresets {get; set;} = NumPresets;
 
     public static PresetOptionItem Create(int defaultValue, TabGroup tab, bool vanillaText = false)
     {
@@ -30,10 +30,10 @@ public class PresetOptionItem(int defaultValue, TabGroup tab, bool vanilla) : Op
         => Rule.RepeatIndex(base.GetValue());
 
     // Setter
-    public override void SetValue(int value, bool doSync = true)
+    public override void SetValue(int afterValue, bool doSync = true)
     {
-        base.SetValue(Rule.RepeatIndex(value), doSync);
-        SwitchPreset(Rule.RepeatIndex(value));
+        base.SetValue(Rule.RepeatIndex(afterValue), doSync);
+        SwitchPreset(Rule.RepeatIndex(afterValue));
     }
     public override void SetValue(int afterValue, bool doSave, bool doSync = true, bool isSingle = false)
     {

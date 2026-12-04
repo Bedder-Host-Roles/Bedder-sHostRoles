@@ -5,7 +5,7 @@ namespace BHR;
 
 public class FloatOptionItem(int id, string name, float defaultValue, TabGroup tab, bool isSingleValue, FloatValueRule rule, bool vanilla) : OptionItem(id, name, rule.GetNearestIndex(defaultValue), tab, isSingleValue, vanillaStr: vanilla)
 {
-    public FloatValueRule Rule = rule;
+    public FloatValueRule Rule {get; set;} = rule;
 
     public static FloatOptionItem Create(int id, string name, FloatValueRule rule, float defaultValue, TabGroup tab, bool isSingleValue, bool vanillaText = false)
     {
@@ -27,9 +27,9 @@ public class FloatOptionItem(int id, string name, float defaultValue, TabGroup t
         => Rule.RepeatIndex(base.GetValue());
 
     // Setter
-    public override void SetValue(int value, bool doSync = true)
+    public override void SetValue(int afterValue, bool doSync = true)
     {
-        base.SetValue(Rule.RepeatIndex(value), doSync);
+        base.SetValue(Rule.RepeatIndex(afterValue), doSync);
     }
     public override void SetValue(object afterValue, bool doSync = true)
     {

@@ -6,7 +6,7 @@ using System;
 namespace BHR.Modules.Rpc;
 
 [HarmonyPatch]
-public class RpcUtils
+public static class RpcUtils
 {
     // You need to register and cast shit into IGameDataMessage so the game will recoginze it and put it in quque
     public static void LateBroadcastReliableMessage(BaseGameDataMessage message)
@@ -30,8 +30,8 @@ public class RpcUtils
         PackAndSendSpecificMessage(sendOption);
     }
 
-    public static Dictionary<int, List<BaseGameDataMessage>> queuedReliableMessage = [];
-    public static Dictionary<int, List<BaseGameDataMessage>> queuedUnreliableMessage = [];
+    public static readonly Dictionary<int, List<BaseGameDataMessage>> queuedReliableMessage = [];
+    public static readonly Dictionary<int, List<BaseGameDataMessage>> queuedUnreliableMessage = [];
 
     public static void PackAndSendSpecificMessage(SendOption sendOption)
     {

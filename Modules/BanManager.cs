@@ -15,7 +15,6 @@ public static class BanManager
     private static readonly string ModeratorListPath = OperatingSystem.IsAndroid() ? Path.Combine(UnityEngine.Application.persistentDataPath, "BHR-DATA", "Moderators.txt") : "./BHR-DATA/Moderators.txt";
     private static readonly string VIPListPath = OperatingSystem.IsAndroid() ? Path.Combine(UnityEngine.Application.persistentDataPath, "BHR-DATA", "VIP-List.txt") : "./BHR-DATA/VIP-List.txt";
     private static readonly string WhiteListListPath = OperatingSystem.IsAndroid() ? Path.Combine(UnityEngine.Application.persistentDataPath, "BHR-DATA", "WhiteList.txt") : "./BHR-DATA/WhiteList.txt";
-    //private static List<string> EACList = []; // Don't make it read-only
     public static List<string> TempBanWhiteList {get; set;} = []; //To prevent writing to ban list
     public static List<Dictionary<string, System.Text.Json.JsonElement>> EACDict {get; set;} = [];
     public static void Init()

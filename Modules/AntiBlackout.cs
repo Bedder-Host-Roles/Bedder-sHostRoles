@@ -62,30 +62,30 @@ public static class AntiBlackout
         Logger.Info($" {numAliveNeutralKillers}", "AntiBlackout Num Alive Neutral Killers");
         Logger.Info($" {numAliveCoven}", "AntiBlackout Num Alive Coven");
 
-        var BlackOutIsActive = false;
+        var blackOutIsActive = false;
 
         // All real imposotrs is dead
-        if (!BlackOutIsActive)
-            BlackOutIsActive = numAliveImpostors <= 0;
+        if (!blackOutIsActive)
+            blackOutIsActive = numAliveImpostors <= 0;
 
         // Alive Impostors > or = others team count
-        if (!BlackOutIsActive)
-            BlackOutIsActive = (numAliveNeutralKillers + numAliveCrewmates + numAliveCoven) <= numAliveImpostors;
+        if (!blackOutIsActive)
+            blackOutIsActive = (numAliveNeutralKillers + numAliveCrewmates + numAliveCoven) <= numAliveImpostors;
 
         // One Impostor and one Neutral Killer is alive, and living Crewmates very few
-        if (!BlackOutIsActive)
-            BlackOutIsActive = numAliveNeutralKillers == 1 && numAliveImpostors == 1 && numAliveCrewmates <= 2;
+        if (!blackOutIsActive)
+            blackOutIsActive = numAliveNeutralKillers == 1 && numAliveImpostors == 1 && numAliveCrewmates <= 2;
 
         // One Neutral Killer and one Coven is alive, and living Crewmates very few
-        if (!BlackOutIsActive)
-            BlackOutIsActive = numAliveNeutralKillers == 1 && numAliveCoven == 1 && numAliveCrewmates <= 2;
+        if (!blackOutIsActive)
+            blackOutIsActive = numAliveNeutralKillers == 1 && numAliveCoven == 1 && numAliveCrewmates <= 2;
 
         // One Coven and one Impostor is alive, and living Crewmates very few
-        if (!BlackOutIsActive)
-            BlackOutIsActive = numAliveCoven == 1 && numAliveImpostors == 1 && numAliveCrewmates <= 2;
+        if (!blackOutIsActive)
+            blackOutIsActive = numAliveCoven == 1 && numAliveImpostors == 1 && numAliveCrewmates <= 2;
 
-        Logger.Info($" {BlackOutIsActive}", "BlackOut Is Active");
-        return BlackOutIsActive;
+        Logger.Info($" {blackOutIsActive}", "BlackOut Is Active");
+        return blackOutIsActive;
     }
 
     public static bool IsCached { get; private set; } = false;

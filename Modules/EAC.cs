@@ -5,15 +5,15 @@ using static BHR.Translator;
 
 namespace BHR;
 
-internal class EAC
+internal static class EAC
 {
-    public static int DeNum = 0;
+    public static int DeNum {get; set;} = 0;
     private static List<byte> LobbyDeadBodies = [];
     public static void Init()
     {
         DeNum = new();
-        OriginalRoles = [];
-        ReportTimes = [];
+        OriginalRoles.Clear();
+        ReportTimes.Clear();
         LobbyDeadBodies = [];
     }
     public static void WarnHost(int denum = 1)
@@ -34,7 +34,6 @@ internal class EAC
         // nvm, it works so im not doing more changes
 
         if (!AmongUsClient.Instance.AmHost) return false;
-        //if (RoleBasisChanger.IsChangeInProgress) return false;
         if (pc == null || reader == null) return false;
         try
         {
@@ -49,26 +48,10 @@ internal class EAC
                         WarnHost();
                         Report(pc, "CheckName out of Lobby");
                         HandleCheat(pc, "CheckName out of Lobby");
-                        Logger.Fatal($"玩家【{pc.GetClientId()}:{pc.GetRealName()}】CheckName out of lobby，已驳回", "EAC");
+                        Logger.Fatal($"【{pc.GetClientId()}:{pc.GetRealName()}】CheckName out of lobby", "EAC");
                         return true;
                     }
                     break;
-                /*
-                case RpcCalls.SetName:
-                    //Only sent by host
-                    WarnHost();
-                    Report(pc, "Directly SetName");
-                    HandleCheat(pc, "Directly SetName");
-                    Logger.Fatal($"Directly SetName【{pc.GetClientId()}:{pc.GetRealName()}】已驳回", "EAC");
-                    return true;
-                case RpcCalls.SetRole:
-                    //Only sent by host
-                    WarnHost();
-                    Report(pc, "Directly SetRole");
-                    HandleCheat(pc, "Directly SetRole");
-                    Logger.Fatal($"Directly SetRole for【{pc.GetClientId()}:{pc.GetRealName()}】已驳回", "EAC");
-                    break;
-                */
                 // Disabled due to host sending these rpcs to itself using custom sender
                 case RpcCalls.SendChat:
                     var text = sr.ReadString();
@@ -81,8 +64,8 @@ internal class EAC
                         text.Contains("习近平")
                         ))
                     {
-                        Report(pc, "非法消息");
-                        Logger.Fatal($"玩家【{pc.GetClientId()}:{pc.GetRealName()}】发送非法消息，已驳回", "EAC");
+                        Report(pc, "Illegal message");
+                        Logger.Fatal($"Player【{pc.GetClientId()}:{pc.GetRealName()}】sent illegal message", "EAC");
                         return true;
                     }
                     break;
@@ -91,7 +74,7 @@ internal class EAC
                     WarnHost();
                     Report(pc, "Bad StartMeeting");
                     HandleCheat(pc, "Bad StartMeeting");
-                    Logger.Fatal($"非法设置玩家【{pc.GetClientId()}:{pc.GetRealName()}】的游戏名称，已驳回", "EAC");
+                    Logger.Fatal($"Bad StartMeeting【{pc.GetClientId()}:{pc.GetRealName()}】", "EAC");
                     return true;
                 case RpcCalls.ReportDeadBody:
                     var bodyid = sr.ReadByte();
@@ -102,25 +85,22 @@ internal class EAC
                             WarnHost();
                             Report(pc, "Report body out of game A");
                             HandleCheat(pc, "Report body out of game A");
-                            Logger.Fatal($"玩家【{pc.GetClientId()}:{pc.GetRealName()}】非游戏内开会，已驳回", "EAC");
+                            Logger.Fatal($"Report body out of game【{pc.GetClientId()}:{pc.GetRealName()}】", "EAC");
                             return true;
                         }
                         else
                         {
                             Report(pc, "Try to Report body out of game B (May be false)");
-                            Logger.Fatal($"玩家【{pc.GetClientId()}:{pc.GetRealName()}】尝试举报可能被非法击杀的尸体，已驳回", "EAC");
+                            Logger.Fatal($"Try to Report body out of game B (May be false)【{pc.GetClientId()}:{pc.GetRealName()}】", "EAC");
                         }
                     }
-                    if (ReportTimes.TryGetValue(pc.PlayerId, out int rtimes))
+                    if (ReportTimes.TryGetValue(pc.PlayerId, out int rtimes) && (rtimes > 14))
                     {
-                        if (rtimes > 14)
-                        {
-                            WarnHost();
-                            Report(pc, "Spam report bodies A");
-                            HandleCheat(pc, "Spam report bodies A");
-                            Logger.Fatal($"玩家【{pc.GetClientId()}:{pc.GetRealName()}】刷报告尸体满14次，已驳回", "EAC");
-                            return true;
-                        }
+                        WarnHost();
+                        Report(pc, "Spam report bodies A");
+                        HandleCheat(pc, "Spam report bodies A");
+                        Logger.Fatal($"Spam report bodies【{pc.GetClientId()}:{pc.GetRealName()}】", "EAC");
+                        return true;
                     }
                     break;
                 case RpcCalls.CheckColor:
@@ -129,7 +109,7 @@ internal class EAC
                         WarnHost();
                         Report(pc, "CheckColor out of Lobby");
                         HandleCheat(pc, "CheckColor out of Lobby");
-                        Logger.Fatal($"玩家【{pc.GetClientId()}:{pc.GetRealName()}】check color out of lobby，已驳回", "EAC");
+                        Logger.Fatal($"Player【{pc.GetClientId()}:{pc.GetRealName()}】check color out of lobby", "EAC");
                         return true;
                     }
                     break;
@@ -138,7 +118,7 @@ internal class EAC
                     // Only sent by Host
                     Report(pc, "Directly SetColor");
                     HandleCheat(pc, "Directly SetColor");
-                    Logger.Fatal($"Directly SetColor【{pc.GetClientId()}:{pc.GetRealName()}】已驳回", "EAC");
+                    Logger.Fatal($"Directly SetColor【{pc.GetClientId()}:{pc.GetRealName()}】", "EAC");
                     return true;
                 case RpcCalls.CheckMurder:
                     if (GameStates.IsLobby)
@@ -146,7 +126,7 @@ internal class EAC
                         WarnHost();
                         Report(pc, "CheckMurder in Lobby");
                         HandleCheat(pc, "CheckMurder in Lobby");
-                        Logger.Fatal($"玩家【{pc.GetClientId()}:{pc.GetRealName()}】非法检查击杀，已驳回", "EAC");
+                        Logger.Fatal($"Player【{pc.GetClientId()}:{pc.GetRealName()}】CheckMurder in Lobby", "EAC");
                         return true;
                     }
                     break;
@@ -161,19 +141,19 @@ internal class EAC
                         {
                             LobbyDeadBodies.Add(murdered.PlayerId);
                         }
-                        Logger.Fatal($"玩家【{pc.GetClientId()}:{pc.GetRealName()}】大厅直接击杀，已驳回", "EAC");
+                        Logger.Fatal($"Player【{pc.GetClientId()}:{pc.GetRealName()}】Directly Murder Player In Lobby", "EAC");
                         return true;
                     }
                     Report(pc, "Directly Murder Player");
                     HandleCheat(pc, "Directly Murder Player");
-                    Logger.Fatal($"玩家【{pc.GetClientId()}:{pc.GetRealName()}】直接击杀，已驳回", "EAC");
+                    Logger.Fatal($"Player【{pc.GetClientId()}:{pc.GetRealName()}】Directly Murder Player", "EAC");
                     return true;
                 case RpcCalls.CheckShapeshift:
                     if (GameStates.IsLobby)
                     {
                         Report(pc, "Lobby Check Shapeshift");
                         HandleCheat(pc, "Lobby Check Shapeshift");
-                        Logger.Fatal($"玩家【{pc.GetClientId()}:{pc.GetRealName()}】大厅直接变形，已驳回", "EAC");
+                        Logger.Fatal($"Player【{pc.GetClientId()}:{pc.GetRealName()}】Lobby Check Shapeshift", "EAC");
                         return true;
                     }
                     break;
@@ -186,7 +166,7 @@ internal class EAC
                         swriter.Write(false);
                         AmongUsClient.Instance.FinishRpcImmediately(swriter);
                         HandleCheat(pc, "Directly Shapeshift");
-                        Logger.Fatal($"玩家【{pc.GetClientId()}:{pc.GetRealName()}】直接变形，已驳回", "EAC");
+                        Logger.Fatal($"Player【{pc.GetClientId()}:{pc.GetRealName()}】Directly Shapeshift", "EAC");
                         return true;
                     }
                 // Skip Check Phantom Rpcs bcz I dont know what the mod will do with phantom
@@ -200,14 +180,14 @@ internal class EAC
                         swriter.Write(false);
                         AmongUsClient.Instance.FinishRpcImmediately(swriter);
                         HandleCheat(pc, sreason);
-                        Logger.Fatal($"玩家【{pc.GetClientId()}:{pc.GetRealName()} {sreason}，已驳回", "EAC");
+                        Logger.Fatal($"Player【{pc.GetClientId()}:{pc.GetRealName()} {sreason}", "EAC");
                         return true;
                     }
                 case RpcCalls.SendChatNote:
                     // Only sent by Host
                     Report(pc, "Directly Send ChatNote");
                     HandleCheat(pc, "Directly Send ChatNote");
-                    Logger.Fatal($"玩家【{pc.GetClientId()}:{pc.GetRealName()}】直接Send ChatNote，已驳回", "EAC");
+                    Logger.Fatal($"Player【{pc.GetClientId()}:{pc.GetRealName()}】Directly Send ChatNote", "EAC");
                     return true;
             }
             switch (callId)
@@ -225,7 +205,7 @@ internal class EAC
                         {
                             Report(pc, "Aum Chat RPC");
                             HandleCheat(pc, "Aum Chat RPC");
-                            Logger.Fatal($"玩家【{pc.GetClientId()}:{pc.GetRealName()}】发送AUM聊天，已驳回", "EAC");
+                            Logger.Fatal($"Player【{pc.GetClientId()}:{pc.GetRealName()}】Send Aum Chat", "EAC");
                             return true;
                         }
                     }
@@ -243,7 +223,7 @@ internal class EAC
                         {
                             Report(pc, "Aum RPC");
                             HandleCheat(pc, "Aum RPC");
-                            Logger.Fatal($"玩家【{pc.GetClientId()}:{pc.GetRealName()}】发送AUM RPC，已驳回", "EAC");
+                            Logger.Fatal($"Player【{pc.GetClientId()}:{pc.GetRealName()}】Send Aum RPC", "EAC");
                             return true;
                         }
                     }
@@ -265,7 +245,7 @@ internal class EAC
                         {
                             Report(pc, "KN Chat RPC");
                             HandleCheat(pc, "KN Chat RPC");
-                            Logger.Fatal($"玩家【{pc.GetClientId()}:{pc.GetRealName()}】发送KN聊天，已驳回", "EAC");
+                            Logger.Fatal($"Player【{pc.GetClientId()}:{pc.GetRealName()}】Send KN Chat", "EAC");
                             return true;
                         }
                     }
@@ -279,7 +259,7 @@ internal class EAC
                     {
                         Report(pc, "KN RPC");
                         HandleCheat(pc, "KN RPC");
-                        Logger.Fatal($"玩家【{pc.GetClientId()}:{pc.GetRealName()}】发送KN RPC，已驳回", "EAC");
+                        Logger.Fatal($"Player【{pc.GetClientId()}:{pc.GetRealName()}】Send KN RPC", "EAC");
                         return true;
                     }
                     break;
@@ -288,7 +268,7 @@ internal class EAC
                     {
                         Report(pc, "Sicko RPC");
                         HandleCheat(pc, "Sicko RPC");
-                        Logger.Fatal($"玩家【{pc.GetClientId()}:{pc.GetRealName()}】发送Sicko RPC，已驳回", "EAC");
+                        Logger.Fatal($"Player【{pc.GetClientId()}:{pc.GetRealName()}】Send Sicko RPC", "EAC");
                         return true;
                     }
                     break;
@@ -298,17 +278,16 @@ internal class EAC
                     {
                         WarnHost();
                         Report(pc, "非法设置颜色");
-                        Logger.Fatal($"玩家【{pc.GetClientId()}:{pc.GetRealName()}】非法设置颜色，已驳回", "EAC");
+                        Logger.Fatal($"Player【{pc.GetClientId()}:{pc.GetRealName()}】Illegal Set Color", "EAC");
                         return true;
                     }
                     break;
                 case 5:
-                    string name = sr.ReadString();
                     if (GameStates.IsInGame)
                     {
                         WarnHost();
                         Report(pc, "非法设置游戏名称");
-                        Logger.Fatal($"非法修改玩家【{pc.GetClientId()}:{pc.GetRealName()}】的游戏名称，已驳回", "EAC");
+                        Logger.Fatal($"Player【{pc.GetClientId()}:{pc.GetRealName()}】Illegal Set Game Name", "EAC");
                         return true;
                     }
                     break;
@@ -317,7 +296,7 @@ internal class EAC
                     {
                         WarnHost();
                         Report(pc, "非法击杀");
-                        Logger.Fatal($"玩家【{pc.GetClientId()}:{pc.GetRealName()}】非法击杀，已驳回", "EAC");
+                        Logger.Fatal($"Player【{pc.GetClientId()}:{pc.GetRealName()}】Illegal Kill", "EAC");
                         return true;
                     }
                     break;
@@ -326,23 +305,9 @@ internal class EAC
                     {
                         WarnHost();
                         Report(pc, "Set level in game");
-                        Logger.Fatal($"玩家【{pc.GetClientId()}:{pc.GetRealName()}】游戏内改等级，已驳回", "EAC");
+                        Logger.Fatal($"Player【{pc.GetClientId()}:{pc.GetRealName()}】Set level in game", "EAC");
                         return true;
                     }
-                    //if (sr.ReadPackedUInt32() > 0)
-                    //{
-                    //    uint ClientDataLevel = pc.GetClient() == null ? pc.GetClient().PlayerLevel : 0;
-                    //    uint PlayerControlLevel = sr.ReadPackedUInt32();
-                    //    if (ClientDataLevel != 0 && Math.Abs(PlayerControlLevel - ClientDataLevel) > 4)
-                    //    {
-                    //        WarnHost();
-                    //        Report(pc, "Sus Level Change");
-                    //        AmongUsClient.Instance.KickPlayer(pc.GetClientId(), false);
-                    //        Logger.Fatal($"玩家【{pc.GetClientId()}:{pc.GetRealName()}】游戏内改等级，已驳回", "EAC");
-                    //        return true;
-                    //    }
-                    //}
-                    //Buggy
                     break;
                 case 39:
                 case 40:
@@ -353,7 +318,7 @@ internal class EAC
                     {
                         WarnHost();
                         Report(pc, "Change skin in game");
-                        Logger.Fatal($"玩家【{pc.GetClientId()}:{pc.GetRealName()}】游戏内改皮肤，已驳回", "EAC");
+                        Logger.Fatal($"Player【{pc.GetClientId()}:{pc.GetRealName()}】Change skin in game", "EAC");
                         return true;
                     }
                     break;
@@ -367,7 +332,7 @@ internal class EAC
         WarnHost(-1);
         return false;
     }
-    public static Dictionary<byte, CustomRoles> OriginalRoles = [];
+    public static readonly Dictionary<byte, CustomRoles> OriginalRoles = [];
     public static void LogAllRoles()
     {
         foreach (var pc in Main.EnumeratePlayerControls())
@@ -478,7 +443,7 @@ internal class EAC
         }
     }
 
-    public static Dictionary<byte, int> ReportTimes = [];
+    public static readonly Dictionary<byte, int> ReportTimes = [];
     public static bool RpcReportDeadBodyCheck(PlayerControl player, NetworkedPlayerInfo target)
     {
         if (!ReportTimes.ContainsKey(player.PlayerId))
@@ -530,8 +495,8 @@ internal class EAC
         var rpcType = (RpcCalls)callId;
         MessageReader subReader = MessageReader.Get(reader);
 
-        bool hasVent(int ventId) => ShipStatus.Instance.AllVents.Any(v => v.Id == ventId);
-        bool hasLadder(int ladderId) => ShipStatus.Instance.Ladders.Any(l => l.Id == ladderId);
+        static bool hasVent(int ventId) => ShipStatus.Instance.AllVents.Any(v => v.Id == ventId);
+        static bool hasLadder(int ladderId) => ShipStatus.Instance.Ladders.Any(l => l.Id == ladderId);
 
         var player = __instance.myPlayer;
 

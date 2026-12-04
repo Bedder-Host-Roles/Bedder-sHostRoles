@@ -446,7 +446,6 @@ public static class LegacyRpcSenders
         switch (quickChatSpamMode)
         {
             case QuickChatSpamMode.QuickChatSpam_Disabled:
-                goto case QuickChatSpamMode.QuickChatSpam_Random20;
             case QuickChatSpamMode.QuickChatSpam_Random20:
                 {
                     var random = IRandom.Instance;

@@ -16,7 +16,6 @@ public class DevUser(string code = "", string color = "null", string userType = 
     public string UpName { get; set; } = upName;
 
     public bool HasTag() => Tag != "null";
-    //public string GetTag() => Color == "null" ? $"<size=1.2>{Tag}</size>\r\n" : $"<color={Color}><size=1.2>{(Tag == "#Dev" ? Translator.GetString("Developer") : Tag)}</size></color>\r\n";
     public string GetTag()
     {
 #if ANDROID

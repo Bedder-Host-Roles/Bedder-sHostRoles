@@ -5,7 +5,7 @@ namespace BHR;
 public class TextOptionItem : OptionItem
 {
     // 必須情報
-    public IntegerValueRule Rule;
+    public IntegerValueRule Rule {get; set;}
 
     // コンストラクタ
     public TextOptionItem(int id, string name, int defaultValue, TabGroup tab, bool isSingleValue, bool vanilla)
@@ -23,9 +23,6 @@ public class TextOptionItem : OptionItem
         );
     }
 
-    // Getter
-    //public override int GetInt() => Rule.GetValueByIndex(CurrentValue);
-    //public override float GetFloat() => Rule.GetValueByIndex(CurrentValue);
     public override string GetString()
     {
         return Translator.GetString(Name);
@@ -33,6 +30,7 @@ public class TextOptionItem : OptionItem
 
     public override void SetValue(object afterValue, bool doSync = true)
     {
+        // Const value, do nothing for TextOptionItem
     }
     
     public override object ParseJson(JsonElement json)

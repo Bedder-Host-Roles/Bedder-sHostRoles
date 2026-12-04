@@ -214,7 +214,8 @@ public static class ExtendedPlayerControl
 
                 if (target.IsAlive() || !target.Data.IsDead && !target.Data.Disconnected)
                 {
-                    var message = new RpcSetRoleMessage(target.NetId, target.HasImpKillButton() ? RoleTypes.Scientist : (target.GetCustomRole().GetVNRole() is CustomRoles.Noisemaker ? RoleTypes.Noisemaker : RoleTypes.Crewmate), true);
+                    var roletype = target.GetCustomRole().GetVNRole() is CustomRoles.Noisemaker ? RoleTypes.Noisemaker : RoleTypes.Crewmate;
+                    var message = new RpcSetRoleMessage(target.NetId, target.HasImpKillButton() ? RoleTypes.Scientist : roletype, true);
                     RpcUtils.LateSpecificSendMessage(message, playerClientId, SendOption.Reliable);
 
                     if (target.AmOwner)
@@ -1449,9 +1450,9 @@ public static class ExtendedPlayerControl
         var rangePlayersIL = RoleBehaviour.GetTempPlayerList();
         List<PlayerControl> rangePlayers = [];
         player.Data.Role.GetPlayersInAbilityRangeSorted(rangePlayersIL, ignoreColliders);
-        foreach (var pc in rangePlayersIL.GetFastEnumerator())
+        foreach (var pc in rangePlayersIL.GetFastEnumerator().Where(pc => predicate(pc)))
         {
-            if (predicate(pc)) rangePlayers.Add(pc);
+            rangePlayers.Add(pc);
         }
         return rangePlayers;
     }
@@ -1613,8 +1614,6 @@ public static class ExtendedPlayerControl
     }
     public static bool KnowSubRoleTarget(PlayerControl seer, PlayerControl target)
     {
-        //if (seer.GetRoleClass().KnowRoleTarget(seer, target)) return true;
-
         if (seer.CheckImpCanSeeAllies(CheckAsSeer: true))
         {
             // Imp know Madmate
@@ -1625,10 +1624,8 @@ public static class ExtendedPlayerControl
             else if (seer.Is(CustomRoles.Egoist) && target.Is(CustomRoles.Egoist) && Egoist.ImpEgoistVisibalToAllies.GetBool())
                 return true;
         }
-        if (seer.Is(Custom_Team.Coven))
-        {
-            if (target.Is(CustomRoles.Enchanted) && Ritualist.EnchantedKnowsCoven.GetBool()) return true;
-        }
+        if (seer.Is(Custom_Team.Coven) && target.Is(CustomRoles.Enchanted) && Ritualist.EnchantedKnowsCoven.GetBool()) return true;
+
         if (Main.PlayerStates[seer.PlayerId].IsRandomizer) return false;
         if (Admirer.HasEnabled && Admirer.CheckKnowRoleTarget(seer, target)) return true;
         if (Cultist.HasEnabled && Cultist.KnowRole(seer, target)) return true;

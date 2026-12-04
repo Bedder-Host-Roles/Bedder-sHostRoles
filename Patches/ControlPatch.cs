@@ -317,8 +317,8 @@ internal class ControllerManagerUpdatePatch
             // Whether the toggle log is also output in the game
             if (GetKeysDown(KeyCode.F2, KeyCode.LeftControl))
             {
-                Logger.isAlsoInGame = !Logger.isAlsoInGame;
-                Logger.SendInGame($"In-game output log：{Logger.isAlsoInGame}");
+                Logger.isAlsoInGame = !Logger.IsAlsoInGame;
+                Logger.SendInGame($"In-game output log：{Logger.IsAlsoInGame}");
             }
 
             // ############################################################################################################

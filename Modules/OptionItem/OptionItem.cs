@@ -57,14 +57,14 @@ public abstract class OptionItem
 
     // Parent and Child Info
     public OptionItem Parent { get; private set; }
-    public List<OptionItem> Children;
+    public List<OptionItem> Children {get; set;}
 
-    public OptionBehaviour OptionBehaviour;
+    public OptionBehaviour OptionBehaviour {get; set;}
 
     public event EventHandler<UpdateValueEventArgs> UpdateValueEvent;
 
     // Constructor
-    public OptionItem(int id, string name, int defaultValue, TabGroup tab, bool isSingleValue, bool vanillaStr)
+    protected OptionItem(int id, string name, int defaultValue, TabGroup tab, bool isSingleValue, bool vanillaStr)
     {
         // Info Setting
         Id = id;
@@ -139,15 +139,12 @@ public abstract class OptionItem
 
     public OptionItem SetParent(OptionItem parent, bool OverrideRoleName = true) => Do(i =>
     {
-        if (OverrideRoleName)
+        if (OverrideRoleName && Options.CustomRoleSpawnChances.Any(x => x.Value.Name == parent.Name))
         {
-            foreach (var role in Options.CustomRoleSpawnChances.Where(x => x.Value.Name == parent.Name).ToArray())
-            {
-                var roleName = Translator.GetString(Enum.GetName(typeof(CustomRoles), role.Key));
-                ReplacementDictionary ??= [];
-                ReplacementDictionary.TryAdd(roleName, Utils.ColorString(Utils.GetRoleColor(role.Key), roleName));
-                break;
-            }
+            var role = Options.CustomRoleSpawnChances.First(x => x.Value.Name == parent.Name);
+            var roleName = Translator.GetString(Enum.GetName(typeof(CustomRoles), role.Key));
+            ReplacementDictionary ??= [];
+            ReplacementDictionary.TryAdd(roleName, Utils.ColorString(Utils.GetRoleColor(role.Key), roleName));
         }
 
         i.Parent = parent;
@@ -200,9 +197,9 @@ public abstract class OptionItem
 
     public virtual void Refresh()
     {
-        if (OptionBehaviour is not null and StringOption opt)
+        if (OptionBehaviour is StringOption opt)
         {
-            if (IsVanillaText == true)
+            if (IsVanillaText)
             {
                 opt.TitleText.text = GetNameVanilla();
             }
@@ -256,19 +253,6 @@ public abstract class OptionItem
     {
         SetValue(afterValue, true, doSync);
     }
-    public void SetAllValues(int[] values)
-    {
-        AllValues = values;
-    }
-    // This Code For Reset All BHR Setting To Default
-    public virtual void SetValueNoRpc(int value)
-    {
-        int beforeValue = CurrentValue;
-        int afterValue = CurrentValue = value;
-
-        CallUpdateValueEvent(beforeValue, afterValue);
-        Refresh();
-    }
     public virtual void SetValue(object afterValue, bool doSync = true)
     {
         if (this is BooleanOptionItem b && afterValue is bool bVal)
@@ -287,6 +271,19 @@ public abstract class OptionItem
         {
             Logger.Error($"Invalid value type: {afterValue}({afterValue.GetType()}) for option {Name}({GetType()})", "OptionItem.SetValue");
         }
+    }
+    public void SetAllValues(int[] values)
+    {
+        AllValues = values;
+    }
+    // This Code For Reset All BHR Setting To Default
+    public virtual void SetValueNoRpc(int value)
+    {
+        int beforeValue = CurrentValue;
+        int afterValue = CurrentValue = value;
+
+        CallUpdateValueEvent(beforeValue, afterValue);
+        Refresh();
     }
 
     public virtual object ParseJson(JsonElement json)

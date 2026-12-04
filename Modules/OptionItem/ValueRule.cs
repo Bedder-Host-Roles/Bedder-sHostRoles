@@ -8,7 +8,7 @@ public abstract class ValueRule<T>(T minValue, T maxValue, T step)
     public T MaxValue { get; protected set; } = maxValue;
     public T Step { get; protected set; } = step;
 
-    public ValueRule((T, T, T) tuple)
+    protected ValueRule((T, T, T) tuple)
     : this(tuple.Item1, tuple.Item2, tuple.Item3)
     { }
 

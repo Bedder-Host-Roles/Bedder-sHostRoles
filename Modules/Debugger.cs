@@ -10,7 +10,7 @@ using LogLevel = BepInEx.Logging.LogLevel;
 
 namespace BHR;
 
-class Webhook
+static class Webhook
 {
     public static void Send(string text)
     {
@@ -27,29 +27,24 @@ class Webhook
         awaiter.GetResult();
     }
 }
-class Logger
+static class Logger
 {
-    public static bool IsEnable;
-    public static List<string> DisableList = [];
-    public static List<string> SendToGameList = [];
+    public static bool IsEnable {get; private set;}
+    public static readonly List<string> DisableList = [];
+    public static readonly List<string> SendToGameList = [];
     private static readonly HashSet<string> NowDetailedErrorLog = [];
 
-    public static bool isDetail = false;
-    public static bool isAlsoInGame = false;
+    public static bool IsDetail {get; private set;} = false;
+    public static bool IsAlsoInGame {get; private set;} = false;
     public static void Enable() => IsEnable = true;
-    public static void Disable() => IsEnable = false;
     public static void Enable(string tag, bool toGame = false)
     {
         DisableList.Remove(tag);
         if (toGame && !SendToGameList.Contains(tag)) SendToGameList.Add(tag);
         else SendToGameList.Remove(tag);
     }
+    public static void Disable() => IsEnable = false;
     public static void Disable(string tag) { if (!DisableList.Contains(tag)) DisableList.Add(tag); }
-    // public static void SendInGame(string text)
-    // {
-    //     if (!IsEnable) return;
-    //     if (DestroyableSingleton<HudManager>._instance) DestroyableSingleton<HudManager>.Instance.Notifier.AddDisconnectMessage(text);
-    // }
     public static void SendInGame(string text, Color? textColor = null)
     {
         if (!IsEnable) return;
@@ -75,7 +70,7 @@ class Logger
         if (!IsEnable || DisableList.Contains(tag)) return;
         var logger = Main.Logger;
 
-        if (SendToGameList.Contains(tag) || isAlsoInGame)
+        if (SendToGameList.Contains(tag) || IsAlsoInGame)
         {
             SendInGame($"[{tag}]{text}");
         }

@@ -3,8 +3,8 @@ namespace BHR;
 
 public class MultipleStringOptionItem(int startId, int maxCount, int startingCount, string nameKey, string[] selections, int defaultIndex, TabGroup tab, bool isSingleValue, bool vanillaText, bool useGetString)
 {
-    public int MaxCount = maxCount;
-    public int Count = startingCount;
+    public int MaxCount {get; set;} = maxCount;
+    public int Count {get; set;} = startingCount;
     private readonly int StartId = startId;
     private readonly string Key = nameKey;
     private readonly string[] Selections = selections;
@@ -65,7 +65,7 @@ public class MultipleStringOptionItem(int startId, int maxCount, int startingCou
 
 public class IndividualStringOptionItem(int id, int number, string name, int defaultValue, TabGroup tab, bool isSingleValue, string[] selections, bool vanilla, bool useGetString) : StringOptionItem(id, name, defaultValue, tab, isSingleValue, selections, vanilla, useGetString)
 {
-    public int Number = number;
+    public int Number {get; set;} = number;
     public static IndividualStringOptionItem Create(int id, int number, string name, string[] selections, int defaultIndex, TabGroup tab, bool isSingleValue, bool vanillaText = false, bool useGetString = true)
     {
         return new IndividualStringOptionItem(id, number, name, defaultIndex, tab, isSingleValue, selections, vanillaText, useGetString);

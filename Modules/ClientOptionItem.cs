@@ -12,7 +12,7 @@ public class ClientOptionItem
     public ToggleButtonBehaviour ToggleButton {get; set;}
 
     public static SpriteRenderer CustomBackground {get; set;}
-    private static List<ToggleButtonBehaviour> OptionButtons;
+    private static List<ToggleButtonBehaviour> OptionButtons {get; set;}
 
     private ClientOptionItem(
         string name,
@@ -26,7 +26,6 @@ public class ClientOptionItem
 
             var mouseMoveToggle = optionsMenuBehaviour.DisableMouseMovement;
 
-            // 1つ目のボタンの生成時に背景も生成
             if (CustomBackground == null)
             {
                 CustomBackground = Object.Instantiate(optionsMenuBehaviour.Background, optionsMenuBehaviour.transform);

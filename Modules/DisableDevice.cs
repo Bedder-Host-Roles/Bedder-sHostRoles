@@ -5,7 +5,7 @@ using static BHR.Utils;
 namespace BHR;
 
 // Reference: SuperNewRoles BlockTool: https://github.com/ykundesu/SuperNewRoles/blob/master/SuperNewRoles/Mode/SuperHostRoles/BlockTool.cs
-class DisableDevice
+static class DisableDevice
 {
     public static bool DoDisable => Options.DisableDevices.GetBool();
     private static readonly HashSet<byte> DesyncComms = [];
@@ -125,7 +125,7 @@ class DisableDevice
 
                     pc.RpcDesyncUpdateSystem(SystemTypes.Comms, 128);
                 }
-                else if (!Utils.IsActive(SystemTypes.Comms) && DesyncComms.Contains(pc.PlayerId))
+                else if (!IsActive(SystemTypes.Comms) && DesyncComms.Contains(pc.PlayerId))
                 {
                     DesyncComms.Remove(pc.PlayerId);
                     pc.RpcDesyncUpdateSystem(SystemTypes.Comms, 16);
@@ -142,7 +142,7 @@ class DisableDevice
     }
 }
 [HarmonyPatch(typeof(ShipStatus), nameof(ShipStatus.Start))]
-public class RemoveDisableDevicesPatch
+public static class RemoveDisableDevicesPatch
 {
     public static void Postfix()
     {

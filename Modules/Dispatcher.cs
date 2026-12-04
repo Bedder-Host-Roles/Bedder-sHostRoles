@@ -6,7 +6,7 @@ namespace BHR.Modules;
 [Obfuscation(Exclude = true, Feature = "renaming", ApplyToMembers = true)]
 public class Dispatcher : MonoBehaviour
 {
-    public static Dispatcher Instance;
+    public static Dispatcher Instance {get; private set;}
     private readonly Queue<Action> _executionQueue = new();
 
     public void Awake()

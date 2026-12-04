@@ -14,17 +14,17 @@ namespace BHR;
 public class PlayerState(byte playerId)
 {
     public readonly byte PlayerId = playerId;
-    public RoleBase RoleClass = new DefaultSetup();
-    public CustomRoles MainRole = CustomRoles.NotAssigned;
-    public List<CustomRoles> SubRoles = [];
-    public CountTypes countTypes = CountTypes.OutOfGame;
+    public RoleBase RoleClass {get; set;} = new DefaultSetup();
+    public CustomRoles MainRole {get; set;} = CustomRoles.NotAssigned;
+    public List<CustomRoles> SubRoles {get; set;} = [];
+    public CountTypes countTypes {get; set;} = CountTypes.OutOfGame;
     public bool IsDead { get; set; } = false;
     public bool Disconnected { get; set; } = false;
-    public CustomRoles RoleofKiller = CustomRoles.NotAssigned;
+    public CustomRoles RoleofKiller {get; set;} = CustomRoles.NotAssigned;
 #pragma warning disable IDE1006 // Naming Styles
     public DeathReason deathReason { get; set; } = DeathReason.etc;
+    public TaskState taskState {get; set;} = new();
 #pragma warning restore IDE1006
-    public TaskState taskState = new();
     public bool IsBlackOut { get; set; } = false;
     private bool _canUseMovingPlatform = true;
     public bool CanUseMovingPlatform
@@ -36,18 +36,18 @@ public class PlayerState(byte playerId)
             _canUseMovingPlatform = value;
         }
     }
-    public byte? StolenId = null;
+    public byte? StolenId {get; set;} = null;
     /// <summary>
     /// IsNecromancer or IsRandomizer
     /// </summary>
     public bool IsFalseRole => IsNecromancer || IsRandomizer;
     public bool IsNecromancer { get; set; } = false;
-    public (DateTime, byte) RealKiller = (DateTime.MinValue, byte.MaxValue);
-    public List<(DateTime, CustomRoles)> MainRoleLogs = [];
-    public PlainShipRoom LastRoom = null;
+    public (DateTime, byte) RealKiller {get; set;} = (DateTime.MinValue, byte.MaxValue);
+    public List<(DateTime, CustomRoles)> MainRoleLogs {get; set;} = [];
+    public PlainShipRoom LastRoom {get; set;} = null;
     public bool HasSpawned { get; set; } = false;
-    public Dictionary<byte, string> TargetColorData = [];
-    public NetworkedPlayerInfo.PlayerOutfit NormalOutfit;
+    public Dictionary<byte, string> TargetColorData {get; set;} = [];
+    public NetworkedPlayerInfo.PlayerOutfit NormalOutfit {get; set;}
 
     public void SetMainRole(CustomRoles role)
     {
@@ -274,16 +274,8 @@ public class PlayerState(byte playerId)
         {
             if (pc != null) countTypes = pc.GetCustomRole().GetCountTypes();
 
-            // // Remove lovers on Cleansed
-            // if (pc.Is(CustomRoles.Lovers))
-            // {
-            //     var lover = Main.PlayerStates.Values.FirstOrDefault(x => x.PlayerId != pc.PlayerId && x.SubRoles.Contains(CustomRoles.Lovers));
-            //     lover?.RemoveSubRole(CustomRoles.Lovers);
-            // }
-
-            foreach (var subRole in SubRoles.ToArray())
+            foreach (var subRole in SubRoles.Where(x => x != CustomRoles.Narc))
             {
-                if (subRole is CustomRoles.Narc) continue;
                 RemoveSubRole(subRole);
             }
         }
@@ -569,18 +561,18 @@ public class PlayerState(byte playerId)
 
 public class TaskState
 {
-    public static int InitialTotalTasks;
-    public int AllTasksCount;
-    public int CompletedTasksCount;
-    public bool hasTasks;
+    public static int InitialTotalTasks {get; set;}
+    public int AllTasksCount {get; set;}
+    public int CompletedTasksCount {get; set;}
+    public bool hasTasks {get; set;}
     public int RemainingTasksCount => AllTasksCount - CompletedTasksCount;
     public bool DoExpose => RemainingTasksCount <= Options.SnitchExposeTaskLeft && hasTasks;
     public bool IsTaskFinished => RemainingTasksCount <= 0 && hasTasks;
     public TaskState()
     {
-        this.AllTasksCount = -1;
-        this.CompletedTasksCount = 0;
-        this.hasTasks = false;
+        AllTasksCount = -1;
+        CompletedTasksCount = 0;
+        hasTasks = false;
     }
 
     public static string GetTaskState()
@@ -657,10 +649,6 @@ public class PlayerVersion(Version ver, string tag_str, string forkId)
     public readonly Version version = ver;
     public readonly string tag = tag_str;
     public readonly string forkId = forkId;
-#pragma warning disable CA1041 // Provide ObsoleteAttribute message
-    [Obsolete] public PlayerVersion(string ver, string tag_str) : this(Version.Parse(ver), tag_str, string.Empty) { }
-    [Obsolete] public PlayerVersion(Version ver, string tag_str) : this(ver, tag_str, string.Empty) { }
-#pragma warning restore CA1041
     public PlayerVersion(string ver, string tag_str, string forkId) : this(Version.Parse(ver), tag_str, forkId) { }
 
     public bool IsEqual(PlayerVersion pv)
@@ -670,8 +658,8 @@ public class PlayerVersion(Version ver, string tag_str, string forkId)
 }
 public static class GameStates
 {
-    public static bool InGame = false;
-    public static bool AlreadyDied = false;
+    public static bool InGame {get; set;} = false;
+    public static bool AlreadyDied {get; set;} = false;
     /**********Check Game Status***********/
     public static bool IsModHost => Main.PlayerVersions.ContainsKey(AmongUsClient.Instance.HostId);
     public static bool IsNormalGame => GameOptionsManager.Instance.CurrentGameOptions.GameMode is AmongUs.GameOptions.GameModes.Normal or AmongUs.GameOptions.GameModes.NormalFools;
@@ -761,11 +749,11 @@ public static class GameStates
 }
 public static class MeetingStates
 {
-    public static DeadBody[] DeadBodies = null;
-    public static NetworkedPlayerInfo ReportTarget = null;
+    public static DeadBody[] DeadBodies {get; set;} = null;
+    public static NetworkedPlayerInfo ReportTarget {get; set;} = null;
     public static bool IsEmergencyMeeting => ReportTarget == null;
     public static bool IsExistDeadBody => DeadBodies.Any();
-    public static bool MeetingCalled = false;
-    public static bool FirstMeeting = true;
+    public static bool MeetingCalled {get; set;} = false;
+    public static bool FirstMeeting {get; set;} = true;
 }
 

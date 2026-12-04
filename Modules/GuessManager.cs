@@ -61,11 +61,7 @@ public static class GuessManager
     private static bool ComfirmIncludeMsg(string msg, string key)
     {
         var keys = key.Split('|');
-        foreach (string str in keys)
-        {
-            if (msg.Contains(str)) return true;
-        }
-        return false;
+        return keys.Any(x => msg.Contains(x));
     }
 
     public static void ShowInfoMessage(this PlayerControl player, bool isUI, string message, string title = "")
@@ -98,8 +94,6 @@ public static class GuessManager
     public static readonly Dictionary<byte, int> GuesserGuessed = [];
     public static bool GuesserMsg(PlayerControl pc, string msg, bool isUI = false)
     {
-        var originMsg = msg;
-
         if (!AmongUsClient.Instance.AmHost) return false;
         if (!GameStates.IsMeeting || pc == null || GameStates.IsExilling) return false;
         if (!pc.Is(CustomRoles.NiceGuesser)
@@ -113,28 +107,21 @@ public static class GuessManager
         msg = msg.ToLower().Trim();
 
         Logger.Msg(msg, "Msg Guesser");
-        // Logger.Msg($"{operate}", "Operate");
 
         if (!pc.IsAlive())
         {
             pc.ShowInfoMessage(isUI, GetString("GuessDead"));
             return true;
         }
-        if (!pc.Is(CustomRoles.NiceGuesser))
+        if (!pc.Is(CustomRoles.NiceGuesser) && pc.GetCustomRole().IsCrewmate() && !Options.CrewmatesCanGuess.GetBool() && !pc.Is(CustomRoles.Guesser))
         {
-            if (pc.GetCustomRole().IsCrewmate() && !Options.CrewmatesCanGuess.GetBool() && !pc.Is(CustomRoles.Guesser))
-            {
-                pc.ShowInfoMessage(isUI, GetString("GuessNotAllowed"));
-                return true;
-            }
+            pc.ShowInfoMessage(isUI, GetString("GuessNotAllowed"));
+            return true;
         }
-        if (!pc.Is(CustomRoles.EvilGuesser))
+        if (!pc.Is(CustomRoles.EvilGuesser) && (pc.Is(Custom_Team.Impostor) || pc.GetCustomRole().IsMadmate()) && !Options.ImpostorsCanGuess.GetBool() && !pc.Is(CustomRoles.Guesser))
         {
-            if ((pc.Is(Custom_Team.Impostor) || pc.GetCustomRole().IsMadmate()) && !Options.ImpostorsCanGuess.GetBool() && !pc.Is(CustomRoles.Guesser))
-            {
-                pc.ShowInfoMessage(isUI, GetString("GuessNotAllowed"));
-                return true;
-            }
+            pc.ShowInfoMessage(isUI, GetString("GuessNotAllowed"));
+            return true;
         }
 
         if (pc.GetCustomRole().IsNK() && !Options.NeutralKillersCanGuess.GetBool() && !pc.Is(CustomRoles.Guesser))
@@ -185,7 +172,7 @@ public static class GuessManager
                 target = Utils.GetPlayerById(VoodooMaster.Dolls[target.PlayerId].Where(x => Utils.GetPlayerById(x).IsAlive()).ToList().RandomElement(), obfuscated: true);
                 _ = new LateTask(() =>
                 {
-                    Utils.SendMessage(string.Format(GetString("VoodooMasterTargetInMeeting"), target.GetRealName()), Utils.GetPlayerListByRole(CustomRoles.VoodooMaster).First().PlayerId);
+                    Utils.SendMessage(string.Format(GetString("VoodooMasterTargetInMeeting"), target.GetRealName()), Utils.GetPlayerListByRole(CustomRoles.VoodooMaster)[0].PlayerId);
                 }, 2f, "Voodoo Master Notify");
             }
             GuessMaster.OnGuess(role);
@@ -311,38 +298,27 @@ public static class GuessManager
                         return true;
                     }
                 }
-                if ((role.IsImpostor() || role.IsMadmate()) && !Options.ImpCanGuessImp.GetBool())
+                if ((role.IsImpostor() || role.IsMadmate()) && !Options.ImpCanGuessImp.GetBool() && Options.ImpostorsCanGuess.GetBool() && (pc.Is(Custom_Team.Impostor) || pc.GetCustomRole().IsMadmate()) && !(pc.Is(CustomRoles.EvilGuesser) || pc.Is(CustomRoles.Guesser)))
                 {
-                    if (Options.ImpostorsCanGuess.GetBool() && (pc.Is(Custom_Team.Impostor) || pc.GetCustomRole().IsMadmate()) && !(pc.Is(CustomRoles.EvilGuesser) || pc.Is(CustomRoles.Guesser)))
-                    {
-                        pc.ShowInfoMessage(isUI, GetString("GuessImpRole"));
-                        return true;
-                    }
+                    pc.ShowInfoMessage(isUI, GetString("GuessImpRole"));
+                    return true;
                 }
-                if (role.IsCoven() && !Options.CovenCanGuessCoven.GetBool())
+                if (role.IsCoven() && !Options.CovenCanGuessCoven.GetBool() && Options.CovenCanGuess.GetBool() && (pc.Is(Custom_Team.Coven) || pc.Is(CustomRoles.Enchanted)) && !pc.Is(CustomRoles.Guesser))
                 {
-                    if (Options.CovenCanGuess.GetBool() && (pc.Is(Custom_Team.Coven) || pc.Is(CustomRoles.Enchanted)) && !pc.Is(CustomRoles.Guesser))
-                    {
-                        pc.ShowInfoMessage(isUI, GetString("GuessCovenRole"));
-                        return true;
-                    }
+                    pc.ShowInfoMessage(isUI, GetString("GuessCovenRole"));
+                    return true;
                 }
-                if (role.IsCrewmate() && !Options.CrewCanGuessCrew.GetBool())
+                if (role.IsCrewmate() && !Options.CrewCanGuessCrew.GetBool() && Options.CrewmatesCanGuess.GetBool() && pc.Is(Custom_Team.Crewmate) && !(pc.Is(CustomRoles.NiceGuesser) || pc.Is(CustomRoles.Guesser)))
                 {
-                    if (Options.CrewmatesCanGuess.GetBool() && pc.Is(Custom_Team.Crewmate) && !(pc.Is(CustomRoles.NiceGuesser) || pc.Is(CustomRoles.Guesser)))
-                    {
-                        pc.ShowInfoMessage(isUI, GetString("GuessCrewRole"));
-                        return true;
-                    }
+                    pc.ShowInfoMessage(isUI, GetString("GuessCrewRole"));
+                    return true;
                 }
-                if (role.IsNA() && !Options.ApocCanGuessApoc.GetBool())
+                if (role.IsNA() && !Options.ApocCanGuessApoc.GetBool() && Options.NeutralApocalypseCanGuess.GetBool() && pc.IsNeutralApocalypse() && !pc.Is(CustomRoles.Guesser))
                 {
-                    if (Options.NeutralApocalypseCanGuess.GetBool() && pc.IsNeutralApocalypse() && !pc.Is(CustomRoles.Guesser))
-                    {
-                        pc.ShowInfoMessage(isUI, GetString("GuessApocRole"));
-                        return true;
-                    }
+                    pc.ShowInfoMessage(isUI, GetString("GuessApocRole"));
+                    return true;
                 }
+
             }
 
             if (pc.PlayerId == target.PlayerId)
@@ -539,7 +515,7 @@ public static class GuessManager
     }
     public static bool MsgToPlayerAndRole(string msg, out byte id, out CustomRoles role, out string error)
     {
-        if (msg.StartsWith("/")) msg = msg.Replace("/", string.Empty);
+        if (msg.StartsWith('/')) msg = msg.Replace("/", string.Empty);
 
         Regex r = new("\\d+");
         MatchCollection mc = r.Matches(msg);
@@ -587,44 +563,36 @@ public static class GuessManager
     }
 
     [HarmonyPatch(typeof(MeetingHud), nameof(MeetingHud.Start))]
-    class StartMeetingPatch
+    public static class StartMeetingPatch
     {
+        private static bool ShouldCreateGuesserModeButton()
+        {
+            PlayerControl localPlayer = PlayerControl.LocalPlayer;
+            if (!localPlayer.IsAlive()) return false;
+            return ((localPlayer.Is(Custom_Team.Impostor) || localPlayer.GetCustomRole().IsMadmate()) && Options.ImpostorsCanGuess.GetBool()) ||
+                (localPlayer.Is(CustomRoles.EvilGuesser) && !Options.ImpostorsCanGuess.GetBool()) ||
+                (localPlayer.GetCustomRole().IsCrewmate() && Options.CrewmatesCanGuess.GetBool()) ||
+                (localPlayer.Is(CustomRoles.NiceGuesser) && !Options.CrewmatesCanGuess.GetBool()) ||
+                (localPlayer.GetCustomRole().IsNK() && Options.NeutralKillersCanGuess.GetBool()) ||
+                (localPlayer.GetCustomRole().IsNA() && Options.NeutralApocalypseCanGuess.GetBool()) ||
+                (localPlayer.GetCustomRole().IsNonNK() && Options.PassiveNeutralsCanGuess.GetBool()) || 
+                (localPlayer.GetCustomRole().IsCoven() && Options.CovenCanGuess.GetBool()) || (localPlayer.Is(CustomRoles.Doomsayer) && !Options.PassiveNeutralsCanGuess.GetBool() && !Doomsayer.CheckCantGuess) || 
+                localPlayer.Is(CustomRoles.Guesser);
+        }
+
         public static void Postfix(MeetingHud __instance)
         {
 
             if (Options.GuesserMode.GetBool())
             {
-                if (PlayerControl.LocalPlayer.IsAlive() && (PlayerControl.LocalPlayer.Is(Custom_Team.Impostor) || PlayerControl.LocalPlayer.GetCustomRole().IsMadmate()) && Options.ImpostorsCanGuess.GetBool())
-                    CreateGuesserButton(__instance);
-                else if (PlayerControl.LocalPlayer.GetCustomRole() is CustomRoles.EvilGuesser && !Options.ImpostorsCanGuess.GetBool())
-                    CreateGuesserButton(__instance);
-
-                if (PlayerControl.LocalPlayer.IsAlive() && PlayerControl.LocalPlayer.GetCustomRole().IsCrewmate() && Options.CrewmatesCanGuess.GetBool())
-                    CreateGuesserButton(__instance);
-                else if (PlayerControl.LocalPlayer.GetCustomRole() is CustomRoles.NiceGuesser && !Options.CrewmatesCanGuess.GetBool())
-                    CreateGuesserButton(__instance);
-
-                if (PlayerControl.LocalPlayer.IsAlive() && PlayerControl.LocalPlayer.GetCustomRole().IsNK() && Options.NeutralKillersCanGuess.GetBool())
-                    CreateGuesserButton(__instance);
-                if (PlayerControl.LocalPlayer.IsAlive() && PlayerControl.LocalPlayer.GetCustomRole().IsNA() && Options.NeutralApocalypseCanGuess.GetBool())
-                    CreateGuesserButton(__instance);
-                if (PlayerControl.LocalPlayer.IsAlive() && PlayerControl.LocalPlayer.GetCustomRole().IsNonNK() && Options.PassiveNeutralsCanGuess.GetBool())
-                    CreateGuesserButton(__instance);
-                if (PlayerControl.LocalPlayer.IsAlive() && PlayerControl.LocalPlayer.GetCustomRole().IsCoven() && Options.CovenCanGuess.GetBool())
-                    CreateGuesserButton(__instance);
-                else if (PlayerControl.LocalPlayer.GetCustomRole() is CustomRoles.Doomsayer && !Options.PassiveNeutralsCanGuess.GetBool() && !Doomsayer.CheckCantGuess)
-                    CreateGuesserButton(__instance);
-                else if (PlayerControl.LocalPlayer.IsAlive() && PlayerControl.LocalPlayer.Is(CustomRoles.Guesser))
+                if (ShouldCreateGuesserModeButton())
                     CreateGuesserButton(__instance);
             }
             else
             {
                 if (PlayerControl.LocalPlayer.IsAlive() && PlayerControl.LocalPlayer.Is(CustomRoles.EvilGuesser))
                     CreateGuesserButton(__instance);
-
-                /*    if (PlayerControl.LocalPlayer.IsAlive() && PlayerControl.LocalPlayer.Is(CustomRoles.Ritualist))
-                        CreateGuesserButton(__instance); */
-
+                
                 if (PlayerControl.LocalPlayer.IsAlive() && PlayerControl.LocalPlayer.Is(CustomRoles.NiceGuesser))
                     CreateGuesserButton(__instance);
 
@@ -655,13 +623,13 @@ public static class GuessManager
     }
 
     public const int MaxOneScreenRole = 40;
-    public static int Page;
-    public static PassiveButton ExitButton;
-    public static GameObject guesserUI;
+    public static int Page {get; set;}
+    public static PassiveButton ExitButton {get; set;}
+    public static GameObject guesserUI {get; set;}
     private static Dictionary<Custom_Team, List<Transform>> RoleButtons;
     private static Dictionary<Custom_Team, SpriteRenderer> RoleSelectButtons;
     private static List<SpriteRenderer> PageButtons;
-    public static Custom_Team currentTeamType;
+    public static Custom_Team currentTeamType {get; set;}
     static void GuesserSelectRole(Custom_Team Role, bool SetPage = true)
     {
         currentTeamType = Role;
@@ -685,7 +653,7 @@ public static class GuessManager
         }
     }
 
-    public static TextMeshPro textTemplate;
+    public static TextMeshPro textTemplate {get; set;}
     static void GuesserOnClick(byte playerId, MeetingHud __instance)
     {
         var pc = Utils.GetPlayerById(playerId);
@@ -914,7 +882,7 @@ public static class GuessManager
             }
             int ind = 0;
 
-            CustomRoles[] arrayOfRoles = [];
+            CustomRoles[] arrayOfRoles;
 
             if (Options.ShowOnlyEnabledRolesInGuesserUI.GetBool())
             {
@@ -955,71 +923,38 @@ public static class GuessManager
                 if (!listOfRoles.Contains(CustomRoles.Amnesiac))
                     listOfRoles.Add(CustomRoles.Amnesiac);
 
-                if (CustomRoles.Jackal.IsEnable())
-                {
-                    if (!listOfRoles.Contains(CustomRoles.Recruit))
-                        listOfRoles.Add(CustomRoles.Recruit);
-                }
+                if (CustomRoles.Jackal.IsEnable() && !listOfRoles.Contains(CustomRoles.Recruit))
+                    listOfRoles.Add(CustomRoles.Recruit);
 
-                if (CustomRoles.Cultist.IsEnable())
-                {
-                    if (!listOfRoles.Contains(CustomRoles.Charmed))
-                        listOfRoles.Add(CustomRoles.Charmed);
-                }
+                if (CustomRoles.Cultist.IsEnable() && !listOfRoles.Contains(CustomRoles.Charmed))
+                    listOfRoles.Add(CustomRoles.Charmed);
 
-                if (CustomRoles.Infectious.IsEnable())
-                {
-                    if (!listOfRoles.Contains(CustomRoles.Infected))
-                        listOfRoles.Add(CustomRoles.Infected);
-                }
+                if (CustomRoles.Infectious.IsEnable() && !listOfRoles.Contains(CustomRoles.Infected))
+                    listOfRoles.Add(CustomRoles.Infected);
 
-                if (CustomRoles.Virus.IsEnable())
-                {
-                    if (!listOfRoles.Contains(CustomRoles.Contagious))
-                        listOfRoles.Add(CustomRoles.Contagious);
-                }
+                if (CustomRoles.Virus.IsEnable() && !listOfRoles.Contains(CustomRoles.Contagious))
+                    listOfRoles.Add(CustomRoles.Contagious);
 
-                if (CustomRoles.Admirer.IsEnable())
-                {
-                    if (!listOfRoles.Contains(CustomRoles.Admired))
-                        listOfRoles.Add(CustomRoles.Admired);
-                }
+                if (CustomRoles.Admirer.IsEnable() && !listOfRoles.Contains(CustomRoles.Admired))
+                    listOfRoles.Add(CustomRoles.Admired);
 
-                if (CustomRoles.PlagueBearer.IsEnable())
-                {
-                    if (!listOfRoles.Contains(CustomRoles.Pestilence))
-                        listOfRoles.Add(CustomRoles.Pestilence);
-                }
+                if (CustomRoles.PlagueBearer.IsEnable() && !listOfRoles.Contains(CustomRoles.Pestilence))
+                    listOfRoles.Add(CustomRoles.Pestilence);
 
-                if (CustomRoles.SoulCollector.IsEnable())
-                {
-                    if (!listOfRoles.Contains(CustomRoles.Death))
-                        listOfRoles.Add(CustomRoles.Death);
-                }
+                if (CustomRoles.SoulCollector.IsEnable() && !listOfRoles.Contains(CustomRoles.Death))
+                    listOfRoles.Add(CustomRoles.Death);
 
-                if (CustomRoles.Lich.IsEnable())
-                {
-                    if (!listOfRoles.Contains(CustomRoles.Death))
-                        listOfRoles.Add(CustomRoles.Death);
-                }
+                if (CustomRoles.Lich.IsEnable() && !listOfRoles.Contains(CustomRoles.Death))
+                    listOfRoles.Add(CustomRoles.Death);
 
-                if (CustomRoles.Baker.IsEnable())
-                {
-                    if (!listOfRoles.Contains(CustomRoles.Famine))
-                        listOfRoles.Add(CustomRoles.Famine);
-                }
+                if (CustomRoles.Baker.IsEnable() && !listOfRoles.Contains(CustomRoles.Famine))
+                    listOfRoles.Add(CustomRoles.Famine);
 
-                if (CustomRoles.Berserker.IsEnable())
-                {
-                    if (!listOfRoles.Contains(CustomRoles.War))
-                        listOfRoles.Add(CustomRoles.War);
-                }
+                if (CustomRoles.Berserker.IsEnable() && !listOfRoles.Contains(CustomRoles.War))
+                    listOfRoles.Add(CustomRoles.War);
 
-                if (CustomRoles.Ritualist.IsEnable())
-                {
-                    if (!listOfRoles.Contains(CustomRoles.Enchanted))
-                        listOfRoles.Add(CustomRoles.Enchanted);
-                }
+                if (CustomRoles.Ritualist.IsEnable() && !listOfRoles.Contains(CustomRoles.Enchanted))
+                    listOfRoles.Add(CustomRoles.Enchanted);
 
                 arrayOfRoles = [.. listOfRoles];
             }
@@ -1145,7 +1080,7 @@ public static class GuessManager
     }
 
     [HarmonyPatch(typeof(MeetingHud), nameof(MeetingHud.OnDestroy))]
-    class MeetingHudOnDestroyGuesserUIClose
+    public static class MeetingHudOnDestroyGuesserUIClose
     {
         public static void Postfix(MeetingHud __instance)
         {

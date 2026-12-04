@@ -5,7 +5,7 @@ using System.Text;
 
 namespace BHR;
 
-internal class Cloud
+internal static class Cloud
 {
     private static string IP;
     //private static int LOBBY_PORT = 0;

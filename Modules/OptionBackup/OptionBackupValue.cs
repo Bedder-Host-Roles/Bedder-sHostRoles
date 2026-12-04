@@ -4,16 +4,18 @@ using System;
 
 namespace BHR;
 
-public abstract class OptionBackupValue
+public interface IOptionBackupValue
 {
     public abstract void Restore(IGameOptions option);
 }
 
-public abstract class OptionBackupValueBase<NameT, ValueT>(NameT name, ValueT value) : OptionBackupValue
+public abstract class OptionBackupValueBase<NameT, ValueT>(NameT name, ValueT value) : IOptionBackupValue
 where NameT : Enum
 {
     public readonly NameT OptionName = name;
     public readonly ValueT Value = value;
+
+    public abstract void Restore(IGameOptions option);
 }
 
 public class ByteOptionBackupValue(ByteOptionNames name, byte value) : OptionBackupValueBase<ByteOptionNames, byte>(name, value)
@@ -53,13 +55,13 @@ public class UIntOptionBackupValue(UInt32OptionNames name, uint value) : OptionB
     }
 }
 
-public class RoleRateBackupValue(RoleTypes type, int maxCount, int chance) : OptionBackupValue
+public class RoleRateBackupValue(RoleTypes type, int maxCount, int chance) : IOptionBackupValue
 {
-    public RoleTypes roleType = type;
-    public int maxCount = maxCount;
-    public int chance = chance;
+    private readonly RoleTypes roleType = type;
+    private readonly int maxCount = maxCount;
+    private readonly int chance = chance;
 
-    public override void Restore(IGameOptions option)
+    public void Restore(IGameOptions option)
     {
         option.RoleOptions.SetRoleRate(roleType, maxCount, chance);
     }

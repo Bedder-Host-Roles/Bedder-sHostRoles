@@ -11,7 +11,7 @@ public interface IRandom
 
     // == static ==
     // List of classes implementing IRandom
-    public static Dictionary<int, Type> randomTypes = new()
+    public static readonly Dictionary<int, Type> randomTypes = new()
     {
         { 0, typeof(NetRandomWrapper) }, //Default
         { 1, typeof(HashRandomWrapper) },

@@ -4,7 +4,7 @@ namespace BHR;
 
 public class RoleChanceOptionItem(int id, CustomRoles role, string name, int defaultValue, TabGroup tab, bool isSingleValue, string[] selections, bool vanilla, bool useGetString) : StringOptionItem(id, name, defaultValue, tab, isSingleValue, selections, vanilla, useGetString)
 {
-    public CustomRoles Role = role;
+    public CustomRoles Role {get; set;} = role;
 
     public override bool GetBool() => CurrentValue != 0 || Role.RoleExist(countDead: true);
 
