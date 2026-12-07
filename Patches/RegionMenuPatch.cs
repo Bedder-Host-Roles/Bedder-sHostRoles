@@ -257,17 +257,28 @@ public static class EnterCodeManagerPatch
     [HarmonyPostfix]
     public static void FindGameResult_Postfix(HttpMatchmakerManager.FindGameByCodeResponse response)
     {
+        tempRegion = null;
+        tempGameId = 0;
         if (response == null || response.Game == null)
         {
             return;
         }
-        foreach (var error in response.Errors?.ToArray())
+        if (response.Errors != null)
         {
-            Logger.Error($"{error.Reason}", "FindGameResult");
+            foreach (var error in response.Errors.ToArray())
+                Logger.Error($"{error.Reason}", "FindGameResult");
         }
         if (ServerManager.InstanceExists)
         {
-            IRegionInfo region;
+            IRegionInfo region = ServerManager.Instance.AvailableRegions.FirstOrDefault(r => r.Name == response.UntranslatedRegion);
+            if (region != null)
+            {
+                tempRegion = region;
+                tempGameId = response.Game.GameId;
+                Logger.Info($"Caching Region {tempRegion.Name} for {tempGameId}", "EnterCodeManager.FindGameResult");
+                return;
+            }
+
             if (response.Region != StringNames.NoTranslation)
             {
                 region = ServerManager.DefaultRegions.FirstOrDefault(r => r.TranslateName == response.Region);
@@ -280,14 +291,7 @@ public static class EnterCodeManagerPatch
                     return;
                 }
             }
-
-            region = ServerManager.Instance.AvailableRegions.FirstOrDefault(r => r.Name == response.UntranslatedRegion);
-            if (region != null)
-            {
-                tempRegion = region;
-                tempGameId = response.Game.GameId;
-                Logger.Info($"Caching Region {tempRegion.Name} for {tempGameId}", "EnterCodeManager.FindGameResult");
-            }
+            Logger.Warn($"Could not resolve game region: {response.Region}, {response.UntranslatedRegion}", "EnterCodeManager.FindGameResult");
         }
     }
 }

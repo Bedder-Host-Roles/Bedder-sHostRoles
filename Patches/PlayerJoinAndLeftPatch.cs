@@ -42,6 +42,11 @@ internal static class OnGameJoinedPatch
 
         ChatUpdatePatch.DoBlockChat = false;
         Main.CurrentServerIsVanilla = GameStates.IsVanillaServer && !GameStates.IsLocalGame;
+        var lobbyRegion = Patches.EnterCodeManagerPatch.tempRegion;
+        var lobbyRegionName = lobbyRegion != null && Patches.EnterCodeManagerPatch.tempGameId == __instance.GameId
+            ? lobbyRegion.Name
+            : ServerManager.Instance?.CurrentRegion?.Name ?? "unknown";
+        Logger.Info($"Lobby region: {lobbyRegionName}; version RPCs allowed: {!GameStates.IsVanillaLobbyServer || GameStates.IsLocalGame}", "RpcVersionCheck");
         GameStates.InGame = false;
         ErrorText.Instance.Clear();
         EAC.Init();
@@ -128,10 +133,11 @@ internal static class OnGameJoinedPatch
         {
             try
             {
-                if (!GameStates.IsOnlineGame) return;
+                if (!GameStates.IsOnlineGame && !GameStates.IsLocalGame) return;
                 // Do not send BHR-only handshake RPCs to an official/vanilla host.
-                if ((!GameStates.IsVanillaServer || GameStates.IsLocalGame) && !GameStates.IsModHost)
+                if (!GameStates.IsModHost)
                     RPC.OnDoRpcRequestRetryVersionCheck();
+                if (!GameStates.IsOnlineGame) return;
                 if (BanManager.CheckEACList(EOSManager.Instance.FriendCode, BanManager.GetHashedPuid(EOSManager.Instance.ProductUserId)) && GameStates.IsOnlineGame)
                 {
                     AmongUsClient.Instance.ExitGame(DisconnectReasons.Banned);

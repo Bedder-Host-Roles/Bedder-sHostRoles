@@ -718,21 +718,42 @@ public static class GameStates
             if (IsLocalGame && !IsNotJoined) return true;
 
             var region = ServerManager.Instance?.CurrentRegion?.CastFast<StaticHttpRegionInfo>();
-
-            // Be conservative while matchmaking/connection information is still
-            // being populated. It is safer to skip custom-server traffic than
-            // to send it to an official server.
-            if (region == null) return true;
-
-            // PingServer is the region's authoritative matchmaking endpoint.
-            // Do not require every advertised game-server address to be a
-            // hostname: official regions can advertise numeric/rotating hosts.
-            if (IsOfficialAmongUsEndpoint(region.PingServer)) return true;
-
-            return region.Servers.Count > 0 &&
-                   region.Servers.All(serverInfo =>
-                       IsOfficialAmongUsEndpoint(serverInfo?.Ip));
+            return IsOfficialRegion(region);
         }
+    }
+
+    public static bool ResolveLobbyServerIsVanilla(bool selectedIsVanilla, bool? cachedIsVanilla,
+        int? cachedGameId, int gameId, bool joined)
+        => joined && cachedGameId == gameId && cachedIsVanilla.HasValue
+            ? cachedIsVanilla.Value
+            : selectedIsVanilla;
+
+    public static bool IsVanillaLobbyServer
+    {
+        get
+        {
+            if (IsLocalGame && !IsNotJoined) return true;
+
+            var cachedRegion = Patches.EnterCodeManagerPatch.tempRegion;
+            int? cachedGameId = cachedRegion != null ? Patches.EnterCodeManagerPatch.tempGameId : null;
+            bool? cachedIsVanilla = cachedRegion != null
+                ? IsOfficialRegion(cachedRegion.CastFast<StaticHttpRegionInfo>())
+                : null;
+            return ResolveLobbyServerIsVanilla(IsVanillaServer, cachedIsVanilla, cachedGameId,
+                AmongUsClient.Instance.GameId, !IsNotJoined);
+        }
+    }
+
+    private static bool IsOfficialRegion(StaticHttpRegionInfo region)
+    {
+        // Unknown regions must not enable custom-server traffic.
+        if (region == null) return true;
+
+        if (IsOfficialAmongUsEndpoint(region.PingServer)) return true;
+
+        return region.Servers.Count > 0 &&
+               region.Servers.All(serverInfo =>
+                   IsOfficialAmongUsEndpoint(serverInfo?.Ip));
     }
     public static bool IsLocalGame => AmongUsClient.Instance.NetworkMode == NetworkModes.LocalGame;
     public static bool IsFreePlay => AmongUsClient.Instance.NetworkMode == NetworkModes.FreePlay;

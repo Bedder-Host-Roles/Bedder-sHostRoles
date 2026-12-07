@@ -666,6 +666,7 @@ class GameEndCheckerForNormal
 
                 dual = Paranoia.IsExistInGame(pc) ? 1 : 0;
                 var countType = Main.PlayerStates[pc.PlayerId].countTypes;
+                Logger.Info($"Player {pc.PlayerId} has count type {countType}", "CheckGameEndPatch");
                 switch (countType)
                 {
                     case CountTypes.OutOfGame:
@@ -702,20 +703,13 @@ class GameEndCheckerForNormal
                 return true;
             }
 
-            else if (Main.AllAlivePlayerControls.Count == 2 && Lovers.AreLovers(Main.AllAlivePlayerControls[0], Main.AllAlivePlayerControls[1])) // if lover is alive lover wins
+            else if ((Main.AllAlivePlayerControls.Count == 2 && Lovers.AreLovers(Main.AllAlivePlayerControls[0], Main.AllAlivePlayerControls[1])) || // if lover is alive lover wins
+                    (Main.AllAlivePlayerControls.Count == 3 && Cupid.IsPolycule([.. Main.AllAlivePlayerControls]))) // Cupid & Lovers win
             {
                 reason = GameOverReason.ImpostorsByKill;
                 ResetAndSetWinner(CustomWinner.Lovers);
                 return true;
             }
-
-            else if (Main.AllAlivePlayerControls.Count == 3 && Cupid.IsPolycule([.. Main.AllAlivePlayerControls])) // Cupid & Lovers win
-            {
-                reason = GameOverReason.ImpostorsByKill;
-                ResetAndSetWinner(CustomWinner.Lovers);
-                return true;
-            }
-
 
             else if (totalNKAlive == 0 && covenCount == 0) // total number of nks alive 0
             {

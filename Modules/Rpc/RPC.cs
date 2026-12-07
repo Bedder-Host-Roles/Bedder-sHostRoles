@@ -819,7 +819,7 @@ internal static class RPC
     public static void SyncCustomSettingsRPC(int targetId = -1)
     {
         // BHR option data is private protocol data; never send it through official servers.
-        if (GameStates.IsVanillaServer && !GameStates.IsLocalGame) return;
+        if (GameStates.IsVanillaLobbyServer && !GameStates.IsLocalGame) return;
         if (!AmongUsClient.Instance.AmHost || PlayerControl.AllPlayerControls.Count <= 1) return;
 
         // A negative target used to broadcast BHR settings to every player,
@@ -901,7 +901,11 @@ internal static class RPC
     {
         // Official Among Us servers do not support BHR custom RPCs.
         // Never send the BHR version handshake through a vanilla server.
-        if (GameStates.IsVanillaServer && !GameStates.IsLocalGame) return;
+        if (GameStates.IsVanillaLobbyServer && !GameStates.IsLocalGame)
+        {
+            Logger.Info("Skipping version check on an official or unknown server.", "RpcVersionCheck");
+            return;
+        }
 
         try
         {
@@ -930,6 +934,7 @@ internal static class RPC
                 .EndRpc();
 
             writer.SendMessage();
+            Logger.Info($"Sent version check to client {rpcTarget}.", "RpcVersionCheck");
             Main.PlayerVersions[PlayerControl.LocalPlayer.GetClientId()] =
                 new PlayerVersion(Main.PluginVersion, $"{ThisAssembly.Git.Commit}({ThisAssembly.Git.Branch})", Main.ForkId);
         }
@@ -943,15 +948,21 @@ internal static class RPC
     public static async void OnDoRpcRequestRetryVersionCheck()
     {
         // A vanilla host cannot answer BHR's custom version-check RPC.
-        if (GameStates.IsVanillaServer && !GameStates.IsLocalGame) return;
+        if (GameStates.IsVanillaLobbyServer && !GameStates.IsLocalGame)
+        {
+            Logger.Info("Skipping version-check request on an official or unknown server.", "RpcVersionCheck");
+            return;
+        }
 
+        int gameId = AmongUsClient.Instance.GameId;
         while (PlayerControl.LocalPlayer == null || AmongUsClient.Instance.GetHost() == null)
+        {
+            if (GameStates.IsNotJoined || AmongUsClient.Instance.GameId != gameId) return;
             await Task.Delay(500);
+        }
 
-        // The retry is also a BHR-only custom RPC.  Do not send it to a vanilla
-        // host/official server.
-        // if (!AmongUsClient.Instance.AmHost && GameStates.IsVanillaServer)
-        //     return;
+        if (GameStates.IsNotJoined || AmongUsClient.Instance.GameId != gameId ||
+            (GameStates.IsVanillaLobbyServer && !GameStates.IsLocalGame)) return;
 
         int hostId = AmongUsClient.Instance.HostId;
         if (AmongUsClient.Instance.AmHost || hostId < 0) return;
@@ -960,6 +971,7 @@ internal static class RPC
         writer.AutoStartRpc(PlayerControl.LocalPlayer.NetId, (byte)CustomRPC.RequestRetryVersionCheck, hostId)
             .EndRpc();
         writer.SendMessage();
+        Logger.Info($"Requested version check from host {hostId}.", "RpcVersionCheck");
     }
     public static void SendDeathReason(byte playerId, PlayerState.DeathReason deathReason)
     {
