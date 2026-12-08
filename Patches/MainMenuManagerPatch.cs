@@ -8,13 +8,13 @@ using Object = UnityEngine.Object;
 namespace BHR;
 
 [HarmonyPatch(typeof(MainMenuManager), nameof(MainMenuManager.Start)), HarmonyPriority(Priority.First)]
-public class MainMenuManagerStartPatch
+public static class MainMenuManagerStartPatch
 {
-    public static GameObject amongUsLogo;
-    public static GameObject Ambience;
+    public static GameObject amongUsLogo { get; private set; }
+    public static GameObject Ambience { get; private set; }
     public static SpriteRenderer BHRLogo { get; private set; }
 
-    private static void Postfix(MainMenuManager __instance)
+    public static void Postfix(MainMenuManager __instance)
     {
         amongUsLogo = GameObject.Find("LOGO-AU");
 
@@ -29,26 +29,16 @@ public class MainMenuManagerStartPatch
 
         if ((Ambience = GameObject.Find("Ambience")) != null)
         {
-            // Show play button when mod is fully loaded
-            //if (Options.IsLoaded && !__instance.playButton.enabled)
-            //    __instance.playButton.transform.gameObject.SetActive(true);
-
-            //else if (!Options.IsLoaded)
-            //    __instance.playButton?.transform.gameObject.SetActive(false);
-
-            //Logger.Msg($"Play button showed? : Options is loaded: {Options.IsLoaded} - check play button enabled {__instance.playButton.enabled}", "PlayButton");
-
             Ambience.SetActive(false);
         }
     }
 }
 [HarmonyPatch(typeof(MainMenuManager), nameof(MainMenuManager.LateUpdate))]
-class MainMenuManagerLateUpdatePatch
+internal static class MainMenuManagerLateUpdatePatch
 {
     private static int lateUpdate = 590;
-    //private static GameObject LoadingHint;
 
-    private static void Postfix(MainMenuManager __instance)
+    public static void Postfix(MainMenuManager __instance)
     {
         if (__instance == null) return;
 
@@ -59,34 +49,14 @@ class MainMenuManagerLateUpdatePatch
         }
         lateUpdate = 0;
 
-        //LoadingHint = new GameObject("LoadingHint");
-
-        //if (!Options.IsLoaded)
-        //{
-        //    LoadingHint.transform.position = Vector3.down;
-        //    var LoadingHintText = LoadingHint.AddComponent<TextMeshPro>();
-        //    LoadingHintText.text = GetString("SettingsAreLoading");
-        //    LoadingHintText.alignment = TextAlignmentOptions.Center;
-        //    LoadingHintText.fontSize = 3f;
-        //    LoadingHintText.transform.position = GameObject.Find("LOGO-AU").transform.position;
-        //    LoadingHintText.transform.position += new Vector3(-0.2f, -0.9f, 0f);
-        //    LoadingHintText.color = new Color32(0, 255, 8, byte.MaxValue); // new Color32(17, 255, 1, byte.MaxValue);
-        //}
-
-        //LoadingHint?.SetActive(!Options.IsLoaded);
-        //__instance.playButton.transform.gameObject.SetActive(Options.IsLoaded);
-
         var PlayOnlineButton = __instance.PlayOnlineButton;
-        if (PlayOnlineButton != null)
+        if (PlayOnlineButton != null && RunLoginPatch.isAllowedOnline && !Main.hasAccess)
         {
-            if (RunLoginPatch.isAllowedOnline && !Main.hasAccess)
-            {
-                var PlayLocalButton = __instance.playLocalButton;
-                if (PlayLocalButton != null) PlayLocalButton.gameObject.SetActive(false);
+            var PlayLocalButton = __instance.playLocalButton;
+            PlayLocalButton?.gameObject.SetActive(false);
 
-                PlayOnlineButton.gameObject.SetActive(false);
-                DisconnectPopup.Instance.ShowCustom(GetString("NoAccess"));
-            }
+            PlayOnlineButton.gameObject.SetActive(false);
+            DisconnectPopup.Instance.ShowCustom(GetString("NoAccess"));
         }
     }
 }
@@ -152,84 +122,7 @@ public static class MainMenuManagerPatch
 
         spriteRenderer.sprite = Utils.LoadSprite(fileNames[choice], 150f);
 
-
-        //__instance.playLocalButton.inactiveSprites.GetComponent<SpriteRenderer>().color = new Color(0.1647f, 0f, 0.7765f);
-        //__instance.PlayOnlineButton.inactiveSprites.GetComponent<SpriteRenderer>().color = new Color(0.1647f, 0f, 0.7765f);
-        //__instance.playLocalButton.transform.position = new Vector3(2.095f, -0.25f, 520f);
-        //__instance.PlayOnlineButton.transform.position = new Vector3(0f, -0.25f, 0f);
-
-
-        /*    __instance.playButton.inactiveSprites.GetComponent<SpriteRenderer>().color = new Color(1f, 0f, 0.35f);
-            __instance.playButton.activeSprites.GetComponent<SpriteRenderer>().color = new Color(0.929f, 0.255f, 0.773f);
-            Color originalColorPlayButton = __instance.playButton.inactiveSprites.GetComponent<SpriteRenderer>().color;
-            __instance.playButton.inactiveSprites.GetComponent<SpriteRenderer>().color = originalColorPlayButton * 0.5f;
-            __instance.playButton.activeTextColor = Color.white;
-            __instance.playButton.inactiveTextColor = Color.white;
-            __instance.playButton.inactiveSprites.GetComponent<SpriteRenderer>().color = new Color(1f, 0f, 0.35f);
-
-            __instance.inventoryButton.inactiveSprites.GetComponent<SpriteRenderer>().color = new Color(1f, 0f, 0.35f);
-            __instance.inventoryButton.activeSprites.GetComponent<SpriteRenderer>().color = new Color(0.929f, 0.255f, 0.773f);
-            Color originalColorInventoryButton = __instance.inventoryButton.inactiveSprites.GetComponent<SpriteRenderer>().color;
-            __instance.inventoryButton.inactiveSprites.GetComponent<SpriteRenderer>().color = originalColorInventoryButton * 0.5f;
-            __instance.inventoryButton.activeTextColor = Color.white;
-            __instance.inventoryButton.inactiveTextColor = Color.white;
-            __instance.inventoryButton.inactiveSprites.GetComponent<SpriteRenderer>().color = new Color(1f, 0f, 0.35f);
-
-            __instance.shopButton.inactiveSprites.GetComponent<SpriteRenderer>().color = new Color(1f, 0f, 0.35f);
-            __instance.shopButton.activeSprites.GetComponent<SpriteRenderer>().color = new Color(0.929f, 0.255f, 0.773f);
-            Color originalColorShopButton = __instance.shopButton.inactiveSprites.GetComponent<SpriteRenderer>().color;
-            __instance.shopButton.inactiveSprites.GetComponent<SpriteRenderer>().color = originalColorShopButton * 0.5f;
-            __instance.shopButton.activeTextColor = Color.white;
-            __instance.shopButton.inactiveTextColor = Color.white;
-            __instance.shopButton.inactiveSprites.GetComponent<SpriteRenderer>().color = new Color(1f, 0f, 0.35f);
-
-
-
-            __instance.newsButton.inactiveSprites.GetComponent<SpriteRenderer>().color = new Color(0.95f, 0f, 1f);
-            __instance.newsButton.activeSprites.GetComponent<SpriteRenderer>().color = new Color(1f, 0f, 0.85f);
-            Color originalColorNewsButton = __instance.newsButton.inactiveSprites.GetComponent<SpriteRenderer>().color;
-            __instance.newsButton.inactiveSprites.GetComponent<SpriteRenderer>().color = originalColorNewsButton * 0.6f;
-            __instance.newsButton.activeTextColor = Color.white;
-            __instance.newsButton.inactiveTextColor = Color.white;
-
-            __instance.myAccountButton.inactiveSprites.GetComponent<SpriteRenderer>().color = new Color(0.95f, 0f, 1f);
-            __instance.myAccountButton.activeSprites.GetComponent<SpriteRenderer>().color = new Color(1f, 0f, 0.85f);
-            Color originalColorMyAccount = __instance.myAccountButton.inactiveSprites.GetComponent<SpriteRenderer>().color;
-            __instance.myAccountButton.inactiveSprites.GetComponent<SpriteRenderer>().color = originalColorMyAccount * 0.6f;
-            __instance.myAccountButton.activeTextColor = Color.white;
-            __instance.myAccountButton.inactiveTextColor = Color.white;
-            __instance.accountButtons.transform.position += new Vector3(0f, 0f, -1f);
-
-            __instance.settingsButton.inactiveSprites.GetComponent<SpriteRenderer>().color = new Color(0.95f, 0f, 1f);
-            __instance.settingsButton.activeSprites.GetComponent<SpriteRenderer>().color = new Color(1f, 0f, 0.85f);
-            Color originalColorSettingsButton = __instance.settingsButton.inactiveSprites.GetComponent<SpriteRenderer>().color;
-            __instance.settingsButton.inactiveSprites.GetComponent<SpriteRenderer>().color = originalColorSettingsButton * 0.6f;
-            __instance.settingsButton.activeTextColor = Color.white;
-            __instance.settingsButton.inactiveTextColor = Color.white;
-
-
-
-            //__instance.creditsButton.gameObject.SetActive(false);
-            //__instance.quitButton.gameObject.SetActive(false);
-
-            __instance.quitButton.inactiveSprites.GetComponent<SpriteRenderer>().color = new Color(0.95f, 0f, 1f);
-            __instance.quitButton.activeSprites.GetComponent<SpriteRenderer>().color = new Color(1f, 0f, 0.85f);
-            Color originalColorQuitButton = __instance.quitButton.inactiveSprites.GetComponent<SpriteRenderer>().color;
-            __instance.quitButton.inactiveSprites.GetComponent<SpriteRenderer>().color = originalColorQuitButton * 0.6f;
-            __instance.quitButton.activeTextColor = Color.white;
-            __instance.quitButton.inactiveTextColor = Color.white;
-
-            __instance.creditsButton.inactiveSprites.GetComponent<SpriteRenderer>().color = new Color(0.95f, 0f, 1f);
-            __instance.creditsButton.activeSprites.GetComponent<SpriteRenderer>().color = new Color(1f, 0f, 0.85f);
-            Color originalColorCreditsButton = __instance.creditsButton.inactiveSprites.GetComponent<SpriteRenderer>().color;
-            __instance.creditsButton.inactiveSprites.GetComponent<SpriteRenderer>().color = originalColorCreditsButton * 0.6f;
-            __instance.creditsButton.activeTextColor = Color.white;
-            __instance.creditsButton.inactiveTextColor = Color.white; */
-
-
-
         if (template == null) return;
-
 
         // donation Button
         if (donationButton == null)
@@ -286,7 +179,7 @@ public static class MainMenuManagerPatch
         var howToPlayButton = __instance.howToPlayButton;
         var freeplayButton = howToPlayButton.transform.parent.Find("FreePlayButton");
 
-        if (freeplayButton != null) freeplayButton.gameObject.SetActive(false);
+        freeplayButton?.gameObject.SetActive(false);
 
         howToPlayButton.transform.SetLocalX(0);
 
@@ -365,11 +258,11 @@ public static class MainMenuManagerPatch
     [HarmonyPostfix]
     public static void OpenMenu_Postfix()
     {
-        if (MainMenuManagerStartPatch.BHRLogo != null) MainMenuManagerStartPatch.BHRLogo.gameObject.SetActive(false);
+        MainMenuManagerStartPatch.BHRLogo?.gameObject.SetActive(false);
     }
     [HarmonyPatch(nameof(MainMenuManager.ResetScreen)), HarmonyPostfix]
     public static void ResetScreen_Postfix()
     {
-        if (MainMenuManagerStartPatch.BHRLogo != null) MainMenuManagerStartPatch.BHRLogo.gameObject.SetActive(true);
+        MainMenuManagerStartPatch.BHRLogo?.gameObject.SetActive(true);
     }
 }

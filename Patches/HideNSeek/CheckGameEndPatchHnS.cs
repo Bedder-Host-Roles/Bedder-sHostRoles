@@ -1,7 +1,7 @@
 namespace BHR.Patches.HideNSeek;
 
 [HarmonyPatch(typeof(LogicGameFlowHnS), nameof(LogicGameFlowHnS.CheckEndCriteria))]
-class GameEndCheckerForHnS
+public static class GameEndCheckerForHnS
 {
     public static bool Prefix()
     {
@@ -13,7 +13,7 @@ class GameEndCheckerForHnS
     }
 }
 [HarmonyPatch(typeof(LogicGameFlowHnS), nameof(LogicGameFlowHnS.OnGameEnd))]
-class OnGameEndForHnS
+public static class OnGameEndForHnS
 {
     public static bool Prefix()
     {

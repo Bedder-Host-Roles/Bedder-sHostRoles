@@ -1,7 +1,7 @@
 namespace BHR;
 
 [HarmonyPatch(typeof(AmongUsClient), nameof(AmongUsClient.OnDisconnected))]
-class OnDisconnectedPatch
+internal static class OnDisconnectedPatch
 {
     public static void Postfix(/*AmongUsClient __instance*/)
     {

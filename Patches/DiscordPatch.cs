@@ -7,7 +7,7 @@ namespace BHR.Patches
 {
     // Originally from Town of Us Rewritten, by Det
     [HarmonyPatch(typeof(ActivityManager), nameof(ActivityManager.UpdateActivity))]
-    public class DiscordRPC
+    public static class DiscordRPC
     {
         private static string lobbycode = "";
         private static string region = "";
@@ -30,7 +30,7 @@ namespace BHR.Patches
                 {
                     if (!DataManager.Settings.Gameplay.StreamerMode)
                     {
-                        int maxSize = GameOptionsManager.Instance.CurrentGameOptions.MaxPlayers;
+                        // int maxSize = GameOptionsManager.Instance.CurrentGameOptions.MaxPlayers;
                         if (GameStates.IsLobby)
                         {
                             lobbycode = GameCode.IntToGameName(AmongUsClient.Instance.GameId);

@@ -16,11 +16,12 @@ public class ModFilter
 }
 
 [HarmonyPatch(typeof(FindAGameManager), nameof(FindAGameManager.Start))]
-internal class FindAGameManagerStartPatch
+internal static class FindAGameManagerStartPatch
 {
     public static void Postfix(FindAGameManager __instance)
     {
-        // TODO: Once vanilla adds this
+        // TODO: See notes on how to implement this
+        // See EHR for implementation reference
         // Guid guid = new(Main.PluginGuid4);
 
         // var filter = new BHRFilter()

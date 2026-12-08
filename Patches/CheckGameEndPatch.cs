@@ -18,7 +18,7 @@ using BHR.GameModes;
 namespace BHR;
 
 [HarmonyPatch(typeof(GameManager), nameof(GameManager.CheckEndGameViaTasks))]
-class CheckEndGameViaTasksForNormalPatch
+public static class CheckEndGameViaTasksForNormalPatch
 {
     public static bool Prefix(ref bool __result)
     {
@@ -27,7 +27,7 @@ class CheckEndGameViaTasksForNormalPatch
     }
 }
 [HarmonyPatch(typeof(GameManager), nameof(GameManager.CheckTaskCompletion))]
-class CheckTaskCompletionPatch
+public static class CheckTaskCompletionPatch
 {
     public static bool Prefix(ref bool __result)
     {
@@ -40,7 +40,7 @@ class CheckTaskCompletionPatch
     }
 }
 [HarmonyPatch(typeof(LogicGameFlowNormal), nameof(LogicGameFlowNormal.CheckEndCriteria))]
-class GameEndCheckerForNormal
+public static class GameEndCheckerForNormal
 {
     public static GameEndPredicate Predicate {get; set;}
     public static bool GameIsEnded {get; set;} = false;
@@ -55,8 +55,7 @@ class GameEndCheckerForNormal
         if (Options.NoGameEnd.GetBool() && WinnerTeam is not CustomWinner.Draw and not CustomWinner.Error) return false;
 
         GameIsEnded = false;
-        var reason = GameOverReason.ImpostorsByKill;
-        Predicate.CheckForEndGame(out reason);
+        Predicate.CheckForEndGame(out GameOverReason reason);
 
         // FFA
         switch (Options.CurrentGameMode)
@@ -109,22 +108,10 @@ class GameEndCheckerForNormal
             {
                 var godArray = Main.EnumerateAlivePlayerControls().Where(x => x.Is(CustomRoles.God));
 
-                if (godArray.Any())
+                if (godArray.Any() && !godArray.Any(x => CheckForConvertedWinner(x.PlayerId)))
                 {
-                    bool isGodWinConverted = false;
-                    foreach (var god in godArray.ToArray())
-                    {
-                        if (CheckForConvertedWinner(god.PlayerId))
-                        {
-                            isGodWinConverted = true;
-                            break;
-                        }
-                    }
-                    if (!isGodWinConverted)
-                    {
-                        ResetAndSetWinner(CustomWinner.God);
-                        godArray.Do(p => WinnerIds.Add(p.PlayerId));
-                    }
+                    ResetAndSetWinner(CustomWinner.God);
+                    godArray.Do(p => WinnerIds.Add(p.PlayerId));
                 }
             }
 
@@ -324,19 +311,15 @@ class GameEndCheckerForNormal
 
                 if (Main.EnumerateAlivePlayerControls().All(p => p.IsNeutralApocalypse()))
                 {
-                    foreach (var pc in Main.EnumeratePlayerControls().Where(x => x.IsNeutralApocalypse() && !Main.PlayerStates[x.PlayerId].IsNecromancer))
-                    {
-                        if (!WinnerIds.Contains(pc.PlayerId))
-                            WinnerIds.Add(pc.PlayerId);
-                    }
+                    Main.EnumeratePlayerControls().DoIf(
+                        x => x.IsNeutralApocalypse() && !Main.PlayerStates[x.PlayerId].IsNecromancer && !WinnerIds.Contains(x.PlayerId), 
+                        x => WinnerIds.Add(x.PlayerId));
                 }
                 if (Main.EnumerateAlivePlayerControls().All(p => p.IsPlayerCoven() || p.Is(CustomRoles.Enchanted)))
                 {
-                    foreach (var pc in Main.EnumeratePlayerControls().Where(x => x.IsPlayerCoven() || x.Is(CustomRoles.Enchanted) || Main.PlayerStates[x.PlayerId].IsNecromancer || Summoner.CheckWinCondition(x.PlayerId)))
-                    {
-                        if (!WinnerIds.Contains(pc.PlayerId))
-                            WinnerIds.Add(pc.PlayerId);
-                    }
+                    Main.EnumeratePlayerControls().DoIf(
+                        x => (x.IsPlayerCoven() || x.Is(CustomRoles.Enchanted) || Main.PlayerStates[x.PlayerId].IsNecromancer || Summoner.CheckWinCondition(x.PlayerId)) && !WinnerIds.Contains(x.PlayerId), 
+                        x => WinnerIds.Add(x.PlayerId));
                 }
 
                 if (WinnerTeam is CustomWinner.Youtuber)
@@ -355,9 +338,9 @@ class GameEndCheckerForNormal
                 //Neutral Win Together
                 if (Options.NeutralWinTogether.GetBool() && !WinnerIds.Any(x => Utils.GetPlayerById(x) != null && (Utils.GetPlayerById(x).GetCustomRole().IsCrewmate() || Utils.GetPlayerById(x).GetCustomRole().IsImpostor() || Utils.GetPlayerById(x).GetCustomRole().IsCoven()) && !Main.PlayerStates[x].IsNecromancer))
                 {
-                    foreach (var pc in Main.EnumeratePlayerControls())
-                        if (pc.GetCustomRole().IsNeutral() && !pc.GetCustomRole().IsMadmate() && !WinnerIds.Contains(pc.PlayerId) && !WinnerRoles.Contains(pc.GetCustomRole()))
-                            WinnerIds.Add(pc.PlayerId);
+                    Main.EnumeratePlayerControls().DoIf(
+                        x => x.GetCustomRole().IsNeutral() && !x.GetCustomRole().IsMadmate() && !WinnerIds.Contains(x.PlayerId) && !WinnerRoles.Contains(x.GetCustomRole()),
+                        x => WinnerIds.Add(x.PlayerId));
                 }
                 else if (!Options.NeutralWinTogether.GetBool() && Options.NeutralRoleWinTogether.GetBool())
                 {
@@ -366,20 +349,17 @@ class GameEndCheckerForNormal
                         var pc = Utils.GetPlayerById(id);
                         if (pc == null || !(pc.GetCustomRole().IsNeutral() && !pc.GetCustomRole().IsMadmate()) || Main.PlayerStates[pc.PlayerId].IsNecromancer) continue;
 
-                        foreach (var tar in Main.EnumeratePlayerControls())
-                            if (!WinnerIds.Contains(tar.PlayerId) && tar.GetCustomRole() == pc.GetCustomRole())
-                                WinnerIds.Add(tar.PlayerId);
+                        Main.EnumeratePlayerControls().DoIf(
+                            x => x.GetCustomRole() == pc.GetCustomRole() && !WinnerIds.Contains(x.PlayerId),
+                            x => WinnerIds.Add(x.PlayerId));
                     }
                 }
 
                 //Remove hurried task not done player from winner id
-                foreach (var pc in Main.EnumeratePlayerControls().Where(x => x.Is(CustomRoles.Hurried)).ToArray())
+                foreach (var pc in Main.EnumeratePlayerControls().Where(x => x.Is(CustomRoles.Hurried) && !Hurried.CheckWinState(x) && WinnerIds.Contains(x.PlayerId)))
                 {
-                    if (!Hurried.CheckWinState(pc) && WinnerIds.Contains(pc.PlayerId))
-                    {
-                        WinnerIds.Remove(pc.PlayerId);
-                        Logger.Info($"Removed {pc.GetNameWithRole()} from winner ids", "Hurried Win Check");
-                    }
+                    WinnerIds.Remove(pc.PlayerId);
+                    Logger.Info($"Removed {pc.GetNameWithRole()} from winner ids", "Hurried Win Check");
                 }
 
                 for (int i = 0; i <= Main.AllPlayerControls.Count; i++)
@@ -553,7 +533,7 @@ class GameEndCheckerForNormal
         self.StartCoroutine(CoEndGame(self, reason).WrapToIl2Cpp());
     }
     
-    public static bool ForEndGame = false;
+    public static bool ForEndGame {get; set;} = false;
     private static IEnumerator CoEndGame(AmongUsClient self, GameOverReason reason)
     {
         CustomRoleManager.AllEnabledRoles.Do(roleClass => roleClass.OnCoEndGame());
@@ -574,7 +554,6 @@ class GameEndCheckerForNormal
                     WinnerRoles.Contains(pc.GetCustomRole());
             bool isCrewmateWin = reason.Equals(GameOverReason.CrewmatesByVote) || reason.Equals(GameOverReason.CrewmatesByTask);
             SetGhostRole(ToGhostImpostor: canWin ^ isCrewmateWin);
-            continue;
 
             void SetGhostRole(bool ToGhostImpostor)
             {
@@ -752,7 +731,7 @@ class GameEndCheckerForNormal
                         // Only 1 NK team alive, NK wins
                         try
                         {
-                            var winnerRole = winners.First().Key.GetNeutralCustomRoleFromCountType();
+                            var winnerRole = winners[0].Key.GetNeutralCustomRoleFromCountType();
                             reason = GameOverReason.ImpostorsByKill;
                             ResetAndSetWinner(winnerRole.GetNeutralCustomWinnerFromRole());
                             WinnerRoles.Add(winnerRole);

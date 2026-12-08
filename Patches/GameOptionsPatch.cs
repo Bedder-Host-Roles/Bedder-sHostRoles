@@ -1,7 +1,7 @@
 namespace BHR;
 
 [HarmonyPatch(typeof(RoleOptionSetting), nameof(RoleOptionSetting.UpdateValuesAndText))]
-class ChanceChangePatch
+internal static class ChanceChangePatch
 {
     public static void Postfix(RoleOptionSetting __instance)
     {
@@ -22,18 +22,4 @@ class ChanceChangePatch
             __instance.OnValueChanged.Invoke(__instance);
         }
     }
-    /*[HarmonyPatch(typeof(GameOptionsManager), nameof(GameOptionsManager.SwitchGameMode))]
-    class SwitchGameModePatch
-    {
-        public static void Postfix(GameModes gameMode)
-        {
-            if (gameMode == GameModes.HideNSeek)
-            {
-                ErrorText.Instance.HnSFlag = true;
-                ErrorText.Instance.AddError(ErrorCode.HnsUnload);
-                Harmony.UnpatchAll();
-                Main.Instance.Unload();
-            }
-        }
-    }*/
 }

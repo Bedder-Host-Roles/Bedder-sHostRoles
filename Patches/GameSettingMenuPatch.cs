@@ -8,7 +8,7 @@ namespace BHR;
 
 // Thanks: https://github.com/Yumenopai/TownOfHost_Y/blob/main/Patches/GameSettingMenuPatch.cs
 [HarmonyPatch(typeof(GameSettingMenu))]
-public class GameSettingMenuPatch
+public static class GameSettingMenuPatch
 {
     private static readonly Vector3 ButtonPositionLeft = new(-3.9f, -0.4f, 0f);
     private static readonly Vector3 ButtonPositionRight = new(-2.4f, -0.4f, 0f);
@@ -20,7 +20,7 @@ public class GameSettingMenuPatch
 
     static Dictionary<TabGroup, PassiveButton> ModSettingsButtons = [];
     static Dictionary<TabGroup, GameOptionsMenu> ModSettingsTabs = [];
-    public static GameSettingMenu Instance;
+    public static GameSettingMenu Instance {get; set;}
 
     [HarmonyPatch(nameof(GameSettingMenu.Start)), HarmonyPrefix]
     [HarmonyPriority(Priority.First)]
@@ -129,14 +129,6 @@ public class GameSettingMenuPatch
 
         __instance.MenuDescriptionText.m_marginWidth = 2.5f;
 
-        //gameSettingButton.activeTextColor = gameSettingButton.inactiveTextColor = Color.black;
-        //gameSettingButton.selectedTextColor = Color.blue;
-
-        //var vanillaActiveButton = Utils.LoadSprite($"TownOfHost_Y.Resources.Tab_Active_VanillaGameSettings.png", 100f);
-        //gameSettingButton.inactiveSprites.GetComponent<SpriteRenderer>().sprite = Utils.LoadSprite($"TownOfHost_Y.Resources.Tab_Small_VanillaGameSettings.png", 100f);
-        //gameSettingButton.activeSprites.GetComponent<SpriteRenderer>().sprite = vanillaActiveButton;
-        //gameSettingButton.selectedSprites.GetComponent<SpriteRenderer>().sprite = vanillaActiveButton;
-
         gameSettingButton.transform.localPosition = ButtonPositionLeft;
         gameSettingButton.transform.localScale = ButtonSize;
 
@@ -146,10 +138,10 @@ public class GameSettingMenuPatch
         __instance.ControllerSelectable = new();
         __instance.ControllerSelectable.Add(gameSettingButton);
     }
-    public static StringOption PresetBehaviour;
-    public static FreeChatInputField InputField;
-    public static List<OptionItem> HiddenBySearch = [];
-    public static Action _SearchForOptions;
+    public static StringOption PresetBehaviour {get; set;}
+    public static FreeChatInputField InputField {get; set;}
+    public static List<OptionItem> HiddenBySearch {get; set;} = [];
+    public static Action _SearchForOptions {get; set;}
 
     private static void SetupAdittionalButtons(GameSettingMenu __instance)
     {
@@ -164,14 +156,11 @@ public class GameSettingMenuPatch
         preset.transform.localScale = new Vector3(0.65f, 0.63f, 1f);
         var SpriteRenderer = preset.GetComponentInChildren<SpriteRenderer>();
         SpriteRenderer.color = Color.white;
-        //SpriteRenderer.material = null;
         SpriteRenderer.sprite = Utils.LoadSprite("BHR.Resources.Images.PresetBox.png", 55f);
 
-        Color clr = new(-1, -1, -1);
         var PLabel = preset.GetComponentInChildren<TextMeshPro>();
         PLabel.DestroyTranslator();
         PLabel.text = GetString($"Preset_{OptionItem.CurrentPreset + 1}");
-        //PLabel.font = PLuLabel.font; 
         float size = DestroyableSingleton<TranslationController>.Instance.currentLanguage.languageID switch
         {
             SupportedLangs.Russian => 1.45f,
@@ -478,7 +467,7 @@ public static class FixDarkThemeForSearchBar
     }
 }
 [HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.RpcSyncSettings))]
-public class RpcSyncSettingsPatch
+public static class RpcSyncSettingsPatch
 {
     public static void Postfix()
     {

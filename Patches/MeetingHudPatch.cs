@@ -22,10 +22,10 @@ using InnerNet;
 namespace BHR;
 
 [HarmonyPatch(typeof(MeetingHud), nameof(MeetingHud.CheckForEndVoting))]
-class CheckForEndVotingPatch
+internal static class CheckForEndVotingPatch
 {
-    public static string TempExileMsg;
-    public static NetworkedPlayerInfo TempExiledPlayer;
+    public static string TempExileMsg {get; set;}
+    public static NetworkedPlayerInfo TempExiledPlayer {get; set;}
     public static bool Prefix(MeetingHud __instance)
     {
         if (!AmongUsClient.Instance.AmHost) return true;
@@ -53,14 +53,11 @@ class CheckForEndVotingPatch
                 PlayerControl pc = GetPlayerById(pva.PlayerId);
                 if (pc == null) continue;
 
-                if (pva.DidVote && pc.PlayerId == pva.VotedForId && pva.VotedForId < 253 && pc.IsAlive())
+                if (pva.DidVote && pc.PlayerId == pva.VotedForId && pva.VotedForId < 253 && pc.IsAlive() && Madmate.MadmateSpawnMode.GetInt() == 2 && Main.MadmateNum < CustomRoles.Madmate.GetCount() && pc.CanBeMadmate())
                 {
-                    if (Madmate.MadmateSpawnMode.GetInt() == 2 && Main.MadmateNum < CustomRoles.Madmate.GetCount() && pc.CanBeMadmate())
-                    {
-                        Main.MadmateNum++;
-                        pc.RpcSetCustomRole(CustomRoles.Madmate);
-                        Logger.Info($"Assign in meeting by self vote: {pc?.Data?.PlayerName} = {pc.GetCustomRole()} + {CustomRoles.Madmate}", "Madmate");
-                    }
+                    Main.MadmateNum++;
+                    pc.RpcSetCustomRole(CustomRoles.Madmate);
+                    Logger.Info($"Assign in meeting by self vote: {pc?.Data?.PlayerName} = {pc.GetCustomRole()} + {CustomRoles.Madmate}", "Madmate");
                 }
 
                 if (pva.DidVote && pva.VotedForId < 253 && pc.IsAlive())
@@ -129,7 +126,6 @@ class CheckForEndVotingPatch
                     {
                         SendMessage(GetString("VoteDead"), pc.PlayerId);
                         __instance.UpdateForeground();
-                        // __instance.RpcClearVoteDelay(pc.GetClientId());
                         __instance.RpcClearVote(pva.PlayerId);
                         Swapper.CheckSwapperTarget(pva.VotedForId);
                         continue;
@@ -288,10 +284,7 @@ class CheckForEndVotingPatch
                 var voterpc = GetPlayerById(voterstate.VoterId);
                 if (voterpc == null || !voterpc.IsAlive()) continue;
                 var voterpva = GetPlayerVoteArea(voterstate.VoterId);
-                if (voterpva.VotedForId != voterstate.VotedForId)
-                {
-                    voterstate.VotedForId = voterpva.VotedForId;
-                }
+                voterstate.VotedForId = voterpva.VotedForId;
                 if (voterpc.Is(CustomRoles.Silent))
                 {
                     voterstate.VotedForId = 254; //Change to non should work
@@ -336,17 +329,14 @@ class CheckForEndVotingPatch
             if (tie)
             {
                 byte targetId = byte.MaxValue;
-                foreach (var data in VotingData.Where(x => x.Key < allPlayerCount && x.Value == max).ToArray())
+                foreach (var data in VotingData.Where(x => x.Key < allPlayerCount && x.Value == max && Tiebreaker.VoteFor.Contains(x.Key)))
                 {
-                    if (Tiebreaker.VoteFor.Contains(data.Key))
+                    if (targetId != byte.MaxValue)
                     {
-                        if (targetId != byte.MaxValue)
-                        {
-                            targetId = byte.MaxValue;
-                            break;
-                        }
-                        targetId = data.Key;
+                        targetId = byte.MaxValue;
+                        break;
                     }
+                    targetId = data.Key;
                 }
                 if (targetId != byte.MaxValue)
                 {
@@ -477,8 +467,8 @@ class CheckForEndVotingPatch
         Main.LastVotedPlayer = realName;
 
         var player = GetPlayerById(exiledPlayer.PlayerId);
-        var role = GetString(exiledPlayer.GetCustomRole().ToString());
-        var crole = exiledPlayer.GetCustomRole();
+        // var role = GetString(exiledPlayer.GetCustomRole().ToString());
+        // var crole = exiledPlayer.GetCustomRole();
         var coloredRole = GetDisplayRoleAndSubName(exileId, exileId, false, true);
 
         if (Options.ConfirmEgoistOnEject.GetBool() && player.Is(CustomRoles.Egoist))
@@ -697,11 +687,6 @@ class CheckForEndVotingPatch
 
         foreach (var playerId in playerIds)
         {
-            // if (CustomRoles.Lovers.IsEnable() && deathReason == PlayerState.DeathReason.Vote && !Main.isLoversDead && Main.LoversPlayers.FirstOrDefault(lp => lp.PlayerId == playerId) != null)
-            // {
-            //     FixedUpdateInNormalGamePatch.LoversSuicide(playerId, true);
-            // }
-
             RevengeOnExile(playerId);
         }
     }
@@ -719,6 +704,7 @@ class CheckForEndVotingPatch
     }
     private static PlayerControl PickRevengeTarget(PlayerControl exiledplayer)
     {
+        // I have no idea what TommyXL was doing with this method
         List<PlayerControl> TargetList = [];
         foreach (var candidate in Main.EnumerateAlivePlayerControls())
         {
@@ -731,7 +717,7 @@ class CheckForEndVotingPatch
 }
 
 [HarmonyPatch(typeof(MeetingHud), nameof(MeetingHud.CastVote))]
-class CastVotePatch
+internal static class CastVotePatch
 {
     // Read CastVote arguments through Harmony's __args array instead of naming
     // PlayerId directly: some game/reference builds expose that type differently.
@@ -754,21 +740,18 @@ class CastVotePatch
         } //Vote a disconnect player
 
         // Return vote to player if uses checkvote and wants to vote normal without using his abilities.
-        if (suspectPlayerId == 253 && voter.GetRoleClass()?.IsMethodOverridden("CheckVote") == true)
+        if (suspectPlayerId == 253 && voter.GetRoleClass()?.IsMethodOverridden("CheckVote") == true && !voter.GetRoleClass().HasVoted)
         {
-            if (!voter.GetRoleClass().HasVoted)
-            {
-                voter.GetRoleClass().HasVoted = true;
-                SendMessage(GetString("VoteNotUseAbility"), voter.PlayerId);
-                ClearVoteForVoter(__instance, voter);
-                return false;
-            }
+            voter.GetRoleClass().HasVoted = true;
+            SendMessage(GetString("VoteNotUseAbility"), voter.PlayerId);
+            ClearVoteForVoter(__instance, voter);
+            return false;
         }
 
         // Coven Leader Retraining
         if (CustomRoles.CovenLeader.RoleExist() && target == voter && CovenLeader.retrainPlayer.ContainsKey(voter.PlayerId))
         {
-            PlayerControl CL = CustomRoles.CovenLeader.GetPlayerListByRole().First();
+            PlayerControl CL = CustomRoles.CovenLeader.GetPlayerListByRole()[0];
 
             Logger.Info($"Coven Leader Retraining [{voter.PlayerId}]{voter.GetNameWithRole()} => {CovenLeader.retrainPlayer[voter.PlayerId]}", "CastVotePatch");
             voter.GetRoleClass()?.OnRemove(voter.PlayerId);
@@ -795,7 +778,7 @@ class CastVotePatch
         }
         else if (CustomRoles.CovenLeader.RoleExist() && target != voter && CovenLeader.retrainPlayer.ContainsKey(voter.PlayerId) && CovenLeader.retrainPlayer[voter.PlayerId].IsCoven())
         {
-            PlayerControl CL = CustomRoles.CovenLeader.GetPlayerListByRole().First();
+            PlayerControl CL = CustomRoles.CovenLeader.GetPlayerListByRole()[0];
             SendMessage(string.Format(GetString("CovenLeaderDeclineRetrain"), CovenLeader.retrainPlayer[voter.PlayerId].ToColoredString()), CL.PlayerId);
             SendMessage(string.Format(GetString("RetrainDeclineOffer"), CustomRoles.CovenLeader.ToColoredString()), voter.PlayerId);
             CovenLeader.retrainPlayer.Clear();
@@ -824,16 +807,13 @@ class CastVotePatch
                 return false;
             }
         }
-        else if (voterCanVoteForNecro && CovenManager.CanReceiveNecronomicon(target))
+        else if (voterCanVoteForNecro && CovenManager.CanReceiveNecronomicon(target) && !voter.GetRoleClass().HasVoted)
         {
-            if (!voter.GetRoleClass().HasVoted)
-            {
-                voter.GetRoleClass().HasVoted = true;
-                CovenManager.necroVotes[voter.PlayerId] = target.PlayerId;
-                SendMessage(string.Format(GetString("NecronomiconVote"), target.GetRealName()), voter.PlayerId);
-                ClearVoteForVoter(__instance, voter);
-                return false;
-            }
+            voter.GetRoleClass().HasVoted = true;
+            CovenManager.necroVotes[voter.PlayerId] = target.PlayerId;
+            SendMessage(string.Format(GetString("NecronomiconVote"), target.GetRealName()), voter.PlayerId);
+            ClearVoteForVoter(__instance, voter);
+            return false;
         }
 
         if (target != null && suspectPlayerId < 253)
@@ -996,12 +976,9 @@ static class ExtendedMeetingHud
                     if (target.Is(CustomRoles.Solsticer)) VoteNum = 0;
                 }
 
-                if (!CountInfluenced)
+                if (!CountInfluenced && CheckForEndVotingPatch.CheckRole(ps.PlayerId, CustomRoles.Influenced))
                 {
-                    if (CheckForEndVotingPatch.CheckRole(ps.PlayerId, CustomRoles.Influenced))
-                    {
-                        VoteNum = 0;
-                    }
+                    VoteNum = 0;
                 }
                 //Set influenced vote num to zero while counting votes, and count influenced vote upon finishing influenced check
 
@@ -1018,9 +995,9 @@ static class ExtendedMeetingHud
     }
 }
 [HarmonyPatch(typeof(MeetingHud), nameof(MeetingHud.Start))]
-class MeetingHudStartPatch
+internal static class MeetingHudStartPatch
 {
-    public static List<(string, byte, string)> msgToSend = [];
+    public static List<(string, byte, string)> msgToSend {get; set;} = [];
     private static readonly Dictionary<byte, string> IllusionRoleTexts = [];
     private static readonly Dictionary<byte, string> RevealedTaskTexts = [];
     public static void AddMsg(string text, byte sendTo = 255, string title = "")
@@ -1093,26 +1070,23 @@ class MeetingHudStartPatch
 
         // Apocalypse Notify, thanks tommy
         var transformRoles = new CustomRoles[] { CustomRoles.Pestilence, CustomRoles.War, CustomRoles.Famine, CustomRoles.Death };
-        foreach (var role in transformRoles)
+        foreach (var role in transformRoles.Where(x => x.RoleExist()))
         {
-            if (role.RoleExist())
+            _ = new LateTask(() =>
             {
-                _ = new LateTask(() =>
+                var roleMessage = role switch
                 {
-                    var roleMessage = role switch
-                    {
-                        CustomRoles.Pestilence => GetString("PestilenceTransform"),
-                        CustomRoles.War => GetString("BerserkerTransform"),
-                        CustomRoles.Famine => GetString("BakerTransform"),
-                        CustomRoles.Death => GetString("SoulCollectorTransform"),
-                        _ => "",
-                    };
+                    CustomRoles.Pestilence => GetString("PestilenceTransform"),
+                    CustomRoles.War => GetString("BerserkerTransform"),
+                    CustomRoles.Famine => GetString("BakerTransform"),
+                    CustomRoles.Death => GetString("SoulCollectorTransform"),
+                    _ => "",
+                };
 
-                    if (roleMessage != "")
-                        AddMsg(roleMessage, 255, ColorString(GetRoleColor(role), GetString("ApocalypseIsNigh")));
+                if (roleMessage != "")
+                    AddMsg(roleMessage, 255, ColorString(GetRoleColor(role), GetString("ApocalypseIsNigh")));
 
-                }, 3f, $"{role} Apocalypse Notify");
-            }
+            }, 3f, $"{role} Apocalypse Notify");
         }
 
         string MimicMsg = "";
@@ -1190,20 +1164,6 @@ class MeetingHudStartPatch
 
         CheckForEndVotingPatch.TempExiledPlayer = null;
         CheckForEndVotingPatch.TempExileMsg = string.Empty;
-    }
-    private static byte GetPlayerIdByte(object value)
-    {
-        if (value == null) return byte.MaxValue;
-        if (value is byte id) return id;
-
-        // Newer game builds may wrap the byte in a PlayerId value type. Read its
-        // byte-backed field without requiring that wrapper type at compile time.
-        var valueType = value.GetType();
-        var byteField = valueType.GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)
-            .FirstOrDefault(field => field.FieldType == typeof(byte));
-        if (byteField != null) return (byte)byteField.GetValue(value);
-
-        return Convert.ToByte(value);
     }
 
     public static void Postfix(MeetingHud __instance)
@@ -1359,15 +1319,6 @@ class MeetingHudStartPatch
                 }, 5.5f, "AntiBlackout.StoreExiledMessage");
             }
         }
-
-        //if (GameStates.DleksIsActive)
-        //{
-        //    _ = new LateTask(() =>
-        //    {
-        //        SendMessage(GetString("Warning.BrokenVentsInDleksMessage"), title: ColorString(GetRoleColor(CustomRoles.NiceMini), GetString("WarningTitle")), replay: true);
-
-        //    }, 6f, "Message: Warning Broken Vents In Dleks");
-        //}
 
         LateTask.New(() =>
         {
@@ -1549,7 +1500,7 @@ class MeetingHudStartPatch
     }
 }
 [HarmonyPatch(typeof(MeetingHud), nameof(MeetingHud.Update))]
-class MeetingHudUpdatePatch
+internal static class MeetingHudUpdatePatch
 {
     private static int bufferTime = 10;
     private static float nextPlayerInfoUpdate;
@@ -1576,21 +1527,6 @@ class MeetingHudUpdatePatch
         }
 
         return false;
-    }
-
-    private static byte GetPlayerIdByte(object value)
-    {
-        if (value == null) return byte.MaxValue;
-        if (value is byte id) return id;
-
-        // Newer game builds may wrap the byte in a PlayerId value type. Read its
-        // byte-backed field without requiring that wrapper type at compile time.
-        var valueType = value.GetType();
-        var byteField = valueType.GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)
-            .FirstOrDefault(field => field.FieldType == typeof(byte));
-        if (byteField != null) return (byte)byteField.GetValue(value);
-
-        return Convert.ToByte(value);
     }
 
     public static void Postfix(MeetingHud __instance)
@@ -1639,9 +1575,6 @@ class MeetingHudUpdatePatch
             }
             var myRole = PlayerControl.LocalPlayer.GetCustomRole();
 
-            //__instance.playerStates.Where(x => !x.PlayerId.GetPlayer().IsAlive() && !x.AmDead)
-            //    .Do(x => x.SetDead(x.DidReport, true, x.GAIcon));
-
             if (myRole is CustomRoles.NiceGuesser or CustomRoles.EvilGuesser or CustomRoles.Doomsayer or CustomRoles.Judge or CustomRoles.Councillor or CustomRoles.Guesser or CustomRoles.Swapper && !PlayerControl.LocalPlayer.IsAlive())
                 ClearShootButton(__instance, true);
 
@@ -1657,7 +1590,7 @@ class MeetingHudUpdatePatch
 }
 
 [HarmonyPatch(typeof(MeetingHud), nameof(MeetingHud.HandleProceed))]
-class MeetingHudHandleProceedPatch
+internal static class MeetingHudHandleProceedPatch
 {
     public static bool Prefix(MeetingHud __instance)
     {
@@ -1677,7 +1610,7 @@ class MeetingHudHandleProceedPatch
 }
 
 [HarmonyPatch(typeof(PlayerVoteArea), nameof(PlayerVoteArea.SetHighlighted))]
-class SetHighlightedPatch
+internal static class SetHighlightedPatch
 {
     public static bool Prefix(PlayerVoteArea __instance, bool value)
     {
@@ -1688,7 +1621,7 @@ class SetHighlightedPatch
     }
 }
 [HarmonyPatch(typeof(MeetingHud), nameof(MeetingHud.OnDestroy))]
-class MeetingHudOnDestroyPatch
+internal static class MeetingHudOnDestroyPatch
 {
     public static void Postfix()
     {
@@ -1707,21 +1640,17 @@ class MeetingHudOnDestroyPatch
             Main.LastVotedPlayerInfo = null;
             EAC.ReportTimes.Clear();
 
-            if (!AntiBlackout.SkipTasks)
+            if (!AntiBlackout.SkipTasks && Options.UseJudgeAbilityAsTrigger.GetBool())
             {
-                if (Options.UseJudgeAbilityAsTrigger.GetBool())
-                {
-                    foreach (PlayerControl pc in Main.AllAlivePlayerControls)
-                        if (pc.UsesJudgeAbilityAsTrigger())
-                            pc.RpcSetRoleDesync(pc.GetCustomRole().GetRoleTypes(), pc.OwnerId);
-                }
+                foreach (PlayerControl pc in Main.AllAlivePlayerControls.Where(x => x.UsesJudgeAbilityAsTrigger()))
+                    pc.RpcSetRoleDesync(pc.GetCustomRole().GetRoleTypes(), pc.OwnerId);
             }
         }
     }
 }
 
 [HarmonyPatch(typeof(MeetingHud), nameof(MeetingHud.RpcClose))]
-class MeetingHudRpcClosePatch
+internal static class MeetingHudRpcClosePatch
 {
     public static bool Prefix(MeetingHud __instance)
     {
@@ -1787,7 +1716,7 @@ class MeetingHudRpcClosePatch
 
 
 [HarmonyPatch(typeof(MeetingHud), nameof(MeetingHud.HandleRpc))]
-class MeetingHudHandleRpcPatch
+internal static class MeetingHudHandleRpcPatch
 {
     public static bool Prefix(MeetingHud __instance, [HarmonyArgument(0)] byte callId, [HarmonyArgument(1)] MessageReader reader)
     {
@@ -1843,20 +1772,17 @@ class MeetingHudHandleRpcPatch
 }
 
 [HarmonyPatch(typeof(NetworkedPlayerInfo), nameof(NetworkedPlayerInfo.Serialize))]
-class NetworkedPlayerInfoSerializePatch
+internal static class NetworkedPlayerInfoSerializePatch
 {
     private static string LastName = string.Empty;
     public static void Prefix(NetworkedPlayerInfo __instance)
     {
         if (!AmongUsClient.Instance.AmHost) return;
 
-        if (MeetingHud.Instance || ExileController.Instance)
+        if (MeetingHud.Instance || ExileController.Instance && CheckForEndVotingPatch.TempExiledPlayer != null && CheckForEndVotingPatch.TempExiledPlayer.PlayerId == __instance.PlayerId)
         {
-            if (CheckForEndVotingPatch.TempExiledPlayer != null && CheckForEndVotingPatch.TempExiledPlayer.PlayerId == __instance.PlayerId)
-            {
-                LastName = __instance.PlayerName;
-                __instance.PlayerName = CheckForEndVotingPatch.TempExileMsg;
-            }
+            LastName = __instance.PlayerName;
+            __instance.PlayerName = CheckForEndVotingPatch.TempExileMsg;
         }
     }
 

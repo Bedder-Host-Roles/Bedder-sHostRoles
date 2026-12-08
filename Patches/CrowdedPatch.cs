@@ -224,12 +224,9 @@ internal static class Crowded
         {
             __result = __instance.NumImpostors < 0 || __instance.KillDistance < 0 || __instance.KillCooldown < 0 || __instance.PlayerSpeedMod <= 0;
 
-            if (GameStates.IsVanillaServer)
+            if (GameStates.IsVanillaServer && __instance.MaxPlayers > 15)
             {
-                if (__instance.MaxPlayers > 15)
-                {
-                    __result = true;
-                }
+                __result = true;
             }
 
             return false;
@@ -359,19 +356,16 @@ internal static class Crowded
         {
             Logger.Info("Host Game is being called!", "CrowdedPatch");
 
-            if (GameStates.IsVanillaServer && !GameStates.IsLocalGame)
+            if (GameStates.IsVanillaServer && !GameStates.IsLocalGame && GameOptionsManager.Instance.GameHostOptions != null)
             {
-                if (GameOptionsManager.Instance.GameHostOptions != null)
+                if (GameOptionsManager.Instance.GameHostOptions.MaxPlayers > 15)
                 {
-                    if (GameOptionsManager.Instance.GameHostOptions.MaxPlayers > 15)
-                    {
-                        GameOptionsManager.Instance.GameHostOptions.SetInt(Int32OptionNames.MaxPlayers, 15);
-                    }
+                    GameOptionsManager.Instance.GameHostOptions.SetInt(Int32OptionNames.MaxPlayers, 15);
+                }
 
-                    if (GameOptionsManager.Instance.GameHostOptions.NumImpostors > 3)
-                    {
-                        GameOptionsManager.Instance.GameHostOptions.SetInt(Int32OptionNames.NumImpostors, 3);
-                    }
+                if (GameOptionsManager.Instance.GameHostOptions.NumImpostors > 3)
+                {
+                    GameOptionsManager.Instance.GameHostOptions.SetInt(Int32OptionNames.NumImpostors, 3);
                 }
             }
         }
@@ -441,7 +435,7 @@ public class MeetingHudPagingBehaviour : AbstractPagingBehaviour
     {
     }
 
-    internal MeetingHud meetingHud = null!;
+    internal MeetingHud meetingHud = null;
 
     [HideFromIl2Cpp]
     public IEnumerable<PlayerVoteArea> Targets => meetingHud.playerStates.OrderBy(p => p.AmDead);
@@ -512,12 +506,12 @@ public class ShapeShifterPagingBehaviour : AbstractPagingBehaviour
     {
     }
 
-    public ShapeshifterMinigame shapeshifterMinigame = null!;
+    public ShapeshifterMinigame shapeshifterMinigame = null;
     [HideFromIl2Cpp]
     public IEnumerable<ShapeshifterPanel> Targets => shapeshifterMinigame.potentialVictims.ToArray();
 
     public override int MaxPageIndex => (Targets.Count() - 1) / MaxPerPage;
-    private TextMeshPro PageText = null!;
+    private TextMeshPro PageText = null;
 
     public override void Start()
     {
@@ -567,12 +561,12 @@ public class VitalsPagingBehaviour : AbstractPagingBehaviour
 {
     public VitalsPagingBehaviour(IntPtr ptr) : base(ptr) { }
 
-    public VitalsMinigame vitalsMinigame = null!;
+    public VitalsMinigame vitalsMinigame = null;
 
     [HideFromIl2Cpp]
-    public IEnumerable<VitalsPanel> Targets => vitalsMinigame.vitals.ToArray();
-    public override int MaxPageIndex => (Targets.Count() - 1) / MaxPerPage;
-    private TextMeshPro PageText = null!;
+    public IEnumerable<VitalsPanel> Targets() => vitalsMinigame.vitals.ToArray();
+    public override int MaxPageIndex => (Targets().Count() - 1) / MaxPerPage;
+    private TextMeshPro PageText = null;
 
     public override void Start()
     {
@@ -593,7 +587,7 @@ public class VitalsPagingBehaviour : AbstractPagingBehaviour
         PageText.text = $"({PageIndex + 1}/{MaxPageIndex + 1})";
         var i = 0;
 
-        foreach (var panel in Targets)
+        foreach (var panel in Targets())
         {
             if (i >= PageIndex * MaxPerPage && i < (PageIndex + 1) * MaxPerPage)
             {

@@ -17,13 +17,13 @@ namespace BHR;
 [HarmonyPatch]
 public class ModNews
 {
-    public int Number;
-    public int BeforeNumber;
-    public string Title;
-    public string SubTitle;
-    public string ShortTitle;
-    public string Text;
-    public string Date;
+    public int Number {get; set;}
+    public int BeforeNumber {get; set;}
+    public string Title {get; set;}
+    public string SubTitle {get; set;}
+    public string ShortTitle {get; set;}
+    public string Text {get; set;}
+    public string Date {get; set;}
 
     public Announcement ToAnnouncement()
     {
@@ -41,8 +41,8 @@ public class ModNews
 
         return result;
     }
-    public static List<ModNews> AllModNews = [];
-    public static string ModNewsURL = "https://raw.githubusercontent.com/Bedder-Host-Roles/Bedder-sHostRoles/refs/heads/main/Resources/Announcements/modNews-";
+    public static List<ModNews> AllModNews {get; set;} = [];
+    public static string ModNewsURL {get; set;} = "https://raw.githubusercontent.com/Bedder-Host-Roles/Bedder-sHostRoles/refs/heads/main/Resources/Announcements/modNews-";
     static bool downloaded = false;
     public ModNews(int Number, string Title, string SubTitle, string ShortTitle, string Text, string Date)
     {
@@ -168,11 +168,7 @@ public class ModNews
 
         List<Announcement> FinalAllNews = [];
         AllModNews.Do(n => FinalAllNews.Add(n.ToAnnouncement()));
-        foreach (var news in aRange)
-        {
-            if (!AllModNews.Any(x => x.Number == news.Number))
-                FinalAllNews.Add(news);
-        }
+        aRange.DoIf(x => !AllModNews.Any(n => n.Number == x.Number), FinalAllNews.Add);
         FinalAllNews.Sort((a1, a2) => { return DateTime.Compare(DateTime.Parse(a2.Date), DateTime.Parse(a1.Date)); });
 
         aRange = new(FinalAllNews.Count);

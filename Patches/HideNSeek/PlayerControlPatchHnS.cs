@@ -6,7 +6,7 @@ using static BHR.Translator;
 namespace BHR.Patches.HideNSeek;
 
 [HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.CheckMurder))]
-class CheckMurderInHidenSeekPatch
+public static class CheckMurderInHidenSeekPatch
 {
     public static bool Prefix(PlayerControl __instance, [HarmonyArgument(0)] PlayerControl target)
     {
@@ -54,7 +54,7 @@ class CheckMurderInHidenSeekPatch
 }
 
 [HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.MurderPlayer))]
-class MurderPlayerInHidenSeekPatch
+public static class MurderPlayerInHidenSeekPatch
 {
     public static void Postfix(PlayerControl __instance, [HarmonyArgument(0)] PlayerControl target/*, [HarmonyArgument(1)] MurderResultFlags resultFlags*/)
     {
@@ -93,7 +93,7 @@ class MurderPlayerInHidenSeekPatch
 }
 
 [HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.FixedUpdate))]
-class FixedUpdateInHidenSeekPatch
+public static class FixedUpdateInHidenSeekPatch
 {
     private static int LevelKickBufferTime = 20;
     private static readonly Dictionary<int, int> BufferTime = [];
@@ -181,11 +181,8 @@ class FixedUpdateInHidenSeekPatch
                         }
                         else
                         {
-                            if (player.GetClient().ProductUserId != "")
-                            {
-                                if (!BanManager.TempBanWhiteList.Contains(player.GetClient().GetHashedPuid()))
-                                    BanManager.TempBanWhiteList.Add(player.GetClient().GetHashedPuid());
-                            }
+                            if (player.GetClient().ProductUserId != "" && !BanManager.TempBanWhiteList.Contains(player.GetClient().GetHashedPuid()))
+                                BanManager.TempBanWhiteList.Add(player.GetClient().GetHashedPuid());
                             string msg = string.Format(GetString("TempBannedBecauseLowLevel"), player.GetRealName().RemoveHtmlTags());
                             Logger.SendInGame(msg);
                             AmongUsClient.Instance.KickPlayer(player.GetClientId(), true);
@@ -208,11 +205,8 @@ class FixedUpdateInHidenSeekPatch
         }
         else
         {
-            if (!lowLoad)
-            {
-                if (Options.LadderDeath.GetBool() && player.IsAlive())
-                    FallFromLadder.FixedUpdate(player);
-            }
+            if (!lowLoad && Options.LadderDeath.GetBool() && player.IsAlive())
+                FallFromLadder.FixedUpdate(player);
         }
 
         if (!Main.DoBlockNameChange)

@@ -4,7 +4,7 @@ using UnityEngine;
 namespace BHR;
 
 [HarmonyPatch(typeof(JoinGameButton), nameof(JoinGameButton.OnClick))]
-class JoinGameButtonPatch
+internal static class JoinGameButtonPatch
 {
     public static void Prefix(JoinGameButton __instance)
     {

@@ -7,11 +7,11 @@ using static BHR.Translator;
 namespace BHR.Patches;
 
 [HarmonyPatch(typeof(EndGameManager), nameof(EndGameManager.ShowButtons))]
-public class EndGameManagerPatch
+public static class EndGameManagerPatch
 {
-    public static GameObject CountdownText;
-    public static TextMeshPro CountdownTextText;
-    public static bool IsRestarting;
+    public static GameObject CountdownText { get; set; }
+    public static TextMeshPro CountdownTextText { get; set; }
+    public static bool IsRestarting { get; set; }
 
     public static void Postfix(EndGameManager __instance)
     {

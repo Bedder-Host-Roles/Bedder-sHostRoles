@@ -6,7 +6,7 @@ using static BHR.Translator;
 namespace BHR;
 
 [HarmonyPatch(typeof(InnerNetServer), nameof(InnerNetServer.HandleMessage))]
-class ServerHandleMessagePatch
+internal static class ServerHandleMessagePatch
 {
     public static void Prefix(InnerNetServer __instance, InnerNetServer.Player client, MessageReader reader, SendOption sendOption)
     {
@@ -42,10 +42,6 @@ class ServerHandleMessagePatch
                     Logger.Info($"{client?.PlayerName} was disconnected on server-side. Junk Bytes: {extraBytes}", "ServerHandleMessagePatch");
                     return;
                 }
-            }
-            else
-            {
-                // Logger.Info($"Received message with code {reader.Tag} from {client?.PlayerName}.", "ServerHandleMessagePatch");
             }
         }
         catch (Exception e)

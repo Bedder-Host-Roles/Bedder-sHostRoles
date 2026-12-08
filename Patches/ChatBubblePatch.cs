@@ -5,7 +5,7 @@ using UnityEngine;
 namespace BHR.Patches;
 
 [HarmonyPatch(typeof(ChatBubble), nameof(ChatBubble.SetRight))]
-class ChatBubbleSetRightPatch
+public static class ChatBubbleSetRightPatch
 {
     public static void Postfix(ChatBubble __instance)
     {
@@ -13,7 +13,7 @@ class ChatBubbleSetRightPatch
     }
 }
 [HarmonyPatch(typeof(ChatBubble), nameof(ChatBubble.SetName))]
-class ChatBubbleSetNamePatch
+public static class ChatBubbleSetNamePatch
 {
     public static void Postfix(ChatBubble __instance, [HarmonyArgument(1)] bool isDead, [HarmonyArgument(2)] bool voted)
     {

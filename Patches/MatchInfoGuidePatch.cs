@@ -48,13 +48,10 @@ public static class MatchInfoGuidePatch
     {
         int num = 0;
 
-        foreach (CustomRoles role in Main.CustomRoleValues)
+        foreach (CustomRoles role in Main.CustomRoleValues.Where(role => !role.IsVanilla() && role.IsEnable()))
         {
-            if (!role.IsVanilla() && role.IsEnable())
-            {
-                CreateModdedRoleEntry(__instance, role);
-                ++num;
-            }
+            CreateModdedRoleEntry(__instance, role);
+            ++num;
         }
 
         return num;

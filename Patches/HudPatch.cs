@@ -9,7 +9,7 @@ using BHR.GameModes;
 namespace BHR;
 
 [HarmonyPatch(typeof(HudManager), nameof(HudManager.Start))]
-class HudManagerStartPatch
+internal static class HudManagerStartPatch
 {
     public static void Postfix(HudManager __instance)
     {
@@ -18,7 +18,7 @@ class HudManagerStartPatch
 }
 
 [HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.ToggleHighlight))]
-class ToggleHighlightPatch
+internal static class ToggleHighlightPatch
 {
     public static void Postfix(PlayerControl __instance /*, [HarmonyArgument(0)] bool active, [HarmonyArgument(1)] RoleTeamTypes team*/)
     {
@@ -34,7 +34,7 @@ class ToggleHighlightPatch
     }
 }
 [HarmonyPatch(typeof(Vent), nameof(Vent.SetOutline))]
-class SetVentOutlinePatch
+internal static class SetVentOutlinePatch
 {
     public static void Postfix(Vent __instance, [HarmonyArgument(1)] ref bool mainTarget)
     {
@@ -48,9 +48,9 @@ class SetVentOutlinePatch
 }
 [HarmonyPatch(typeof(HudManager), nameof(HudManager.SetHudActive))]
 [HarmonyPatch([typeof(PlayerControl), typeof(RoleBehaviour), typeof(bool)])]
-class SetHudActivePatch
+internal static class SetHudActivePatch
 {
-    public static bool IsActive = false;
+    public static bool IsActive { get; set; } = false;
     public static void Postfix(HudManager __instance, [HarmonyArgument(0)] PlayerControl player, [HarmonyArgument(2)] bool isActive)
     {
         // Fix vanilla bug when report button displayed in the lobby
@@ -93,7 +93,7 @@ class SetHudActivePatch
 }
 
 [HarmonyPatch(typeof(VentButton), nameof(VentButton.DoClick))]
-class VentButtonDoClickPatch
+internal static class VentButtonDoClickPatch
 {
     public static bool Prefix(VentButton __instance)
     {
@@ -109,7 +109,7 @@ class VentButtonDoClickPatch
     }
 }
 [HarmonyPatch(typeof(MapBehaviour), nameof(MapBehaviour.Show))]
-class MapBehaviourShowPatch
+internal static class MapBehaviourShowPatch
 {
     public static void Prefix(ref MapOptions opts)
     {
@@ -127,7 +127,7 @@ class MapBehaviourShowPatch
     }
 }
 [HarmonyPatch(typeof(TaskPanelBehaviour), nameof(TaskPanelBehaviour.SetTaskText))]
-class TaskPanelBehaviourPatch
+internal static class TaskPanelBehaviourPatch
 {
     public static void Postfix(TaskPanelBehaviour __instance)
     {
@@ -171,7 +171,7 @@ class TaskPanelBehaviourPatch
                     if (sb.Length > 1)
                     {
                         var text = sb.ToString().TrimEnd('\n').TrimEnd('\r');
-                        if (!Utils.HasTasks(player.Data, false) && sb.ToString().Count(s => (s == '\n')) >= 1)
+                        if (!Utils.HasTasks(player.Data, false) && sb.ToString().Any(s => s == '\n'))
                             text = $"{Utils.ColorString(Utils.GetRoleColor(player.GetCustomRole()).ShadeColor(0.2f), GetString("FakeTask"))}\r\n{text}";
                         AllText += $"\r\n\r\n<size=85%>{text}</size>";
                     }
@@ -218,7 +218,7 @@ class TaskPanelBehaviourPatch
                     if (sb2.Length > 1)
                     {
                         var text = sb2.ToString().TrimEnd('\n').TrimEnd('\r');
-                        if (!Utils.HasTasks(player.Data, false) && sb2.ToString().Count(s => (s == '\n')) >= 1)
+                        if (!Utils.HasTasks(player.Data, false) && sb2.ToString().Any(s => s == '\n'))
                             text = $"{Utils.ColorString(Utils.GetRoleColor(player.GetCustomRole()).ShadeColor(0.2f), GetString("FakeTask"))}\r\n{text}";
                         AllText += $"\r\n\r\n<size=85%>{text}</size>";
                     }
@@ -237,13 +237,13 @@ class TaskPanelBehaviourPatch
     }
 }
 
-class RepairSender
+internal static class RepairSender
 {
-    public static bool enabled = false;
-    public static bool TypingAmount = false;
+    public static bool enabled { get; set; } = false;
+    public static bool TypingAmount { get; set; } = false;
 
-    public static int SystemType;
-    public static int amount;
+    public static int SystemType { get; set; }
+    public static int amount { get; set; }
 
     public static void Input(int num)
     {

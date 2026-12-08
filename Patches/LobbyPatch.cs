@@ -4,10 +4,10 @@ using UnityEngine;
 namespace BHR.Patches;
 
 [HarmonyPatch(typeof(LobbyBehaviour), nameof(LobbyBehaviour.Start))]
-public class LobbyStartPatch
+public static class LobbyStartPatch
 {
-    private static GameObject LobbyPaintObject;
-    private static GameObject DropshipDecorationsObject;
+    private static GameObject LobbyPaintObject {get; set;}
+    private static GameObject DropshipDecorationsObject {get; set;}
     private static Sprite LobbyPaintSprite;
     private static Sprite DropshipDecorationsSprite;
 
@@ -71,13 +71,9 @@ public class LobbyStartPatch
     {
         try
         {
-            var bodies = UnityEngine.Object.FindObjectsOfType<DeadBody>();
+            var bodies = Object.FindObjectsOfType<DeadBody>();
 
-            foreach (var body in bodies)
-            {
-                if (body != null)
-                    UnityEngine.Object.Destroy(body.gameObject);
-            }
+            bodies.DoIf(b => b != null, b => Object.Destroy(b.gameObject));
 
             MeetingStates.DeadBodies = System.Array.Empty<DeadBody>();
             Main.UnreportableBodies.Clear();
@@ -90,7 +86,7 @@ public class LobbyStartPatch
 }
 // https://github.com/SuperNewRoles/SuperNewRoles/blob/master/SuperNewRoles/Patches/LobbyBehaviourPatch.cs
 [HarmonyPatch(typeof(LobbyBehaviour))]
-public class LobbyBehaviourPatch
+public static class LobbyBehaviourPatch
 {
     [HarmonyPatch(nameof(LobbyBehaviour.Update)), HarmonyPostfix]
     public static void Update_Postfix(LobbyBehaviour __instance)
@@ -111,7 +107,7 @@ public class LobbyBehaviourPatch
 }
 
 [HarmonyPatch(typeof(PlayerMaterial), nameof(PlayerMaterial.SetColors), [typeof(int), typeof(Material)])]
-public class PlayerMaterialPatch
+public static class PlayerMaterialPatch
 {
     public static void Prefix([HarmonyArgument(0)] ref int colorId)
     {
@@ -123,18 +119,15 @@ public class PlayerMaterialPatch
 }
 
 [HarmonyPatch(typeof(NetworkedPlayerInfo), nameof(NetworkedPlayerInfo.Init))]
-public class NetworkedPlayerInfoInitPatch
+public static class NetworkedPlayerInfoInitPatch
 {
     public static void Postfix(NetworkedPlayerInfo __instance)
     {
         foreach (var outfit in __instance.Outfits)
         {
-            if (outfit.Value != null)
+            if (outfit.Value != null && outfit.Value.ColorId < 0 || outfit.Value.ColorId >= Palette.PlayerColors.Length)
             {
-                if (outfit.Value.ColorId < 0 || outfit.Value.ColorId >= Palette.PlayerColors.Length)
-                {
-                    outfit.Value.ColorId = 0;
-                }
+                outfit.Value.ColorId = 0;
             }
         }
     }

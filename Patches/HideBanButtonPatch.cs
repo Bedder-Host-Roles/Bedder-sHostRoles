@@ -1,13 +1,13 @@
 namespace BHR;
 
 [HarmonyPatch(typeof(ChatController), nameof(ChatController.Toggle))]
-class CancelBanMenuStuckPatch
+internal static class CancelBanMenuStuckPatch
 {
     public static void Prefix(ChatController __instance)
     {
-        if (__instance.IsOpenOrOpening && !__instance.IsAnimating) // (IsOpen==true) == 今から閉じないといけない
+        if (__instance.IsOpenOrOpening && !__instance.IsAnimating)
         {
-            // BanButtonを非表示にする
+            // BanButton
             __instance.banButton.SetVisible(false);
         }
     }

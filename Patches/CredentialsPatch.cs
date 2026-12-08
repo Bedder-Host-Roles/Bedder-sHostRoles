@@ -7,13 +7,13 @@ using static BHR.Translator;
 namespace BHR;
 
 [HarmonyPatch(typeof(PingTracker), nameof(PingTracker.Update))]
-class PingTrackerUpdatePatch
+public static class PingTrackerUpdatePatch
 {
-    public static PingTracker Instance;
+    public static PingTracker Instance {get; set;}
     private static int DelayUpdate = 0;
     private static readonly StringBuilder sb = new();
 
-    private static bool Prefix(PingTracker __instance)
+    public static bool Prefix(PingTracker __instance)
     {
         try
         {
@@ -138,10 +138,10 @@ class PingTrackerUpdatePatch
     }
 }
 [HarmonyPatch(typeof(VersionShower), nameof(VersionShower.Start))]
-class VersionShowerStartPatch
+internal static class VersionShowerStartPatch
 {
     static TextMeshPro SpecialEventText;
-    private static void Postfix(VersionShower __instance)
+    public static void Postfix(VersionShower __instance)
     {
         Main.CredentialsText = $"<size=70%><size=85%><color={Main.ModColor}>{Main.ModName}</color> v{Main.PluginDisplayVersion}</size>";
         var buildtype = "";
@@ -205,7 +205,7 @@ class VersionShowerStartPatch
     }
 }
 [HarmonyPatch(typeof(ModManager), nameof(ModManager.LateUpdate))]
-class ModManagerLateUpdatePatch
+internal static class ModManagerLateUpdatePatch
 {
     public static void Prefix(ModManager __instance)
     {

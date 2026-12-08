@@ -20,7 +20,7 @@ using BHR.GameModes;
 namespace BHR;
 
 [HarmonyPatch(typeof(HudManager), nameof(HudManager.CoShowIntro))]
-class CoShowIntroPatch
+internal static class CoShowIntroPatch
 {
     public static bool Prefix(HudManager __instance, ref Il2CppSystem.Collections.IEnumerator __result)
     {
@@ -105,7 +105,7 @@ class CoShowIntroPatch
             RPC.OnDoRpcVersionCheck();
         }
 
-        IEnumerator CoBegin(IntroCutscene introCutscene)
+        static IEnumerator CoBegin(IntroCutscene introCutscene)
         {
             Logger.Info("IntroCutscene.CoBegin", "IntroCutScene.CoBegin");
 
@@ -156,9 +156,9 @@ class CoShowIntroPatch
 [HarmonyPatch(typeof(IntroCutscene._ShowRole_d__40), nameof(IntroCutscene._ShowRole_d__40.MoveNext))]
 #endif
 
-public class SetUpRoleTextPatch
+public static class SetUpRoleTextPatch
 {
-    public static bool IsInIntro = false;
+    public static bool IsInIntro {get; set;} = false;
 
 #if !ANDROID
     public static void Prefix(IntroCutscene._ShowRole_d__41 __instance, ref bool __result)
@@ -409,7 +409,7 @@ public class SetUpRoleTextPatch
     }
 }
 [HarmonyPatch(typeof(IntroCutscene), nameof(IntroCutscene.BeginCrewmate))]
-class BeginCrewmatePatch
+internal static class BeginCrewmatePatch
 {
     public static bool Prefix(IntroCutscene __instance, ref Il2CppSystem.Collections.Generic.List<PlayerControl> teamToDisplay)
     {
@@ -420,12 +420,6 @@ class BeginCrewmatePatch
             teamToDisplay = new Il2CppSystem.Collections.Generic.List<PlayerControl>();
             teamToDisplay.Add(PlayerControl.LocalPlayer);
             teamToDisplay.Add(Main.AllAlivePlayerControls.FirstOrDefault(p => Lovers.AreLovers(p, PlayerControl.LocalPlayer)));
-
-            // foreach (var pc in Main.EnumerateAlivePlayerControls())
-            // {
-            //     if (pc.Is(CustomRoles.Lovers) && pc != PlayerControl.LocalPlayer)
-            //         teamToDisplay.Add(pc);
-            // }
 
 #if !ANDROID
             __instance.overlayHandle.color = new Color32(255, 154, 206, byte.MaxValue);
@@ -512,18 +506,10 @@ class BeginCrewmatePatch
             var traitorTeam = new Il2CppSystem.Collections.Generic.List<PlayerControl>();
             traitorTeam.Add(PlayerControl.LocalPlayer);
 
-            foreach (var pc in Main.EnumerateAlivePlayerControls())
-            {
-                if (pc.GetCustomRole().IsImpostor() || pc.GetCustomRole().IsMadmate() && !pc.Is(CustomRoles.Madmate))
-                {
-                    // Crewpostor here
-                    traitorTeam.Add(pc);
-                }
-                else if (pc.Is(CustomRoles.Madmate) && Traitor.KnowMadmate.GetBool())
-                {
-                    traitorTeam.Add(pc);
-                }
-            }
+            Main.EnumerateAlivePlayerControls().DoIf(
+                pc => pc.GetCustomRole().IsImpostor() || pc.GetCustomRole().IsMadmate() && !pc.Is(CustomRoles.Madmate) || pc.Is(CustomRoles.Madmate) && Traitor.KnowMadmate.GetBool(),
+                traitorTeam.Add);
+
             teamToDisplay = traitorTeam;
         }
 
@@ -815,7 +801,7 @@ class BeginCrewmatePatch
     }
 }
 [HarmonyPatch(typeof(IntroCutscene), nameof(IntroCutscene.BeginImpostor))]
-class BeginImpostorPatch
+internal static class BeginImpostorPatch
 {
     public static bool Prefix(IntroCutscene __instance, ref Il2CppSystem.Collections.Generic.List<PlayerControl> yourTeam)
     {
@@ -940,9 +926,9 @@ class BeginImpostorPatch
 
 #if !ANDROID
 [HarmonyPatch(typeof(IntroCutscene), nameof(IntroCutscene.OnDestroy))]
-class IntroCutsceneDestroyPatch
+internal static class IntroCutsceneDestroyPatch
 {
-    public static long IntroDestroyTS;
+    public static long IntroDestroyTS {get; set;}
     public static void Prefix()
     {
         if (AmongUsClient.Instance.AmHost && !AmongUsClient.Instance.IsGameOver)

@@ -4,9 +4,9 @@ using UnityEngine.SceneManagement;
 namespace BHR.Patches;
 
 // Thanks: https://github.com/SubmergedAmongUs/Submerged/blob/4a5a6b47cbed526670ae4b7eae76acd7c42e35de/Submerged/UI/Patches/MapSelectButtonPatches.cs#L49
-class CreateOptionsPickerPatch
+internal static class CreateOptionsPickerPatch
 {
-    public static bool SetDleks = false;
+    public static bool SetDleks {get; set;} = false;
     private static MapSelectButton DleksButton;
     [HarmonyPatch]
     public static class GameOptionsMapPickerPatch
@@ -24,7 +24,7 @@ class CreateOptionsPickerPatch
 
             if (AllMapButton != null)
             {
-                GameObject dlekS_ehT = UnityEngine.Object.Instantiate(AllMapButton[0].gameObject, __instance.transform);
+                GameObject dlekS_ehT = Object.Instantiate(AllMapButton[0].gameObject, __instance.transform);
                 dlekS_ehT.transform.position = AllMapButton[DleksPos].transform.position;
                 dlekS_ehT.transform.SetSiblingIndex(DleksPos + 2);
                 MapSelectButton dlekS_ehT_MapButton = dlekS_ehT.GetComponent<MapSelectButton>();
@@ -51,10 +51,7 @@ class CreateOptionsPickerPatch
                         Main.NormalOptions.MapId = 0;
                     else if (GameStates.IsHideNSeek)
                         Main.HideNSeekOptions.MapId = 0;
-
-                    //__instance.MapImage.transform.localScale = new Vector3(-1f, 1f, 1f);
-                    //__instance.MapName.transform.localScale = new Vector3(-1f, 1f, 1f);
-
+                    
                     __instance.MapImage.sprite = Utils.LoadSprite($"BHR.Resources.Images.DleksBanner.png", 100f);
                     __instance.MapName.sprite = Utils.LoadSprite($"BHR.Resources.Images.DleksBanner-Wordart.png", 100f);
                 }));
@@ -75,9 +72,6 @@ class CreateOptionsPickerPatch
                         DleksButton.Button.SelectButton(true);
                         __instance.selectedButton = DleksButton;
                         __instance.selectedMapId = 3;
-
-                        //__instance.MapImage.transform.localScale = new Vector3(-1f, 1f, 1f);
-                        //__instance.MapName.transform.localScale = new Vector3(-1f, 1f, 1f);
 
                         __instance.MapImage.sprite = Utils.LoadSprite($"BHR.Resources.Images.DleksBanner.png", 100f);
                         __instance.MapName.sprite = Utils.LoadSprite($"BHR.Resources.Images.DleksBanner-Wordart.png", 100f);
@@ -126,7 +120,7 @@ class CreateOptionsPickerPatch
     }
 
     [HarmonyPatch(typeof(CreateOptionsPicker), nameof(CreateOptionsPicker.Awake))]
-    class MenuMapPickerPatch
+    internal static class MenuMapPickerPatch
     {
         public static void Postfix(CreateOptionsPicker __instance)
         {
@@ -136,13 +130,13 @@ class CreateOptionsPickerPatch
             MapFilterButton airhipIconInMenu = __instance.MapMenu.MapButtons[3];
             MapFilterButton fungleIconInMenu = __instance.MapMenu.MapButtons[4];
             MapFilterButton skeldIconInMenu = __instance.MapMenu.MapButtons[0];
-            MapFilterButton dleksIconInMenuCopy = UnityEngine.Object.Instantiate(airhipIconInMenu, airhipIconInMenu.transform.parent);
+            MapFilterButton dleksIconInMenuCopy = Object.Instantiate(airhipIconInMenu, airhipIconInMenu.transform.parent);
 
             Transform skeldMenuButton = mapPickerMenu.transform.Find("Skeld");
             Transform polusMenuButton = mapPickerMenu.transform.Find("Polus");
             Transform airshipMenuButton = mapPickerMenu.transform.Find("Airship");
             Transform fungleMenuButton = mapPickerMenu.transform.Find("Fungle");
-            Transform dleksMenuButtonCopy = UnityEngine.Object.Instantiate(airshipMenuButton, airshipMenuButton.parent);
+            Transform dleksMenuButtonCopy = Object.Instantiate(airshipMenuButton, airshipMenuButton.parent);
 
             // Set mapid for Dleks button
             PassiveButton dleksButton = dleksMenuButtonCopy.GetComponent<PassiveButton>();

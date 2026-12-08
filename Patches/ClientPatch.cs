@@ -6,11 +6,10 @@ using static BHR.Translator;
 namespace BHR;
 
 [HarmonyPatch(typeof(GameStartManager), nameof(GameStartManager.MakePublic))]
-internal class MakePublicPatch
+internal static class MakePublicPatch
 {
     public static bool Prefix(/*GameStartManager __instance*/)
     {
-        // 定数設定による公開ルームブロック
         if (!Main.AllowPublicRoom)
         {
             var message = GetString("DisabledByProgram");
@@ -32,7 +31,7 @@ internal class MakePublicPatch
     }
 }
 [HarmonyPatch(typeof(MMOnlineManager), nameof(MMOnlineManager.Start))]
-internal class MMOnlineManagerStartPatch
+internal static class MMOnlineManagerStartPatch
 {
     public static void Postfix(/*MMOnlineManager __instance*/)
     {
@@ -41,7 +40,7 @@ internal class MMOnlineManagerStartPatch
         if (obj)
         {
             obj?.SetActive(false);
-            var parentObj = obj.transform.parent.gameObject;
+            // var parentObj = obj.transform.parent.gameObject;
             var textObj = Object.Instantiate(obj.transform.FindChild("Text_TMP").GetComponent<TMPro.TextMeshPro>());
             textObj.transform.position = new Vector3(1f, -0.3f, 0);
             textObj.name = "CanNotJoinPublic";
@@ -64,7 +63,7 @@ internal class MMOnlineManagerStartPatch
     }
 }
 [HarmonyPatch(typeof(SplashManager), nameof(SplashManager.Update))]
-internal class SplashLogoAnimatorPatch
+internal static class SplashLogoAnimatorPatch
 {
     public static void Prefix(SplashManager __instance)
     {
@@ -76,16 +75,16 @@ internal class SplashLogoAnimatorPatch
     }
 }
 [HarmonyPatch(typeof(EOSManager), nameof(EOSManager.IsAllowedOnline))]
-internal class RunLoginPatch
+internal static class RunLoginPatch
 {
-    public static int ClickCount = 0;
-    public static int checkCount = 0;
-    public static bool isAllowedOnline = false;
+    public static int ClickCount {get; set;} = 0;
+    public static int checkCount {get; set;} = 0;
+    public static bool isAllowedOnline {get; set;} = false;
     public static void Prefix(ref bool canOnline)
     {
 #if DEBUG
         if (ClickCount < 10) canOnline = true;
-        if (ClickCount >= 10) ModUpdater.forceUpdate = false;
+        if (ClickCount >= 10) ModUpdater.ForceUpdate = false;
 #endif
     }
 
@@ -115,7 +114,7 @@ internal class RunLoginPatch
     }
 }
 [HarmonyPatch(typeof(BanMenu), nameof(BanMenu.SetVisible))]
-internal class BanMenuSetVisiblePatch
+internal static class BanMenuSetVisiblePatch
 {
     public static bool Prefix(BanMenu __instance, bool show)
     {
@@ -128,7 +127,7 @@ internal class BanMenuSetVisiblePatch
     }
 }
 [HarmonyPatch(typeof(InnerNetClient), nameof(InnerNetClient.CanBan))]
-internal class InnerNetClientCanBanPatch
+internal static class InnerNetClientCanBanPatch
 {
     public static bool Prefix(InnerNetClient __instance, ref bool __result)
     {
@@ -137,9 +136,9 @@ internal class InnerNetClientCanBanPatch
     }
 }
 [HarmonyPatch(typeof(InnerNetClient), nameof(InnerNetClient.KickPlayer))]
-internal class KickPlayerPatch
+internal static class KickPlayerPatch
 {
-    public static Dictionary<string, int> AttemptedKickPlayerList = [];
+    public static readonly Dictionary<string, int> AttemptedKickPlayerList = [];
     public static bool Prefix(InnerNetClient __instance, int clientId, bool ban)
     {
         if (!AmongUsClient.Instance.AmHost) return true;
@@ -163,52 +162,3 @@ internal class KickPlayerPatch
         return true;
     }
 }
-
-[HarmonyPatch(typeof(EOSManager), nameof(EOSManager.IsMinorByDate), [typeof(System.DateTime)])]
-[HarmonyPatch(typeof(EOSManager), nameof(EOSManager.IsMinorByDate), [typeof(int), typeof(int), typeof(int)])]
-internal class IsMinorByDatePatch
-{ 
-    public static bool Prefix(EOSManager __instance, ref bool __result)
-    {
-        /*
-        if (DebugModeManager.AmDebugger)
-        {
-            Logger.Info("Skipped Eos is minor check", "IsMinorByDatePatch");
-            __result = false;
-            return false;
-        }
-        */
-
-        return true;
-    }
-}
-
-
-//[HarmonyPatch(typeof(ResolutionManager), nameof(ResolutionManager.SetResolution))]
-//class SetResolutionManager
-//{
-//    public static void Postfix()
-//    {
-//        if (MainMenuManagerPatch.qqButton != null)
-//            MainMenuManagerPatch.qqButton.transform.localPosition = Vector3.Reflect(MainMenuManagerPatch.template.transform.localPosition, Vector3.left);
-//        if (MainMenuManagerPatch.discordButton != null)
-//            MainMenuManagerPatch.discordButton.transform.localPosition = Vector3.Reflect(MainMenuManagerPatch.template.transform.localPosition, Vector3.left);
-//        if (MainMenuManagerPatch.updateButton != null)
-//            MainMenuManagerPatch.updateButton.transform.localPosition = MainMenuManagerPatch.template.transform.localPosition + new Vector3(0.25f, 0.75f);
-//    }
-//}
-
-//[HarmonyPatch(typeof(AmongUsClient), nameof(AmongUsClient.SendClientReady))]
-//internal class SendClientReadyPatch
-//{
-//    public static void Postfix()
-//    {
-//        if (!AmongUsClient.Instance.AmHost)
-//        {
-//            if (PlayerControl.LocalPlayer)
-//            {
-//                RPC.RpcVersionCheck();
-//            }
-//        }
-//    }
-//}

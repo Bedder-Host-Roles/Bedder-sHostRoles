@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace BHR;
 
-//锟斤拷源锟斤拷https://github.com/tukasa0001/TownOfHost/pull/1265
+//https://github.com/tukasa0001/TownOfHost/pull/1265
 [HarmonyPatch(typeof(OptionsMenuBehaviour), nameof(OptionsMenuBehaviour.Start))]
 public static class OptionsMenuBehaviourStartPatch
 {
@@ -72,7 +72,7 @@ public static class OptionsMenuBehaviourStartPatch
             AutoStart = ClientOptionItem.Create("AutoStart", Main.AutoStart, __instance, AutoStartButtonToggle);
             static void AutoStartButtonToggle()
             {
-                if (Main.AutoStart.Value == false && GameStates.IsCountDown)
+                if (!Main.AutoStart.Value && GameStates.IsCountDown)
                 {
                     GameStartManager.Instance.ResetStartState();
                     Logger.SendInGame(Translator.GetString("CancelStartCountDown"));

@@ -72,13 +72,6 @@ public static class FixedUpdatePatch
                 }
             }
 
-            // try
-            // {
-            //     foreach (byte key in EAC.TimeSinceLastTaskCompletion.Keys.ToArray())
-            //         EAC.TimeSinceLastTaskCompletion[key] += Time.fixedDeltaTime;
-            // }
-            // catch (Exception e) { Utils.ThrowException(e); }
-
             try { DataFlagRateLimiter.OnFixedUpdate(); }
             catch (Exception e) { Utils.ThrowException(e); }
 
@@ -86,13 +79,6 @@ public static class FixedUpdatePatch
 
             if (amongUsClient.IsGameStarted)
                 Utils.CountAlivePlayers();
-
-
-            // try
-            // {
-            //     if (CopyCat.Instances.Count > 0) CopyCat.Instances.RemoveAll(x => x.CopyCatPC == null);
-            // }
-            // catch { }
 
             bool lobby = GameStates.IsLobby;
 
@@ -105,8 +91,6 @@ public static class FixedUpdatePatch
                 if (NonLowLoadPlayerIndex >= count)
                     NonLowLoadPlayerIndex = Math.Min(0, -(30 - count));
 
-                CustomGameMode currentGameMode = Options.CurrentGameMode;
-
                 for (var index = 0; index < count; index++)
                 {
                     try
@@ -118,8 +102,6 @@ public static class FixedUpdatePatch
                         FixedUpdateInNormalGamePatch.Postfix(pc);
 
                         if (lobby) continue;
-
-                        // CheckInvalidMovementPatch.Postfix(pc);
                     }
                     catch (Exception e) { Utils.ThrowException(e); }
                 }
@@ -162,8 +144,8 @@ public static class FixedUpdatePatch
         }
     }
 
-    public static Dictionary<byte, int> ClosestVent = [];
-    public static Dictionary<byte, bool> CanUseClosestVent = [];
+    public static readonly Dictionary<byte, int> ClosestVent = [];
+    public static readonly Dictionary<byte, bool> CanUseClosestVent = [];
 
     private static int Count;
 
@@ -210,8 +192,8 @@ public static class FixedUpdatePatch
         catch (Exception e) { Utils.ThrowException(e); }
     }
 
-    public static TextMeshPro LowerInfoText;
-    public static GameObject TempLowerInfoText;
+    public static TextMeshPro LowerInfoText {get; set;}
+    public static GameObject TempLowerInfoText {get; set;}
 
     private readonly static Dictionary<byte, (bool, bool, bool)> killButtonStateCache = [];
     public static void UpdateHud(HudManager __instance)
@@ -223,20 +205,14 @@ public static class FixedUpdatePatch
 
         var player = PlayerControl.LocalPlayer;
         if (player == null) return;
-        if (Input.GetKeyDown(KeyCode.LeftControl))
-        {
-            if ((!AmongUsClient.Instance.IsGameStarted || !GameStates.IsOnlineGame)
+        if (Input.GetKeyDown(KeyCode.LeftControl) && (!AmongUsClient.Instance.IsGameStarted || !GameStates.IsOnlineGame)
                 && player.CanMove)
-            {
-                player.Collider.offset = new Vector2(0f, 127f);
-            }
-        }
-        if (player.Collider.offset.y == 127f)
         {
-            if (!Input.GetKey(KeyCode.LeftControl) || (AmongUsClient.Instance.IsGameStarted && GameStates.IsOnlineGame))
-            {
-                player.Collider.offset = new Vector2(0f, -0.3636f);
-            }
+            player.Collider.offset = new Vector2(0f, 127f);
+        }
+        if (player.Collider.offset.y == 127f && !Input.GetKey(KeyCode.LeftControl) || (AmongUsClient.Instance.IsGameStarted && GameStates.IsOnlineGame))
+        {
+            player.Collider.offset = new Vector2(0f, -0.3636f);
         }
 
         if (!AmongUsClient.Instance.IsGameStarted || GameStates.IsHideNSeek) return;
@@ -252,9 +228,7 @@ public static class FixedUpdatePatch
                     TempLowerInfoText = new GameObject("CountdownText");
                     TempLowerInfoText.transform.position = new Vector3(0f, -2f, 1f);
                     LowerInfoText = TempLowerInfoText.AddComponent<TextMeshPro>();
-                    //LowerInfoText.text = string.Format(GetString("CountdownText"));
                     LowerInfoText.alignment = TextAlignmentOptions.Center;
-                    //LowerInfoText = Object.Instantiate(__instance.KillButton.buttonLabelText);
                     LowerInfoText.transform.parent = __instance.transform;
                     LowerInfoText.transform.localPosition = new Vector3(0, -2f, 0);
                     LowerInfoText.overflowMode = TextOverflowModes.Overflow;

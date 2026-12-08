@@ -21,7 +21,7 @@ public static class ModUpdater
     private static readonly string URL_Github = "https://api.github.com/repos/Bedder-Host-Roles/Bedder-sHostRoles";
     public static bool hasUpdate {get; private set;} = false;
     private static bool firstNotify = true;
-    public static bool ForceUpdate {get; private set;} = false;
+    public static bool ForceUpdate {get; set;} = false;
     public static bool isBroken {get; private set;} = false;
     public static bool isChecked {get; private set;} = false;
     public static bool isFail {get; private set;} = false;

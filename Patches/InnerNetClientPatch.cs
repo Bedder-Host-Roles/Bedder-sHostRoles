@@ -22,11 +22,10 @@ public enum GameDataTag : byte
 }
 
 [HarmonyPatch(typeof(InnerNetClient), nameof(InnerNetClient.HandleGameDataInner))]
-internal class GameDataHandlerPatch
+internal static class GameDataHandlerPatch
 {
     public static bool Prefix(InnerNetClient __instance, MessageReader reader, int msgNum)
     {
-        MessageReader subReader = MessageReader.Get(reader);
         var tag = (GameDataTag)reader.Tag;
 
         switch (tag)
@@ -38,7 +37,7 @@ internal class GameDataHandlerPatch
                     {
                         if (obj.AmOwner)
                         {
-                            Logger.Warn(string.Format("Received DataFlag for object {0} {1} that we own.", netId.ToString(), obj.name), "GameDataHandlerPatch");
+                            Logger.Warn(string.Format("Received DataFlag for object {0} {1} that we own.", netId.ToString(), obj.name), nameof(GameDataHandlerPatch));
                             EAC.WarnHost();
                             return false;
                         }
@@ -48,21 +47,21 @@ internal class GameDataHandlerPatch
                             {
                                 if (obj == MeetingHud.Instance)
                                 {
-                                    Logger.Warn(string.Format("Received DataFlag for MeetingHud {0} that we own.", netId.ToString()), "GameDataHandlerPatch");
+                                    Logger.Warn(string.Format("Received DataFlag for MeetingHud {0} that we own.", netId.ToString()), nameof(GameDataHandlerPatch));
                                     EAC.WarnHost();
                                     return false;
                                 }
 
                                 if (obj == VoteBanSystem.Instance)
                                 {
-                                    Logger.Warn(string.Format("Received DataFlag for VoteBanSystem {0} that we own.", netId.ToString()), "GameDataHandlerPatch");
+                                    Logger.Warn(string.Format("Received DataFlag for VoteBanSystem {0} that we own.", netId.ToString()), nameof(GameDataHandlerPatch));
                                     EAC.WarnHost();
                                     return false;
                                 }
 
                                 if (obj is NetworkedPlayerInfo)
                                 {
-                                    Logger.Warn(string.Format("Received DataFlag for NetworkedPlayerInfo {0} that we own.", netId.ToString()), "GameDataHandlerPatch");
+                                    Logger.Warn(string.Format("Received DataFlag for NetworkedPlayerInfo {0} that we own.", netId.ToString()), nameof(GameDataHandlerPatch));
                                     EAC.WarnHost();
                                     return false;
                                 }
@@ -92,20 +91,20 @@ internal class GameDataHandlerPatch
 
                     if (client == null)
                     {
-                        Logger.Warn($"Received SceneChangeFlag for unknown client {clientId}.", "GameDataHandlerPatch");
+                        Logger.Warn($"Received SceneChangeFlag for unknown client {clientId}.", nameof(GameDataHandlerPatch));
                         return false;
                     }
 
                     if (scene == string.Empty || scene == null)
                     {
-                        Logger.Warn(string.Format("Client {0} ({1}) tried to send SceneChangeFlag with null scene.", client.PlayerName, client.Id), "GameDataHandlerPatch");
+                        Logger.Warn(string.Format("Client {0} ({1}) tried to send SceneChangeFlag with null scene.", client.PlayerName, client.Id), nameof(GameDataHandlerPatch));
                         EAC.WarnHost();
                         return false;
                     }
 
                     if (scene.ToLower() == "tutorial")
                     {
-                        Logger.Warn(string.Format("Client {0} ({1}) tried to send SceneChangeFlag to Tutorial.", client.PlayerName, client.Id), "GameDataHandlerPatch");
+                        Logger.Warn(string.Format("Client {0} ({1}) tried to send SceneChangeFlag to Tutorial.", client.PlayerName, client.Id), nameof(GameDataHandlerPatch));
                         EAC.WarnHost(100);
 
                         if (GameStates.IsOnlineGame && AmongUsClient.Instance.AmHost && GameStates.IsShip && !GameStates.IsLobby)
@@ -118,7 +117,7 @@ internal class GameDataHandlerPatch
 
                     if (GameStates.IsInGame)
                     {
-                        Logger.Warn(string.Format("Client {0} ({1}) tried to send SceneChangeFlag during mid of game.", client.PlayerName, client.Id), "GameDataHandlerPatch");
+                        Logger.Warn(string.Format("Client {0} ({1}) tried to send SceneChangeFlag during mid of game.", client.PlayerName, client.Id), nameof(GameDataHandlerPatch));
                         return false;
                     }
 
@@ -132,19 +131,16 @@ internal class GameDataHandlerPatch
 
                     if (client == null)
                     {
-                        Logger.Warn($"Received ReadyFlag for unknown client {clientId}.", "GameDataHandlerPatch");
+                        Logger.Warn($"Received ReadyFlag for unknown client {clientId}.", nameof(GameDataHandlerPatch));
                         EAC.WarnHost();
                         return false;
                     }
 
-                    if (AmongUsClient.Instance.AmHost)
+                    if (AmongUsClient.Instance.AmHost && !StartGameHostPatch.isStartingAsHost)
                     {
-                        if (!StartGameHostPatch.isStartingAsHost)
-                        {
-                            Logger.Warn($"Received ReadyFlag while game is started from {clientId}.", "GameDataHandlerPatch");
-                            EAC.WarnHost();
-                            return false;
-                        }
+                        Logger.Warn($"Received ReadyFlag while game is started from {clientId}.", nameof(GameDataHandlerPatch));
+                        EAC.WarnHost();
+                        return false;
                     }
 
                     break;
@@ -159,19 +155,13 @@ internal class GameDataHandlerPatch
 }
 
 [HarmonyPatch(typeof(InnerNetClient), nameof(InnerNetClient.HostGame))]
-internal class HostGamePatch
+internal static class HostGamePatch
 {
     public static bool Prefix(InnerNetClient __instance, IGameOptions settings, GameFilterOptions filterOpts)
     {
-        // Official Among Us regions treat HostModdedGame (tag 25) as invalid
-        // and disconnect the host with DisconnectReasons.Hacking.
-        // Keep the vanilla HostGame packet on those servers.
-        if (GameStates.IsVanillaServer)
-            return true;
-
         // Standard HostGame method body
         MessageWriter msg = MessageWriter.Get(SendOption.Reliable);
-        msg.StartMessage(25); // TODO: replace with Tags.HostModdedGame once possible
+        msg.StartMessage(Tags.HostModdedGame);
         msg.WriteBytesAndSize(__instance.gameOptionsFactory.ToBytes(settings, AprilFoolsMode.IsAprilFoolsModeToggledOn));
         msg.Write(CrossplayMode.GetCrossplayFlags());
         filterOpts.Serialize(msg);
@@ -180,7 +170,7 @@ internal class HostGamePatch
         bool guidSucceeded = Guid.TryParse(Main.PluginGuid4, out Guid guid);
         if (!guidSucceeded)
         {
-            Logger.Error("Whoa guid failed to generate", "HostGamePatch");
+            Logger.Error("Whoa guid failed to generate", nameof(HostGamePatch));
             return true;
         }
         msg.Write(guid.ToByteArray());
@@ -194,9 +184,9 @@ internal class HostGamePatch
 }
 
 [HarmonyPatch(typeof(AmongUsClient), nameof(AmongUsClient.CoStartGameHost))]
-internal class StartGameHostPatch
+internal static class StartGameHostPatch
 {
-    public static bool isStartingAsHost = false;
+    public static bool isStartingAsHost {get; set;} = false;
     public static void Prefix(AmongUsClient __instance)
     {
         if (LobbyBehaviour.Instance != null)
@@ -204,7 +194,7 @@ internal class StartGameHostPatch
     }
     public static void Postfix(AmongUsClient __instance)
     {
-        Logger.Info("StartGameHostPatch: Postfix called", "StartGameHostPatch");
+        Logger.Info("StartGameHostPatch: Postfix called", nameof(StartGameHostPatch));
         if (ShipStatus.Instance != null)
             isStartingAsHost = false;
 
@@ -214,7 +204,7 @@ internal class StartGameHostPatch
 
 #if !ANDROID
 [HarmonyPatch(typeof(AuthManager), "CoConnect")]
-internal class AuthConnectTimeoutPatch
+internal static class AuthConnectTimeoutPatch
 {
     // From Reactor.gg: skip the custom-server authentication coroutine when using a vanilla server.
     public static bool Prefix(ref Il2CppSystem.Collections.IEnumerator __result)
@@ -227,7 +217,7 @@ internal class AuthConnectTimeoutPatch
 }
 
 [HarmonyPatch(typeof(AuthManager), "CoWaitForNonce")]
-internal class AuthWaitForNonceTimeoutPatch
+internal static class AuthWaitForNonceTimeoutPatch
 {
     public static bool Prefix(ref Il2CppSystem.Collections.IEnumerator __result)
     {
@@ -245,7 +235,7 @@ internal class AuthWaitForNonceTimeoutPatch
 #endif
 
 [HarmonyPatch(typeof(NetworkedPlayerInfo), nameof(NetworkedPlayerInfo.UpdateName))]
-public class NetworkedPlayerInfoPatch
+public static class NetworkedPlayerInfoPatch
 {
     // Prevent mark dirty here
     public static bool Prefix(NetworkedPlayerInfo __instance, string playerName, ClientData client)

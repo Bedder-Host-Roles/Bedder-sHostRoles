@@ -5,9 +5,9 @@ using UnityEngine;
 namespace BHR;
 
 [HarmonyPatch(typeof(ChatController), nameof(ChatController.Update))]
-class ChatControllerUpdatePatch
+public static class ChatControllerUpdatePatch
 {
-    public static int CurrentHistorySelection = -1;
+    public static int CurrentHistorySelection {get; set;} = -1;
 
     private static SpriteRenderer QuickChatIcon;
     private static SpriteRenderer OpenBanMenuIcon;

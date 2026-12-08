@@ -5,7 +5,7 @@ namespace BHR;
 [HarmonyPatch(typeof(GameManager), nameof(GameManager.Serialize))]
 public static class GameManagerSerializeFix
 {
-    public static bool InitialState = false;
+    public static bool InitialState {get; set;} = false;
     public static bool Prefix(GameManager __instance, [HarmonyArgument(0)] MessageWriter writer, [HarmonyArgument(1)] bool initialState, ref bool __result)
     {
         InitialState = initialState;
@@ -39,7 +39,7 @@ public static class GameManagerSerializeFix
     }
 }
 [HarmonyPatch(typeof(LogicOptions), nameof(LogicOptions.Serialize))]
-class LogicOptionsSerializePatch
+internal static class LogicOptionsSerializePatch
 {
     public static bool Prefix(ref bool __result)
     {

@@ -1,5 +1,5 @@
 namespace BHR;
-internal class GuardAngelPatch
+internal static class GuardAngelPatch
 {
     [HarmonyPatch(typeof(MeetingIntroAnimation), nameof(MeetingIntroAnimation.Start))]
     public static class ProtectedRecentlyPatch

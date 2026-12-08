@@ -1,6 +1,6 @@
 namespace BHR;
 
-public class AirshipElectricalDoors
+public static class AirshipElectricalDoors
 {
     private static ElectricalDoors Instance
         => ShipStatus.Instance.Systems[SystemTypes.Decontamination].CastFast<ElectricalDoors>();
@@ -36,7 +36,7 @@ public class AirshipElectricalDoors
     // 11: LeftDoorBottom
 }
 [HarmonyPatch(typeof(ElectricalDoors), nameof(ElectricalDoors.Initialize))]
-class ElectricalDoorsInitializePatch
+public static class ElectricalDoorsInitializePatch
 {
     public static void Postfix(/*ElectricalDoors __instance*/)
     {

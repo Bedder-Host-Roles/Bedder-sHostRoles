@@ -25,7 +25,7 @@ using BHR.GameModes;
 
 namespace BHR.Patches;
 
-internal class Command(string commandKey, string arguments, string description, Command.UsageLevels usageLevel, Command.UsageTimes usageTime, Action<PlayerControl, string, string, string[]> action, bool isCanceled, bool alwaysHidden, string[] argsDescriptions = null, CustomRoles[] requiredRole = null, bool requiresCmdPrefix = false)
+public class Command(string commandKey, string arguments, string description, Command.UsageLevels usageLevel, Command.UsageTimes usageTime, Action<PlayerControl, string, string, string[]> action, bool isCanceled, bool alwaysHidden, string[] argsDescriptions = null, CustomRoles[] requiredRole = null, bool requiresCmdPrefix = false)
 {
     public enum UsageLevels
     {
@@ -56,11 +56,11 @@ internal class Command(string commandKey, string arguments, string description, 
         AfterDeathOrLobby
     }
 
-    public static Dictionary<string, Command> AllCommands {get;} = [];
+    public static readonly Dictionary<string, Command> AllCommands = [];
     public static HashSet<string> AllAliases {get; private set;} = [];
 
     public string CommandKey => commandKey;
-    public HashSet<string> CommandForms;
+    public readonly HashSet<string> CommandForms = [];
     public string Arguments => arguments;
     public string Description => description;
     public string[] ArgsDescriptions => argsDescriptions ?? [];
@@ -156,7 +156,7 @@ internal class Command(string commandKey, string arguments, string description, 
 
     private void GetCrossLangAliases()
     {
-        CommandForms = [];
+        CommandForms.Clear();
         foreach (var lang in EnumHelper.GetAllValues<SupportedLangs>())
         {
             var names = GetString(CommandKey, lang).Split("|");
@@ -352,36 +352,16 @@ internal static class ChatCommands
         */
     }
 
-    public static bool Prefix(ChatController __instance)
+    private static bool HandleCommand(string text, string originalText, bool cmdPrefix)
     {
-        if (__instance.quickChatField.visible) return true;
-
-        __instance.freeChatField.textArea.text = __instance.freeChatField.textArea.text.Replace("\b", string.Empty).Replace("\r", string.Empty);
-
-        __instance.timeSinceLastMessage = 3f;
-
-        var canceled = false;
-
-        string text = __instance.freeChatField.textArea.text.Trim();
-        string originalText = text;
-
-        bool cmdPrefix = text.StartsWith("/cmd ");
-        if (cmdPrefix)
-        {
-            text = text[5..];
-            if (!text.StartsWith('/')) text = "/" + text;
-            canceled = true;
-        }
-        var cancelVal = string.Empty;
-
         if (Blackmailer.CheckBlackmaile(PlayerControl.LocalPlayer) && PlayerControl.LocalPlayer.IsAlive())
         {
-            goto Canceled;
+            return false;
         }
         if (Exorcist.IsExorcismCurrentlyActive() && PlayerControl.LocalPlayer.IsAlive())
         {
             Exorcist.ExorcisePlayer(PlayerControl.LocalPlayer);
-            goto Canceled;
+            return false;
         }
 
         if (ChatHistory.Count == 0 || ChatHistory[^1] != originalText)
@@ -409,28 +389,53 @@ internal static class ChatCommands
                 Main.IsChatCommand = true;
 
                 if (!command.CanUseCommand(PlayerControl.LocalPlayer, sendErrorMessage: true))
-                    goto Canceled;
+                    return false;
 
                 if (command.RequiresCmdPrefix && !cmdPrefix)
                 {
                     Utils.SendMessage("\n", PlayerControl.LocalPlayer.PlayerId, GetString($"Commands.RequiresCmdPrefix"));
-                    goto Canceled;
+                    return false;
                 }
                 command.Action(PlayerControl.LocalPlayer, key, text, args);
-                if (command.IsCanceled) goto Canceled;
+                if (command.IsCanceled) return false;
 
                 break;
             }
         }
 
         if (string.IsNullOrWhiteSpace(text))
-            goto Canceled;
+            return false;
+        
+        return true;
+    }
 
-        goto Skip;
-    Canceled:
-        Main.IsChatCommand = false;
-        canceled = true;
-    Skip:
+    public static bool Prefix(ChatController __instance)
+    {
+        if (__instance.quickChatField.visible) return true;
+
+        __instance.freeChatField.textArea.text = __instance.freeChatField.textArea.text.Replace("\b", string.Empty).Replace("\r", string.Empty);
+
+        __instance.timeSinceLastMessage = 3f;
+
+        var canceled = false;
+
+        string text = __instance.freeChatField.textArea.text.Trim();
+        string originalText = text;
+
+        bool cmdPrefix = text.StartsWith("/cmd ");
+        if (cmdPrefix)
+        {
+            text = text[5..];
+            if (!text.StartsWith('/')) text = "/" + text;
+            canceled = true;
+        }
+        var cancelVal = string.Empty;
+
+        if (!HandleCommand(text, originalText, cmdPrefix))
+        {
+            Main.IsChatCommand = false;
+            canceled = true;
+        }
 
         if (ExileController.Instance)
             canceled = true;

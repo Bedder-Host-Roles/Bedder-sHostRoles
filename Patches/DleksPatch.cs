@@ -14,7 +14,7 @@ namespace BHR.Patches;
 [HarmonyPatch(typeof(AmongUsClient._CoStartGameHost_d__28), nameof(AmongUsClient._CoStartGameHost_d__28.MoveNext))]
 public static class DleksPatch
 {
-    private static bool Prefix(AmongUsClient._CoStartGameHost_d__28 __instance, ref bool __result)
+    public static bool Prefix(AmongUsClient._CoStartGameHost_d__28 __instance, ref bool __result)
     {
         if (GameStates.IsNormalGame) return true;
 
@@ -47,7 +47,7 @@ public static class DleksPatch
     }
 }
 [HarmonyPatch(typeof(GameStartManager))]
-class AllMapIconsPatch
+internal static class AllMapIconsPatch
 {
     // Vanilla players getting error when trying get dleks map icon
     [HarmonyPatch(nameof(GameStartManager.Start)), HarmonyPostfix]
@@ -82,9 +82,9 @@ class AllMapIconsPatch
     }
 }
 [HarmonyPatch(typeof(StringOption), nameof(StringOption.Start))]
-class AutoSelectDleksPatch
+internal static class AutoSelectDleksPatch
 {
-    private static void Postfix(StringOption __instance)
+    public static void Postfix(StringOption __instance)
     {
         if (__instance.Title == StringNames.GameMapName)
         {

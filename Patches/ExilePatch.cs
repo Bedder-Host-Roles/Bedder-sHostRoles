@@ -8,9 +8,9 @@ namespace BHR;
 
 class ExileControllerWrapUpPatch
 {
-    public static NetworkedPlayerInfo AntiBlackout_LastExiled;
+    public static NetworkedPlayerInfo AntiBlackout_LastExiled {get; set;}
     [HarmonyPatch(typeof(ExileController), nameof(ExileController.Begin))]
-    class ExileControllerBeginPatch
+    public static class ExileControllerBeginPatch
     {
         // This patch is to show exile string for modded players
         public static void Postfix(ExileController __instance, [HarmonyArgument(0)] ExileController.InitProperties init)
@@ -22,7 +22,7 @@ class ExileControllerWrapUpPatch
     }
 
     [HarmonyPatch(typeof(ExileController), nameof(ExileController.WrapUp))]
-    class BaseExileControllerPatch
+    public static class BaseExileControllerPatch
     {
         public static void Prefix()
         {
@@ -44,10 +44,28 @@ class ExileControllerWrapUpPatch
                 WrapUpFinalizer(__instance.initData.networkedPlayer);
             }
         }
+
+        private static void CheckAndDoRandomSpawn()
+        {
+            if (!AmongUsClient.Instance.AmHost) return;
+            if (RandomSpawn.IsRandomSpawn() || Options.CurrentGameMode == CustomGameMode.FFA)
+            {
+                RandomSpawn.SpawnMap spawnMap = Utils.GetActiveMapName() switch
+                {
+                    MapNames.Skeld => new RandomSpawn.SkeldSpawnMap(),
+                    MapNames.MiraHQ => new RandomSpawn.MiraHQSpawnMap(),
+                    MapNames.Polus => new RandomSpawn.PolusSpawnMap(),
+                    MapNames.Dleks => new RandomSpawn.DleksSpawnMap(),
+                    MapNames.Fungle => new RandomSpawn.FungleSpawnMap(),
+                    _ => null,
+                };
+                if (spawnMap != null) Main.EnumeratePlayerControls().Do(spawnMap.RandomTeleport);
+            }
+        }
     }
 
     [HarmonyPatch(typeof(AirshipExileController._WrapUpAndSpawn_d__11), nameof(AirshipExileController._WrapUpAndSpawn_d__11.MoveNext))]
-    class AirshipExileControllerPatch
+    public static class AirshipExileControllerPatch
     {
         public static void Postfix(AirshipExileController._WrapUpAndSpawn_d__11 __instance, ref bool __result)
         {
@@ -71,23 +89,7 @@ class ExileControllerWrapUpPatch
         }
     }
 
-    private static void CheckAndDoRandomSpawn()
-    {
-        if (!AmongUsClient.Instance.AmHost) return;
-        if (RandomSpawn.IsRandomSpawn() || Options.CurrentGameMode == CustomGameMode.FFA)
-        {
-            RandomSpawn.SpawnMap spawnMap = Utils.GetActiveMapName() switch
-            {
-                MapNames.Skeld => new RandomSpawn.SkeldSpawnMap(),
-                MapNames.MiraHQ => new RandomSpawn.MiraHQSpawnMap(),
-                MapNames.Polus => new RandomSpawn.PolusSpawnMap(),
-                MapNames.Dleks => new RandomSpawn.DleksSpawnMap(),
-                MapNames.Fungle => new RandomSpawn.FungleSpawnMap(),
-                _ => null,
-            };
-            if (spawnMap != null) Main.EnumeratePlayerControls().Do(spawnMap.RandomTeleport);
-        }
-    }
+    
     private static void WrapUpPostfix(NetworkedPlayerInfo exiled)
     {
         if (AntiBlackout.BlackOutIsActive) exiled = AntiBlackout_LastExiled;
@@ -223,18 +225,12 @@ class ExileControllerWrapUpPatch
 
                 _ = new LateTask(() =>
                 {
-                    foreach (var player in Main.EnumerateAlivePlayerControls())
+                    foreach (var player in Main.EnumerateAlivePlayerControls().Where(p => p.GetRoleClass() is not DefaultSetup && p.GetRoleClass().ThisRoleBase.GetRoleTypesDirect() is RoleTypes.Impostor or RoleTypes.Phantom or RoleTypes.Shapeshifter or RoleTypes.Viper))
                     {
-                        if (player.GetRoleClass() is not DefaultSetup)
+                        player.ResetKillCooldown();
+                        if (Main.AllPlayerKillCooldown.TryGetValue(player.PlayerId, out var killTimer) && (killTimer - 2f) > 0f)
                         {
-                            if (player.GetRoleClass().ThisRoleBase.GetRoleTypesDirect() is RoleTypes.Impostor or RoleTypes.Phantom or RoleTypes.Shapeshifter or RoleTypes.Viper)
-                            {
-                                player.ResetKillCooldown();
-                                if (Main.AllPlayerKillCooldown.TryGetValue(player.PlayerId, out var killTimer) && (killTimer - 2f) > 0f)
-                                {
-                                    player.SetKillCooldown(killTimer - 2f);
-                                }
-                            }
+                            player.SetKillCooldown(killTimer - 2f);
                         }
                     }
                 }, 1f, $"Fix Kill Cooldown Task after meeting");
@@ -261,7 +257,7 @@ class ExileControllerWrapUpPatch
     }
 
     [HarmonyPatch(typeof(PbExileController), nameof(PbExileController.PlayerSpin))]
-    class PolusExileHatFixPatch
+    public static class PolusExileHatFixPatch
     {
         public static void Prefix(PbExileController __instance)
         {

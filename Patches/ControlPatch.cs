@@ -9,7 +9,7 @@ using static BHR.Translator;
 namespace BHR;
 
 [HarmonyPatch(typeof(ControllerManager), nameof(ControllerManager.Update))]
-internal class ControllerManagerUpdatePatch
+internal static class ControllerManagerUpdatePatch
 {
     private static readonly (int, int)[] resolutions = [(480, 270), (640, 360), (800, 450), (1280, 720), (1600, 900), (1920, 1080)];
     private static int resolutionIndex = 0;
@@ -221,7 +221,7 @@ internal class ControllerManagerUpdatePatch
             }
 
             // Search Bar in Menu "Press Enter" alternative function
-            if (GetKeysDown(KeyCode.Return) && GameSettingMenuPatch.Instance != null && GameSettingMenuPatch.Instance.isActiveAndEnabled == true)
+            if (GetKeysDown(KeyCode.Return) && GameSettingMenuPatch.Instance != null && GameSettingMenuPatch.Instance.isActiveAndEnabled)
             {
                 GameSettingMenuPatch._SearchForOptions?.Invoke();
             }
@@ -290,7 +290,7 @@ internal class ControllerManagerUpdatePatch
             // Reset all BHR Settings to Default
             if (GameStates.IsLobby && GetKeysDown(KeyCode.LeftControl, KeyCode.LeftShift, KeyCode.Return, KeyCode.Delete))
             {
-                OptionItem.AllOptions.ToArray().Where(x => x.Id > 0).Do(x => x.SetValueNoRpc(x.DefaultValue));
+                OptionItem.AllOptions.DoIf(x => x.Id > 0, x => x.SetValueNoRpc(x.DefaultValue));
                 Logger.SendInGame(GetString("RestBHRSetting"));
             }
 
@@ -438,7 +438,7 @@ internal class ControllerManagerUpdatePatch
 }
 
 [HarmonyPatch(typeof(ConsoleJoystick), nameof(ConsoleJoystick.HandleHUD))]
-internal class ConsoleJoystickHandleHUDPatch
+internal static class ConsoleJoystickHandleHUDPatch
 {
     public static void Postfix()
     {
@@ -446,7 +446,7 @@ internal class ConsoleJoystickHandleHUDPatch
     }
 }
 [HarmonyPatch(typeof(KeyboardJoystick), nameof(KeyboardJoystick.HandleHud))]
-internal class KeyboardJoystickHandleHUDPatch
+internal static class KeyboardJoystickHandleHUDPatch
 {
     public static void Postfix()
     {
@@ -454,19 +454,19 @@ internal class KeyboardJoystickHandleHUDPatch
     }
 }
 
-internal class HandleHUDPatch
+internal static class HandleHUDPatch
 {
     public static void Postfix(Rewired.Player player)
     {
         if (!GameStates.IsInGame) return;
         if (GameStates.IsHideNSeek) return;
-        if (player.GetButtonDown(8) && // 8:キルボタンのactionId
+        if (player.GetButtonDown(8) && // 8:actionId for Kill Button
         PlayerControl.LocalPlayer.Data?.Role?.IsImpostor == false &&
         PlayerControl.LocalPlayer.CanUseKillButton())
         {
             DestroyableSingleton<HudManager>.Instance.KillButton.DoClick();
         }
-        if (player.GetButtonDown(50) && // 50:インポスターのベントボタンのactionId
+        if (player.GetButtonDown(50) && // 50:actionId for Impostor Vent Button
         PlayerControl.LocalPlayer.Data?.Role?.IsImpostor == false &&
         PlayerControl.LocalPlayer.CanUseImpostorVentButton())
         {

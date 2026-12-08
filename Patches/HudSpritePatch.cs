@@ -15,7 +15,7 @@ public static class CustomButton
 public static class HudSpritePatch
 {
     private static Sprite OriginalKill;
-    public static Sprite OriginalAbility;
+    public static Sprite OriginalAbility {get; set;}
     private static Sprite OriginalImpVent;
     private static Sprite OriginalReport;
     private static Sprite OriginalSabotage;
@@ -48,26 +48,23 @@ public static class HudSpritePatch
         Sprite newSabotageButton = OriginalSabotage;
 
         var playerRoleClass = localPlayer.GetRoleClass();
-        if (playerRoleClass == null) goto EndOfSelectImg;
+        if (playerRoleClass != null)
+        {
+            if (playerRoleClass?.GetKillButtonSprite(localPlayer, shapeshifting) is Sprite killbutton)
+                newKillButton = killbutton;
 
-        if (playerRoleClass?.GetKillButtonSprite(localPlayer, shapeshifting) is Sprite killbutton)
-            newKillButton = killbutton;
+            if (playerRoleClass?.ImpostorVentButtonSprite(localPlayer) is Sprite Ventbutton)
+                newVentButton = Ventbutton;
 
-        if (playerRoleClass?.ImpostorVentButtonSprite(localPlayer) is Sprite Ventbutton)
-            newVentButton = Ventbutton;
+            if (playerRoleClass?.GetAbilityButtonSprite(localPlayer, shapeshifting) is Sprite Abilitybutton)
+                newAbilityButton = Abilitybutton;
 
-        if (playerRoleClass?.GetAbilityButtonSprite(localPlayer, shapeshifting) is Sprite Abilitybutton)
-            newAbilityButton = Abilitybutton;
+            if (playerRoleClass?.ReportButtonSprite is Sprite Reportbutton)
+                newReportButton = Reportbutton;
 
-        if (playerRoleClass?.ReportButtonSprite is Sprite Reportbutton)
-            newReportButton = Reportbutton;
-
-        if (playerRoleClass?.SabotageButtonSprite is Sprite Sabotagebutton)
-            newSabotageButton = Sabotagebutton;
-
-        // CustomButton.Get("Paranoid"); for Paranoid
-
-        EndOfSelectImg:
+            if (playerRoleClass?.SabotageButtonSprite is Sprite Sabotagebutton)
+                newSabotageButton = Sabotagebutton;
+        }
 
         // Set custom icon for Kill button
         __instance.KillButton.graphic.sprite = newKillButton;

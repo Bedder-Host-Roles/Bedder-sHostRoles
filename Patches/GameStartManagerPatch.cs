@@ -18,18 +18,18 @@ public static class GameStartManagerMinPlayersPatch
         __instance.MinPlayers = 1;
     }
 }
-public class GameStartManagerPatch
+public static class GameStartManagerPatch
 {
-    public static float timer = 600f;
-    public static long joinedTime = Utils.GetTimeStamp();
+    public static float timer {get; set;} = 600f;
+    public static long joinedTime {get; set;} = Utils.GetTimeStamp();
     private static Vector3 GameStartTextlocalPosition;
     private static TextMeshPro warningText;
     private static TextMeshPro timerText;
     private static PassiveButton cancelButton;
     [HarmonyPatch(typeof(GameStartManager), nameof(GameStartManager.Start))]
-    public class GameStartManagerStartPatch
+    public static class GameStartManagerStartPatch
     {
-        public static TextMeshPro HideName;
+        public static TextMeshPro HideName {get; set;}
         public static void Postfix(GameStartManager __instance)
         {
             GameStartManagerUpdatePatch.AlredyBegin = false;
@@ -118,12 +118,13 @@ public class GameStartManagerPatch
     [HarmonyPatch(typeof(GameStartManager), nameof(GameStartManager.Update))]
     public static class GameStartManagerUpdatePatch
     {
-        public static bool AlredyBegin = false;
+        public static bool AlredyBegin {get; set;} = false;
         private static bool update = false;
-        private static string currentText = "";
-        public static float exitTimer = -1f;
-        private static float minWait, maxWait;
-        private static int minPlayer;
+        private static string currentText {get; set;} = "";
+        public static float exitTimer {get; set;} = -1f;
+        private static float minWait {get; set;}
+        private static float maxWait {get; set;}
+        private static int minPlayer {get; set;}
         public static void Prefix(GameStartManager __instance)
         {
             if (__instance == null || LobbyBehaviour.Instance == null) return;
@@ -155,14 +156,11 @@ public class GameStartManagerPatch
                     Main.updateTime = 0;
                     if (!GameStates.IsCountDown)
                     {
-                        if (Options.ImmediateAutoStart.GetBool())
+                        if (Options.ImmediateAutoStart.GetBool() && ((GameData.Instance.PlayerCount >= Options.StartWhenPlayersReach.GetInt() && Options.StartWhenPlayersReach.GetInt() > 1) ||
+                                (timer <= Options.StartWhenTimerLowerThan.GetInt() && Options.StartWhenTimerLowerThan.GetInt() > 0)))
                         {
-                            if ((GameData.Instance.PlayerCount >= Options.StartWhenPlayersReach.GetInt() && Options.StartWhenPlayersReach.GetInt() > 1) ||
-                                (timer <= Options.StartWhenTimerLowerThan.GetInt() && Options.StartWhenTimerLowerThan.GetInt() > 0))
-                            {
-                                BeginGameAutoStart(Options.ImmediateStartTimer.GetInt());
-                                return;
-                            }
+                            BeginGameAutoStart(Options.ImmediateStartTimer.GetInt());
+                            return;
                         }
 
                         if ((GameData.Instance.PlayerCount >= minPlayer && timer <= minWait) || timer <= maxWait)
@@ -301,7 +299,7 @@ public class GameStartManagerPatch
     }
 }
 [HarmonyPatch(typeof(GameStartManager), nameof(GameStartManager.BeginGame))]
-public class GameStartManagerBeginGamePatch
+public static class GameStartManagerBeginGamePatch
 {
     public static bool Prefix(GameStartManager __instance)
     {
@@ -351,12 +349,6 @@ public class GameStartManagerBeginGamePatch
             else if (GameStates.IsHideNSeek)
                 Main.HideNSeekOptions.MapId = 3;
         }
-
-        //if (GameStates.IsNormalGame && Options.IsActiveDleks)
-        //{
-        //    Logger.SendInGame(GetString("Warning.BrokenVentsInDleksSendInGame"));
-        //    Utils.SendMessage(GetString("Warning.BrokenVentsInDleksMessage"), title: Utils.ColorString(Utils.GetRoleColor(CustomRoles.NiceMini), GetString("WarningTitle")));
-        //}
 
         IGameOptions opt = GameStates.IsNormalGame
             ? Main.NormalOptions.CastFast<IGameOptions>()
@@ -453,7 +445,7 @@ public class GameStartManagerBeginGamePatch
     }
 }
 [HarmonyPatch(typeof(GameStartManager), nameof(GameStartManager.ResetStartState))]
-class ResetStartStatePatch
+internal static class ResetStartStatePatch
 {
     public static void Prefix(GameStartManager __instance)
     {
@@ -472,7 +464,7 @@ class ResetStartStatePatch
     }
 }
 [HarmonyPatch(typeof(IGameOptionsExtensions), nameof(IGameOptionsExtensions.GetAdjustedNumImpostors))]
-class UnrestrictedNumImpostorsPatch
+internal static class UnrestrictedNumImpostorsPatch
 {
     public static bool Prefix(ref int __result)
     {

@@ -3,9 +3,10 @@ using System;
 namespace BHR;
 
 [HarmonyPatch(typeof(HashRandom))]
-class HashRandomPatch
+internal static class HashRandomPatch
 {
     [HarmonyPatch(nameof(HashRandom.FastNext)), HarmonyPrefix]
+    [HarmonyPatch(nameof(HashRandom.Next), new Type[] { typeof(int) })]
     static bool FastNext_Prefix([HarmonyArgument(0)] int maxInt, ref int __result)
     {
         if (IRandom.Instance is HashRandomWrapper) return true;
@@ -14,15 +15,7 @@ class HashRandomPatch
 
         return false;
     }
-    [HarmonyPatch(nameof(HashRandom.Next), new Type[] { typeof(int) }), HarmonyPrefix]
-    static bool MaxNext_Prefix([HarmonyArgument(0)] int maxInt, ref int __result)
-    {
-        if (IRandom.Instance is HashRandomWrapper) return true;
-
-        __result = IRandom.Instance.Next(maxInt);
-
-        return false;
-    }
+    
     [HarmonyPatch(nameof(HashRandom.Next), new Type[] { typeof(int), typeof(int) }), HarmonyPrefix]
     static bool MinMaxNext_Prefix([HarmonyArgument(0)] int minInt, [HarmonyArgument(1)] int maxInt, ref int __result)
     {
