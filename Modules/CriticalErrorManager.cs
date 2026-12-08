@@ -19,7 +19,7 @@ public static class CriticalErrorManager
     }
     public static void SetCriticalError(string reason, bool whileLoading, string sourseError = "")
     {
-        Logger.Fatal($"Error: {reason} - triggered critical error", "Anti-black");
+        Logger.Fatal($"Error: {reason} - triggered critical error", "Anti-blackout");
         IsError = true;
 
         if (!whileLoading) return;
@@ -40,7 +40,7 @@ public static class CriticalErrorManager
         ErrorFromRpc = true;
         ModdedPlayerId = reader.ReadByte();
 
-        Logger.Fatal($"Modded client: {player?.Data?.PlayerName}({ModdedPlayerId}): triggered critical error: {reader.ReadString()}", "Anti-black");
+        Logger.Fatal($"Modded client: {player?.Data?.PlayerName}({ModdedPlayerId}): triggered critical error: {reader.ReadString()}", "Anti-blackout");
         Logger.Error($"Error: {reader.ReadString()}", "CriticalErrorManager");
 
         ChatUpdatePatch.DoBlockChat = true;

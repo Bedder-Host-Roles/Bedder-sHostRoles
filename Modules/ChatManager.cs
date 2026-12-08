@@ -6,7 +6,6 @@ using BHR.Modules.Rpc;
 using BHR.Patches;
 using BHR.Roles.Impostor;
 using static BHR.Options;
-using static BHR.Translator;
 
 namespace BHR.Modules.ChatManager
 {
@@ -101,22 +100,18 @@ namespace BHR.Modules.ChatManager
 
             if ((operate == 1 || Blackmailer.CheckBlackmaile(player)) && player.IsAlive())
             {
-                Logger.Info($"包含特殊信息，不记录", "ChatManager");
                 Cancel = true;
             }
             else if (operate == 2)
             {
-                Logger.Info($"指令{msg}，不记录", "ChatManager");
                 Cancel = false;
             }
             else if (operate == 4)
             {
-                Logger.Info($"指令{msg}，不记录", "ChatManager");
                 SendPreviousMessagesToAll();
             }
             else if (operate == 5)
             {
-                Logger.Info($"system message{msg}，不记录", "ChatManager");
                 Cancel = true;
             }
             else if (operate == 3)
@@ -125,14 +120,13 @@ namespace BHR.Modules.ChatManager
                 {
                     if (HideExileChat.GetBool())
                     {
-                        Logger.Info($"Message sent in exiling screen, spamming the chat", "ChatManager");
+                        Logger.Info($"Message sent in exiling screen, spamming the chat", nameof(ChatManager));
                         _ = new LateTask(SendPreviousMessagesToAll, 0.3f, "Spamming the chat");
                     }
                     return;
                 }
                 if (!player.IsAlive()) return;
                 message = msg;
-                //Logger.Warn($"Logging msg : {message}","Checking Exile");
                 var newChatEntry = (player.PlayerId, message);
                 chatHistory.Add(newChatEntry);
 

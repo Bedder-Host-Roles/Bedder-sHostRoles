@@ -1184,7 +1184,7 @@ class FixedUpdateInNormalGamePatch
             if (!lowLoad && !Main.DoBlockNameChange)
                 Utils.ApplySuffix(player);
 
-            bool shouldChangeGamePublic = (ModUpdater.hasUpdate && ModUpdater.forceUpdate) || ModUpdater.isBroken || !Main.AllowPublicRoom || !VersionChecker.IsSupported;
+            bool shouldChangeGamePublic = (ModUpdater.hasUpdate && ModUpdater.ForceUpdate) || ModUpdater.isBroken || !Main.AllowPublicRoom || !VersionChecker.IsSupported;
             if (shouldChangeGamePublic && amongUsClient.IsGamePublic)
             {
                 amongUsClient.ChangeGamePublic(false);

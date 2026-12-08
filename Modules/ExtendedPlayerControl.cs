@@ -264,7 +264,7 @@ public static class ExtendedPlayerControl
                 }
             }
         }
-        Logger.Info($"{player.GetNameWithRole()}'s role basis was changed to {newRoleType} ({newCustomRole}) newRoleIsDesync: {newCustomRole.IsDesyncRole()}", "RpcChangeRoleBasis");
+        Logger.Info($"{player.GetNameWithRole()}'s role basis was changed to {newRoleType} ({newCustomRole}) newRoleIsDesync: {newCustomRole.IsDesyncRole()}", nameof(RpcChangeRoleBasis));
     }
 
     /// <summary>
@@ -347,7 +347,7 @@ public static class ExtendedPlayerControl
     {
         if (!GameStates.IsMeeting)
         {
-            Logger.Info($"Cancelled RpcCastVote for {player?.Data.PlayerName} because there is no meeting", "ExtendedPlayerControls.RPCCastVote");
+            Logger.Info($"Cancelled RpcCastVote for {player?.Data.PlayerName} because there is no meeting", nameof(RpcCastVote));
             return;
         }
         if (player == null) return;
@@ -373,7 +373,7 @@ public static class ExtendedPlayerControl
         {
             if (meeting == null)
             {
-                Logger.Info($"Cannot be cleared because meetinghud is null", "RpcClearVoteDelay");
+                Logger.Info($"Cannot be cleared because meetinghud is null", nameof(RpcClearVoteDelay));
                 return;
             }
             if (AmongUsClient.Instance.ClientId == clientId)
@@ -414,7 +414,7 @@ public static class ExtendedPlayerControl
             Main.LastNotifyNames[(player.PlayerId, seer.PlayerId)] = name;
         }
 
-        Logger.Info($"Set:{player?.Data?.PlayerName}:{name} for All", "RpcSetNameEx");
+        Logger.Info($"Set:{player?.Data?.PlayerName}:{name} for All", nameof(RpcSetNameEx));
         player.RpcSetName(name);
     }
 
@@ -426,15 +426,15 @@ public static class ExtendedPlayerControl
         if (seer == null) seer = player;
 
         name = SanitizePlayerName(name);
-        Logger.Info($"Call:{player?.Data?.PlayerName}{player.PlayerId}:{Main.LastNotifyNames[(player.PlayerId, seer.PlayerId)]} => {name} for {seer?.GetNameWithRole()?.RemoveHtmlTags()}{seer.PlayerId}", "RpcSetNamePrivate");
+        Logger.Info($"Call:{player?.Data?.PlayerName}{player.PlayerId}:{Main.LastNotifyNames[(player.PlayerId, seer.PlayerId)]} => {name} for {seer?.GetNameWithRole()?.RemoveHtmlTags()}{seer.PlayerId}", nameof(RpcSetNamePrivate));
 
         if (!force && Main.LastNotifyNames[(player.PlayerId, seer.PlayerId)] == name)
         {
-            Logger.Info($"Cancel", "RpcSetNamePrivate");
+            Logger.Info($"Cancel", nameof(RpcSetNamePrivate));
             return;
         }
         Main.LastNotifyNames[(player.PlayerId, seer.PlayerId)] = name;
-        Logger.Info($"Cached", "RpcSetNamePrivate");
+        Logger.Info($"Cached", nameof(RpcSetNamePrivate));
 
         var leftPlayer = OnPlayerLeftPatch.LeftPlayerId;
         if (seer?.PlayerId == leftPlayer || player?.PlayerId == leftPlayer) return;
@@ -444,7 +444,7 @@ public static class ExtendedPlayerControl
 
         var message = new RpcSetNameMessage(player.NetId, player.Data.NetId, name);
         RpcUtils.LateSpecificSendMessage(message, clientId, SendOption.Reliable);
-        Logger.Info($"Set", "RpcSetNamePrivate");
+        Logger.Info($"Set", nameof(RpcSetNamePrivate));
     }
 
     public static string SanitizePlayerName(string name) => name.Replace("color=", string.Empty);
@@ -515,13 +515,13 @@ public static class ExtendedPlayerControl
             var callerMethod = caller.GetMethod();
             string callerMethodName = callerMethod.Name;
             string callerClassName = callerMethod.DeclaringType.FullName;
-            Logger.Warn($"Modded non-host client activated RpcGuardAndKill from {callerClassName}.{callerMethodName}", "RpcGuardAndKill");
+            Logger.Warn($"Modded non-host client activated RpcGuardAndKill from {callerClassName}.{callerMethodName}", nameof(RpcGuardAndKill));
             return;
         }
 
         if (target == null) target = killer;
 
-        Logger.Info($"RpcGuardAndKill for [{killer.PlayerId}]{killer.GetRealName()} => [{target.PlayerId}]{target.GetRealName()}, forObserver: {forObserver}, fromSetKCD: {fromSetKCD}", "RpcGuardAndKill");
+        Logger.Info($"RpcGuardAndKill for [{killer.PlayerId}]{killer.GetRealName()} => [{target.PlayerId}]{target.GetRealName()}, forObserver: {forObserver}, fromSetKCD: {fromSetKCD}", nameof(RpcGuardAndKill));
 
         // Check Observer
         if (ShouldActivateObserverGuardAnimation(Observer.HasEnabled, forObserver, MeetingStates.FirstMeeting))
@@ -566,13 +566,13 @@ public static class ExtendedPlayerControl
 
         if (AntiBlackout.SkipTasks)
         {
-            Logger.Info($"player {player.PlayerId} should reset cooldown ({(time >= 0f ? time : Main.AllPlayerKillCooldown[player.PlayerId])}) while AntiBlackout", "SetKillCooldown");
+            Logger.Info($"player {player.PlayerId} should reset cooldown ({(time >= 0f ? time : Main.AllPlayerKillCooldown[player.PlayerId])}) while AntiBlackout", nameof(SetKillCooldown));
         }
 
         player.SetKillTimer(CD: time);
         if (target == null) target = player;
 
-        Logger.Info($"SetKillCooldown for [{player.PlayerId}]{player.GetRealName()} => [{time}, forceAnime: {forceAnime}", "SetKillCooldown");
+        Logger.Info($"SetKillCooldown for [{player.PlayerId}]{player.GetRealName()} => [{time}, forceAnime: {forceAnime}]", nameof(SetKillCooldown));
 
         if (time >= 0f) Main.AllPlayerKillCooldown[player.PlayerId] = time * 2;
         else Main.AllPlayerKillCooldown[player.PlayerId] *= 2;
@@ -921,8 +921,8 @@ public static class ExtendedPlayerControl
     {
         if (sendInfoInLogs)
         {
-            Logger.Info($" {player.GetNameWithRole().RemoveHtmlTags()} => {position}", "RpcTeleport");
-            Logger.Info($" Player Id: {player.PlayerId}", "RpcTeleport");
+            Logger.Info($" {player.GetNameWithRole().RemoveHtmlTags()} => {position}", nameof(RpcTeleport));
+            Logger.Info($" Player Id: {player.PlayerId}", nameof(RpcTeleport));
         }
 
         // Don't check player status during random spawn
@@ -932,17 +932,17 @@ public static class ExtendedPlayerControl
 
             if (player.inVent || player.MyPhysics.Animations.IsPlayingEnterVentAnimation())
             {
-                Logger.Info($"Target: ({player.GetNameWithRole().RemoveHtmlTags()}) in vent", "RpcTeleport");
+                Logger.Info($"Target: ({player.GetNameWithRole().RemoveHtmlTags()}) in vent", nameof(RpcTeleport));
                 cancelTeleport = true;
             }
             else if (player.onLadder || player.MyPhysics.Animations.IsPlayingAnyLadderAnimation())
             {
-                Logger.Warn($"Teleporting canceled - Target: ({player.GetNameWithRole().RemoveHtmlTags()}) is in on Ladder", "RpcTeleport");
+                Logger.Warn($"Teleporting canceled - Target: ({player.GetNameWithRole().RemoveHtmlTags()}) is in on Ladder", nameof(RpcTeleport));
                 cancelTeleport = true;
             }
             else if (player.inMovingPlat)
             {
-                Logger.Warn($"Teleporting canceled - Target: ({player.GetNameWithRole().RemoveHtmlTags()}) use moving platform (Airship/Fungle)", "RpcTeleport");
+                Logger.Warn($"Teleporting canceled - Target: ({player.GetNameWithRole().RemoveHtmlTags()}) use moving platform (Airship/Fungle)", nameof(RpcTeleport));
                 cancelTeleport = true;
             }
 
@@ -965,14 +965,14 @@ public static class ExtendedPlayerControl
 
         if (!AmongUsClient.Instance.AmHost && !netTransform.AmOwner)
         {
-            Logger.Error($"Canceled RpcTeleport bcz I am not host and not the owner of {player.PlayerId}'s netTransform.", "RpcTeleport");
+            Logger.Error($"Canceled RpcTeleport bcz I am not host and not the owner of {player.PlayerId}'s netTransform.", nameof(RpcTeleport));
             return;
         }
 
         if (!TryGetTeleportSendOption(Main.CurrentServerIsVanilla, Options.BypassRateLimitAC.GetBool(), player.PlayerId,
                 FixedUpdateInNormalGamePatch.BufferTime, FixedUpdateInNormalGamePatch.TeleportBuffer, out var sendOption))
         {
-            Logger.Error($"Canceled RpcTeleport bcz bufferTime is null.", "RpcTeleport");
+            Logger.Error($"Canceled RpcTeleport bcz bufferTime is null.", nameof(RpcTeleport));
             return;
         }
 
@@ -1007,7 +1007,7 @@ public static class ExtendedPlayerControl
         var vents = ShipStatus.Instance.AllVents;
         var vent = vents.RandomElement();
 
-        Logger.Info($" {vent.transform.position}", "RpcVentTeleportPosition");
+        Logger.Info($" {vent.transform.position}", nameof(RpcRandomVentTeleport));
         player.RpcTeleport(new Vector2(vent.transform.position.x, vent.transform.position.y + 0.3636f));
     }
 
@@ -1046,7 +1046,7 @@ public static class ExtendedPlayerControl
             var callerMethod = caller.GetMethod();
             string callerMethodName = callerMethod.Name;
             string callerClassName = callerMethod.DeclaringType.FullName;
-            Logger.Warn($"{callerClassName}.{callerMethodName} tried to retrieve CustomRole, but the target was null", "GetCustomRole");
+            Logger.Warn($"{callerClassName}.{callerMethodName} tried to retrieve CustomRole, but the target was null", nameof(GetCustomRole));
             return CustomRoles.Crewmate;
         }
         return Main.PlayerStates.TryGetValue(player.PlayerId, out var State) ? State.MainRole : CustomRoles.Crewmate;
@@ -1060,7 +1060,7 @@ public static class ExtendedPlayerControl
             var callerMethod = caller.GetMethod();
             string callerMethodName = callerMethod.Name;
             string callerClassName = callerMethod.DeclaringType.FullName;
-            Logger.Warn($"{callerClassName}.{callerMethodName} tried to get CustomSubRole, but the target was null", "GetCustomRole");
+            Logger.Warn($"{callerClassName}.{callerMethodName} tried to get CustomSubRole, but the target was null", nameof(GetCustomSubRoles));
             return [CustomRoles.NotAssigned];
         }
         if (Main.PlayerStates.TryGetValue(player.PlayerId, out var State))
@@ -1080,7 +1080,7 @@ public static class ExtendedPlayerControl
             var callerMethod = caller.GetMethod();
             string callerMethodName = callerMethod.Name;
             string callerClassName = callerMethod.DeclaringType.FullName;
-            Logger.Warn($"{callerClassName}.{callerMethodName} tried to get CountTypes, but the target was null", "GetCountTypes");
+            Logger.Warn($"{callerClassName}.{callerMethodName} tried to get CountTypes, but the target was null", nameof(GetCountTypes));
             return CountTypes.None;
         }
 
@@ -1202,7 +1202,6 @@ public static class ExtendedPlayerControl
     public static void ReactorFlash(this PlayerControl pc, float delay = 0f)
     {
         if (pc == null || pc.AmOwner) return;
-        // Logger.Info($"{pc}", "ReactorFlash");
         var systemtypes = Utils.GetCriticalSabotageSystemType();
         float FlashDuration = Options.KillFlashDuration.GetFloat();
 
@@ -1261,7 +1260,7 @@ public static class ExtendedPlayerControl
         var result = CanUseKillButtonNested(pc);
         if (KillButtonCache.TryGetValue(pc.PlayerId, out var cachedResult) && cachedResult != result)
         {
-            Logger.Info($"CanUseKillButton: {pc.GetNameWithRole()} => {result}", "CanUseKillButton");
+            Logger.Info($"CanUseKillButton: {pc.GetNameWithRole()} => {result}", nameof(CanUseKillButton));
         }
         KillButtonCache[pc.PlayerId] = result;
         return result;
@@ -1272,7 +1271,7 @@ public static class ExtendedPlayerControl
         {
             if (KillButtonCache.TryGetValue(pc.PlayerId, out var cachedResult) && cachedResult)
             {
-                Logger.Info($"CanUseKillButton: {pc.GetNameWithRole()} => false; Player is not alive, eaten, or a doll", "CanUseKillButton");
+                Logger.Info($"CanUseKillButton: {pc.GetNameWithRole()} => false; Player is not alive, eaten, or a doll", nameof(CanUseKillButton));
             }
             return false;
         }
@@ -1702,14 +1701,14 @@ public static class ExtendedPlayerControl
         if (!InfoLong && role == CustomRoles.Nemesis)
             Prefix = Nemesis.CheckCanUseKillButton(player) ? "After" : "Before";
 
-        var Info = (role.IsVanilla() ? "Blurb" : "Info");
+        var Info = role.IsVanilla() ? "Blurb" : "Info";
         return !InfoLong ? GetString($"{Prefix}{text}{Info}") : role.GetInfoLong();
     }
     public static void SetRealKiller(this PlayerControl target, PlayerControl killer, bool NotOverRide = false)
     {
         if (target == null)
         {
-            Logger.Info("target=null", "SetRealKiller");
+            Logger.Info("target=null", nameof(SetRealKiller));
             return;
         }
         var State = Main.PlayerStates[target.PlayerId];
@@ -1892,7 +1891,7 @@ public static class ExtendedPlayerControl
             var recoveryPosition = pc.GetCustomPosition();
             Logger.Info(
                 $"[BHR-BS-FIX] No-corpse recovery for {playerName}; hasDeadGhost={hasDeadGhost}; role={roleType}; position={recoveryPosition}.",
-                "FixBlackScreen");
+                nameof(FixBlackScreen));
 
             var safeSender = CustomRpcSender.Create($"Fix Black Screen For {playerName} (no-corpse)", SendOption.Reliable);
             safeSender.RpcDesyncRepairSystem(pc, systemtype, 128);
@@ -1922,7 +1921,7 @@ public static class ExtendedPlayerControl
                 pc.RpcSetRoleDesync(roleType, targetClientId);
                 pc.SetKillCooldown(Main.AllPlayerKillCooldown.TryGetValue(pc.PlayerId, out var cd) ? Math.Max(cd, 0.1f) : 20f);
                 pc.Notify(GetString("BlackScreenFixCompleteNotify"));
-                Logger.Info($"[BHR-BS-FIX] No-corpse role/HUD recovery sent to {playerName}.", "FixBlackScreen");
+                Logger.Info($"[BHR-BS-FIX] No-corpse role/HUD recovery sent to {playerName}.", nameof(FixBlackScreen));
             }, 1f + (AmongUsClient.Instance.Ping / 1000f));
             return;
         }
@@ -2073,7 +2072,7 @@ public static class ExtendedPlayerControl
             }
 
             repair.SendMessage();
-            Logger.Msg($"[BHR-BS-FIX] EHR-style targeted camera recovery sequence sent to {playerName} (alive={pc.IsAlive()}).", "FixBlackScreen");
+            Logger.Msg($"[BHR-BS-FIX] EHR-style targeted camera recovery sequence sent to {playerName} (alive={pc.IsAlive()}).", nameof(FixBlackScreen));
         }, 1f + (AmongUsClient.Instance.Ping / 1000f));
 
         bool ShouldWait()

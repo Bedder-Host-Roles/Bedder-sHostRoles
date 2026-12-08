@@ -6,11 +6,7 @@ namespace BHR.Modules;
 
 public static class TagManager
 {
-#if ANDROID
-    private static readonly string TAGS_FILE_PATH = Path.Combine(UnityEngine.Application.persistentDataPath, "BHR-DATA", "Tags");
-#else
-    private static readonly string TAGS_FILE_PATH = "./BHR-DATA/Tags";
-#endif
+    private static readonly string TAGS_FILE_PATH = Path.Combine(Main.DataPath, Main.DATA_FOLDER, "Tags");
 
     public static void Init()
     {
@@ -21,13 +17,8 @@ public static class TagManager
     {
         try
         {
-#if ANDROID
-            string dataDirectory = Path.Combine(UnityEngine.Application.persistentDataPath, "BHR-DATA", "Tags");
-            string templateFilePath = Path.Combine(UnityEngine.Application.persistentDataPath, "BHR-DATA", "Tags", "Tag_Template.txt");
-#else
-            string dataDirectory = @"BHR-DATA/Tags";
-            string templateFilePath = @"./BHR-DATA/Tags/Tag_Template.txt";
-#endif
+            string dataDirectory = Path.Combine(Main.DataPath, Main.DATA_FOLDER, "Tags");
+            string templateFilePath = Path.Combine(Main.DataPath, Main.DATA_FOLDER, "Tags", "Tag_Template.txt");
 
             if (!Directory.Exists(dataDirectory)) Directory.CreateDirectory(dataDirectory);
             var defaultTagMsg = GetResourcesTxt($"BHR.Resources.Config.TagTemplate.txt");
@@ -88,17 +79,10 @@ public static class TagManager
 
         if (filePath == null) return string.Empty;
 
-        string temp = "";
         var searchTarget = "TagName:";
-        foreach (var line in File.ReadLines(filePath))
-        {
-            if (line.Contains(searchTarget))
-            {
-                temp = line.Split("TagName:").Skip(1).First().TrimStart();
-                break;
-            }
-        }
-        return temp;
+        if (!File.ReadLines(filePath).Any(l => l.Contains(searchTarget))) return string.Empty;
+
+        return File.ReadLines(filePath).First(l => l.Contains(searchTarget)).Split("TagName:").Skip(1).First().TrimStart();
     }
 
     public static string ReadTagColor(string friendCode)
@@ -114,17 +98,9 @@ public static class TagManager
 
         if (filePath == null) return string.Empty;
 
-        string temp = "";
         var searchTarget = "TagColor:";
-        foreach (var line in File.ReadLines(filePath))
-        {
-            if (line.Contains(searchTarget))
-            {
-                temp = line.Split("TagColor:").Skip(1).First().Trim().TrimEnd();
-                break;
-            }
-        }
-        return temp;
+        if (!File.ReadLines(filePath).Any(l => l.Contains(searchTarget))) return string.Empty;
+        return File.ReadLines(filePath).First(l => l.Contains(searchTarget)).Split("TagColor:").Skip(1).First().Trim().TrimEnd();
     }
 
     public static string ReadColoredTag(string friendCode)
@@ -182,16 +158,10 @@ public static class TagManager
 
         if (filePath == null) return -1;
 
-        string temp = "";
         var searchTarget = "PermissionLevel:";
-        foreach (var line in File.ReadLines(filePath))
-        {
-            if (line.Contains(searchTarget))
-            {
-                temp = line.Split("PermissionLevel:").Skip(1).First().Trim().TrimEnd();
-                break;
-            }
-        }
+        if (!File.ReadLines(filePath).Any(l => l.Contains(searchTarget))) return 0;
+        var line = File.ReadLines(filePath).First(l => l.Contains(searchTarget));
+        var temp = line.Split("PermissionLevel:").Skip(1).First().Trim().TrimEnd();
         _ = int.TryParse(temp, out int result);
         return result;
     }
@@ -210,16 +180,10 @@ public static class TagManager
 
         if (filePath == null) return false;
 
-        string temp = "";
         var searchTarget = "SayCommandAccess:";
-        foreach (var line in File.ReadLines(filePath))
-        {
-            if (line.Contains(searchTarget))
-            {
-                temp = line.Split("SayCommandAccess:").Skip(1).First().Trim().TrimEnd().ToLower();
-                break;
-            }
-        }
+        if (!File.ReadLines(filePath).Any(l => l.Contains(searchTarget))) return false;
+        var line = File.ReadLines(filePath).First(l => l.Contains(searchTarget));
+        var temp = line.Split("SayCommandAccess:").Skip(1).First().Trim().TrimEnd().ToLower();
         if (TruePattern.Any(c => temp.Contains(c))) return true;
         return false;
     }
@@ -237,16 +201,10 @@ public static class TagManager
 
         if (filePath == null) return false;
 
-        string temp = "";
         var searchTarget = "EndCommandAccess:";
-        foreach (var line in File.ReadLines(filePath))
-        {
-            if (line.Contains(searchTarget))
-            {
-                temp = line.Split("EndCommandAccess:").Skip(1).First().Trim().TrimEnd().ToLower();
-                break;
-            }
-        }
+        if (!File.ReadLines(filePath).Any(l => l.Contains(searchTarget))) return false;
+        var line = File.ReadLines(filePath).First(l => l.Contains(searchTarget));
+        var temp = line.Split("EndCommandAccess:").Skip(1).First().Trim().TrimEnd().ToLower();
         if (TruePattern.Any(c => temp.Contains(c))) return true;
         return false;
     }
@@ -264,16 +222,10 @@ public static class TagManager
 
         if (filePath == null) return false;
 
-        string temp = "";
         var searchTarget = "ExecuteCommandAccess:";
-        foreach (var line in File.ReadLines(filePath))
-        {
-            if (line.Contains(searchTarget))
-            {
-                temp = line.Split("ExecuteCommandAccess:").Skip(1).First().Trim().TrimEnd().ToLower();
-                break;
-            }
-        }
+        if (!File.ReadLines(filePath).Any(l => l.Contains(searchTarget))) return false;
+        var line = File.ReadLines(filePath).First(l => l.Contains(searchTarget));
+        var temp = line.Split("ExecuteCommandAccess:").Skip(1).First().Trim().TrimEnd().ToLower();
         if (TruePattern.Any(c => temp.Contains(c))) return true;
         return false;
     }
@@ -291,16 +243,10 @@ public static class TagManager
 
         if (filePath == null) return false;
 
-        string temp = "";
         var searchTarget = "AssignGameMaster:";
-        foreach (var line in File.ReadLines(filePath))
-        {
-            if (line.Contains(searchTarget))
-            {
-                temp = line.Split("AssignGameMaster:").Skip(1).First().Trim().TrimEnd().ToLower();
-                break;
-            }
-        }
+        if (!File.ReadLines(filePath).Any(l => l.Contains(searchTarget))) return false;
+        var line = File.ReadLines(filePath).First(l => l.Contains(searchTarget));
+        var temp = line.Split("AssignGameMaster:").Skip(1).First().Trim().TrimEnd().ToLower();
         if (TruePattern.Any(c => temp.Contains(c))) return true;
         return false;
     }

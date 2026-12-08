@@ -1,9 +1,6 @@
-using System.Collections;
 using System.Diagnostics;
 using System.IO;
 using System.Text.Json;
-using BepInEx.Unity.IL2CPP.Utils.Collections;
-using UnityEngine;
 
 namespace BHR.Modules;
 
@@ -75,7 +72,7 @@ public static class OptionCopier
             _ = new LateTask(DoCoLoadOptionsData, LOAD_SPEED, shoudLog: false);
         }
     }
-    private static IEnumerator<bool> Loader;
+    private static IEnumerator<bool> Loader {get; set;}
     private static IEnumerator<bool> CoLoadOptionsData(SerializablePresetData serializableOptionsData)
     {
         Dictionary<int, Dictionary<string, object>> presetOptions = serializableOptionsData.PresetOptions;
@@ -97,7 +94,6 @@ public static class OptionCopier
                 yield return false;
         }
         OptionItem.SyncAllOptions();
-        yield break;
     }
     /// <summary>Save current options to json file</summary>
     /// <returns>file path saved to</returns>
@@ -176,7 +172,7 @@ public static class OptionCopier
 
     public static string GetValidValues(this OptionItem option)
     {
-        if (option is BooleanOptionItem b)
+        if (option is BooleanOptionItem)
             return "true | false";
 
         if (option is FloatOptionItem f)

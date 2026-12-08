@@ -8,10 +8,10 @@ namespace BHR.Modules
 {
     public static class RehostManager
     {
-        public static GameObject RCountdownText;
-        public static TextMeshPro RCountdownTextText;
-        public static bool IsAutoRehostDone;
-        public static bool ShouldPublic;
+        public static GameObject RCountdownText {get; set;}
+        public static TextMeshPro RCountdownTextText {get; set;}
+        public static bool IsAutoRehostDone {get; set;}
+        public static bool ShouldPublic {get; set;}
         public static void OnDisconnectInternal(DisconnectReasons reason)
         {
             if (!Main.AutoRehost.Value || !DebugModeManager.AmDebugger) return;

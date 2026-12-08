@@ -11,11 +11,7 @@ namespace BHR;
 
 public static class TemplateManager
 {
-#if ANDROID
-    private static readonly string TEMPLATE_FILE_PATH = Path.Combine(UnityEngine.Application.persistentDataPath, "BHR-DATA", "template.txt");
-#else
-    private static readonly string TEMPLATE_FILE_PATH = "./BHR-DATA/template.txt";
-#endif
+    private static readonly string TEMPLATE_FILE_PATH = Path.Combine(Main.DataPath, Main.DATA_FOLDER, "template.txt");
 
     private static readonly Dictionary<string, Func<string>> _replaceDictionaryNormalOptions = new()
     {
@@ -112,13 +108,8 @@ public static class TemplateManager
                 };
             else fileName = "English";
 
-#if ANDROID
-            string dataDirectory = Path.Combine(UnityEngine.Application.persistentDataPath, "BHR-DATA");
-            string defaultTemplatePath = Path.Combine(UnityEngine.Application.persistentDataPath, "BHR-DATA", "Default_Teamplate.txt");
-#else
-        string dataDirectory = @"BHR-DATA";
-        string defaultTemplatePath = @"./BHR-DATA/Default_Teamplate.txt";
-#endif
+            string dataDirectory = Path.Combine(Main.DataPath, Main.DATA_FOLDER);
+            string defaultTemplatePath = Path.Combine(Main.DataPath, Main.DATA_FOLDER, "Default_Teamplate.txt");
 
             if (!Directory.Exists(dataDirectory)) Directory.CreateDirectory(dataDirectory);
             var defaultTemplateMsg = GetResourcesTxt($"BHR.Resources.Config.template.{fileName}.txt");
@@ -164,7 +155,7 @@ public static class TemplateManager
         CreateIfNotExists();
         using StreamReader sr = new(TEMPLATE_FILE_PATH, Encoding.GetEncoding("UTF-8"));
         string text;
-        string[] tmp = [];
+        string[] tmp;
         List<string> sendList = [];
         HashSet<string> tags = [];
         Func<string> playerName = () => "";

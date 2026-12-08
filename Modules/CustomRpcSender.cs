@@ -33,7 +33,7 @@ public class CustomRpcSender
         set
         {
             if (isUnsafe) currentState = value;
-            else Logger.Warn("CurrentState is only allowed to be overwritten when isUnsafe is true", "CustomRpcSender");
+            else Logger.Warn("CurrentState is only allowed to be overwritten when isUnsafe is true", nameof(CustomRpcSender));
         }
     }
     private State currentState = State.BeforeInit;
@@ -53,15 +53,15 @@ public class CustomRpcSender
         this.name = name;
         this.sendOption = sendOption;
         this.isUnsafe = isUnsafe;
-        this.shouldLog = log;
-        this.currentRpcTarget = -2;
-        this.packed = false;
+        shouldLog = log;
+        currentRpcTarget = -2;
+        packed = false;
         onSendDelegate = () => {};
 
         currentState = State.Ready;
         messages = 0;
-        if (this.shouldLog)
-            Logger.Info($"\"{name}\" is ready", "CustomRpcSender");
+        if (shouldLog)
+            Logger.Info($"\"{name}\" is ready", nameof(CustomRpcSender));
     }
     public static CustomRpcSender Create(string name = "No Name Sender", SendOption sendOption = SendOption.None, bool isUnsafe = false, bool log = true)
     {
@@ -77,7 +77,7 @@ public class CustomRpcSender
             var errorMsg = $"Tried to start Message but State is not Ready or InRootPackedMessage (in: \"{name}\")";
 
             if (isUnsafe)
-                Logger.Warn(errorMsg, "CustomRpcSender.Warn");
+                Logger.Warn(errorMsg, nameof(CustomRpcSender));
             else
                 throw new InvalidOperationException(errorMsg);
         }
@@ -87,7 +87,7 @@ public class CustomRpcSender
             var errorMsg = $"Tried to start RPC automatically, but State is InRootPackedMessage and the requested targetClientId is negative. Only GameDataTo messages can be started in this state. (in: \"{name}\")";
 
             if (isUnsafe)
-                Logger.Warn(errorMsg, "CustomRpcSender.Warn");
+                Logger.Warn(errorMsg, nameof(CustomRpcSender));
             else
                 throw new InvalidOperationException(errorMsg);
         }
@@ -138,7 +138,7 @@ public class CustomRpcSender
             var errorMsg = $"Tried to start Message but State is not Ready (in: \"{name}\")";
 
             if (isUnsafe)
-                Logger.Warn(errorMsg, "CustomRpcSender.Warn");
+                Logger.Warn(errorMsg, nameof(CustomRpcSender));
             else
                 throw new InvalidOperationException(errorMsg);
         }
@@ -168,7 +168,7 @@ public class CustomRpcSender
             var errorMsg = $"Tried to exit Message but State is not InRootMessage or InRootPackedMessage (in: \"{name}\")";
 
             if (isUnsafe)
-                Logger.Warn(errorMsg, "CustomRpcSender.Warn");
+                Logger.Warn(errorMsg, nameof(CustomRpcSender));
             else
                 throw new InvalidOperationException(errorMsg);
         }
@@ -224,14 +224,14 @@ public class CustomRpcSender
             var errorMsg = $"Tried to start RPC but State is not InRootMessage (in: \"{name}\")";
 
             if (isUnsafe)
-                Logger.Warn(errorMsg, "CustomRpcSender.Warn");
+                Logger.Warn(errorMsg, nameof(CustomRpcSender));
             else
                 throw new InvalidOperationException(errorMsg);
         }
 
         if (shouldLog)
         {
-            Logger.Info($"Sending RPC: {RPC.GetRpcName(callId)} to {targetNetId}", "CustomRpcSender");
+            Logger.Info($"Sending RPC: {RPC.GetRpcName(callId)} to {targetNetId}", nameof(CustomRpcSender));
         }
 
         ExperimentManager.Record("StartRpc", $"{name}, targetNetId: {targetNetId}, callId: {callId}, currentRpcTarget: {currentRpcTarget}");
@@ -258,7 +258,7 @@ public class CustomRpcSender
             var errorMsg = $"Tried to terminate RPC but State is not InRpc (in: \"{name}\")";
 
             if (isUnsafe)
-                Logger.Warn(errorMsg, "CustomRpcSender.Warn");
+                Logger.Warn(errorMsg, nameof(CustomRpcSender));
             else
                 throw new InvalidOperationException(errorMsg);
         }
@@ -295,7 +295,7 @@ public class CustomRpcSender
             var errorMsg = $"Tried to start RPC automatically, but State is not Ready or InRootPackedMessage or InRootMessage (in: \"{name}\", state: {currentState}) (called from {callerPath}:{callerLine})";
 
             if (isUnsafe)
-                Logger.Warn(errorMsg, "CustomRpcSender.Warn");
+                Logger.Warn(errorMsg, nameof(CustomRpcSender));
             else
                 throw new InvalidOperationException(errorMsg);
         }
@@ -305,7 +305,7 @@ public class CustomRpcSender
             var errorMsg = $"Tried to start RPC automatically, but State is InRootPackedMessage and the requested targetClientId is negative. Only GameDataTo messages can be started in this state. (in: \"{name}\", state: {currentState}) (called from {callerPath}:{callerLine})";
 
             if (isUnsafe)
-                Logger.Warn(errorMsg, "CustomRpcSender.Warn");
+                Logger.Warn(errorMsg, nameof(CustomRpcSender));
             else
                 throw new InvalidOperationException(errorMsg);
         }
@@ -354,15 +354,15 @@ public class CustomRpcSender
             var errorMsg = $"Tried to send RPC but State is not Ready (in: \"{name}\", state: {currentState})";
 
             if (isUnsafe)
-                Logger.Warn(errorMsg, "CustomRpcSender.Warn");
+                Logger.Warn(errorMsg, nameof(CustomRpcSender));
             else
                 throw new InvalidOperationException(errorMsg);
         }
 
         ExperimentManager.Record("SendMessage", $"{name}, Length: {stream.Length}, dispose: {dispose}, sendOption: {sendOption}");
 
-        if (stream.Length >= 1400 && sendOption == SendOption.Reliable && !dispose) Logger.Warn($"Large reliable packet \"{name}\" is sending ({stream.Length} bytes)", "CustomRpcSender");
-        else if (shouldLog || stream.Length > 3) Logger.Info($"\"{name}\" is finished (Length: {stream.Length}, dispose: {dispose}, sendOption: {sendOption})", "CustomRpcSender");
+        if (stream.Length >= 1400 && sendOption == SendOption.Reliable && !dispose) Logger.Warn($"Large reliable packet \"{name}\" is sending ({stream.Length} bytes)", nameof(CustomRpcSender));
+        else if (shouldLog || stream.Length > 3) Logger.Info($"\"{name}\" is finished (Length: {stream.Length}, dispose: {dispose}, sendOption: {sendOption})", nameof(CustomRpcSender));
 
         if (!dispose)
         {
@@ -372,14 +372,14 @@ public class CustomRpcSender
 
                 doneStreams.ForEach(x =>
                 {
-                    if (x.Length >= 1400 && sendOption == SendOption.Reliable) Logger.Warn($"Large reliable packet \"{name}\" is sending ({x.Length} bytes)", "CustomRpcSender");
+                    if (x.Length >= 1400 && sendOption == SendOption.Reliable) Logger.Warn($"Large reliable packet \"{name}\" is sending ({x.Length} bytes)", nameof(CustomRpcSender));
                     else if (shouldLog || x.Length > 3) sb.Append($" | {x.Length}");
 
                     AmongUsClient.Instance.SendOrDisconnect(x);
                     x.Recycle();
                 });
 
-                Logger.Info(sb.ToString(), "CustomRpcSender");
+                Logger.Info(sb.ToString(), nameof(CustomRpcSender));
 
                 doneStreams.Clear();
             }

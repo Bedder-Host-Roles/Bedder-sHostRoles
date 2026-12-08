@@ -6,13 +6,13 @@ namespace BHR;
 
 public static class NameNotifyManager
 {
-    public static Dictionary<byte, Dictionary<string, long>> Notifies = [];
+    public static readonly Dictionary<byte, Dictionary<string, long>> Notifies = [];
     private static long LastUpdate;
     public static bool Notifying(PlayerControl player) => Notifies.ContainsKey(player.PlayerId) && Notifies[player.PlayerId]?.Count > 0;
 
     public static void Reset()
     {
-        Notifies = [];
+        Notifies.Clear();
     }
 
     public static void Notify(this PlayerControl pc, string text, float time = 6f, bool overrideAll = false, bool log = true, SendOption sendOption = SendOption.Reliable)

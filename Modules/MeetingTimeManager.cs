@@ -6,7 +6,7 @@ using BHR.Roles.Neutral;
 
 namespace BHR.Modules;
 
-public class MeetingTimeManager
+public static class MeetingTimeManager
 {
     private static int DiscussionTime;
     private static int VotingTime;

@@ -16,23 +16,23 @@ using IEnumerator = System.Collections.IEnumerator;
 namespace BHR;
 
 [HarmonyPatch]
-public class ModUpdater
+public static class ModUpdater
 {
     private static readonly string URL_Github = "https://api.github.com/repos/Bedder-Host-Roles/Bedder-sHostRoles";
-    public static bool hasUpdate = false;
+    public static bool hasUpdate {get; private set;} = false;
     private static bool firstNotify = true;
-    public static bool forceUpdate = false;
-    public static bool isBroken = false;
-    public static bool isChecked = false;
-    public static bool isFail = false;
-    public static DateTime? latestVersion = null;
-    public static string latestTitleModName = null;
-    public static string latestTitle = null;
-    public static string downloadUrl = null;
-    public static string notice = null;
-    public static GenericPopup InfoPopup;
-    public static GenericPopup InfoPopupV2;
-    public static PassiveButton updateButton;
+    public static bool ForceUpdate {get; private set;} = false;
+    public static bool isBroken {get; private set;} = false;
+    public static bool isChecked {get; private set;} = false;
+    public static bool isFail {get; private set;} = false;
+    public static DateTime? latestVersion {get; private set;} = null;
+    public static string latestTitleModName {get; private set;} = null;
+    public static string latestTitle {get; private set;} = null;
+    public static string downloadUrl {get; private set;} = null;
+    public static string notice {get; private set;} = null;
+    public static GenericPopup InfoPopup {get; private set;}
+    public static GenericPopup InfoPopupV2 {get; private set;}
+    public static PassiveButton updateButton {get; private set;}
     private static CancellationTokenSource downloadCancellationTokenSource = new();
 
     [HarmonyPatch(typeof(MainMenuManager), nameof(MainMenuManager.Start)), HarmonyPostfix, HarmonyPriority(Priority.VeryLow)]
@@ -45,13 +45,12 @@ public class ModUpdater
         Main.Instance.StartCoroutine(PrefixCoroutine());
     }
 
-    public static IEnumerator PrefixCoroutine()
+    private static IEnumerator CheckRelease()
     {
-        Logger.Info("User Facing Version: " + DestroyableSingleton<ReferenceDataManager>.Instance.Refdata.userFacingVersion + " " + Constants.extraBuildVersionInfo, "CheckRelease");
-        Logger.Info("Constants Version: " + string.Format("{0}.{1}.{2}.{3}", Constants.Year, Constants.Month, Constants.Day, Constants.Revision) + " " + Constants.GetBroadcastVersion(), "CheckRelease");
+        Logger.Info("User Facing Version: " + DestroyableSingleton<ReferenceDataManager>.Instance.Refdata.userFacingVersion + " " + Constants.extraBuildVersionInfo, nameof(CheckRelease));
+        Logger.Info("Constants Version: " + string.Format("{0}.{1}.{2}.{3}", Constants.Year, Constants.Month, Constants.Day, Constants.Revision) + " " + Constants.GetBroadcastVersion(), nameof(CheckRelease));
 
         CheckCustomRegions();
-        NewVersionCheck();
         DeleteOldFiles();
         InfoPopup = UnityEngine.Object.Instantiate(Twitch.TwitchManager.Instance.TwitchPopup);
         InfoPopup.name = "InfoPopup";
@@ -63,13 +62,18 @@ public class ModUpdater
         if (!isChecked)
         {
             yield return CheckReleaseFromGithub(Main.BetaBuildURL.Value != "");
-            Logger.Warn("Check for updated results: " + !isFail, "CheckRelease");
-            Logger.Info("hasupdate: " + hasUpdate, "CheckRelease");
-            Logger.Info("forceupdate: " + forceUpdate, "CheckRelease");
-            Logger.Info("downloadUrl: " + downloadUrl, "CheckRelease");
-            Logger.Info("latestVersionl: " + latestVersion, "CheckRelease");
+            Logger.Warn("Check for updated results: " + !isFail, nameof(CheckRelease));
+            Logger.Info("hasupdate: " + hasUpdate, nameof(CheckRelease));
+            Logger.Info("forceupdate: " + ForceUpdate, nameof(CheckRelease));
+            Logger.Info("downloadUrl: " + downloadUrl, nameof(CheckRelease));
+            Logger.Info("latestVersionl: " + latestVersion, nameof(CheckRelease));
             ResetUpdateButton();
         }
+    }
+
+    public static IEnumerator PrefixCoroutine()
+    {
+        yield return CheckRelease();
     }
 
 #if ANDROID
@@ -92,64 +96,52 @@ public class ModUpdater
         var hasCustomRegions = false;
         var forceUpdate = false;
 
-        foreach (var region in regions)
-        {
-            if (region.Name.Contains("Niko233", StringComparison.OrdinalIgnoreCase))
-            {
-                hasCustomRegions = true;
-                break;
-            }
-        }
 
-        foreach (var region in regions)
-        {
-            if (region.Name.Contains("Niko233(NA_US)", StringComparison.OrdinalIgnoreCase) || region.Name.Contains("NikoCat233", StringComparison.OrdinalIgnoreCase))
-            {
-                forceUpdate = true;
-                break;
-            }
-        }
+        if (regions.Any(r => r.Name.Contains("Niko233", StringComparison.OrdinalIgnoreCase)))
+            hasCustomRegions = true;
+
+        if (regions.Any(r => r.Name.Contains("Niko233(NA_US)", StringComparison.OrdinalIgnoreCase) || r.Name.Contains("NikoCat233", StringComparison.OrdinalIgnoreCase)))
+            forceUpdate = true;
 
         if (!hasCustomRegions || forceUpdate)
         {
             Logger.Info("No custom regions found.", "CheckCustomRegions");
-            MoveFile();
+            MoveRegionConfig();
             return;
         }
 
         if (!File.Exists(RegionConfigPath) || !File.Exists(MiniRegionInstallPath))
         {
             Logger.Info("Updating Region file due to it is missing.", "CheckCustomRegions");
-            MoveFile();
-            return;
+            MoveRegionConfig();
         }
 
-        static void MoveFile()
+        static void MoveRegionConfig()
         {
             var assembly = Assembly.GetExecutingAssembly();
             using Stream resourceStream = assembly.GetManifestResourceStream(RegionConfigResource);
             if (resourceStream == null)
             {
-                Logger.Error($"Resource {RegionConfigResource} not found in assembly.", "MoveRegionConfig");
+                Logger.Error($"Resource {RegionConfigResource} not found in assembly.", nameof(MoveRegionConfig));
                 return;
             }
 
             using FileStream fileStream = new(RegionConfigPath, FileMode.Create, FileAccess.Write);
             resourceStream.CopyTo(fileStream);
-            Logger.Info($"Resource {RegionConfigResource} has been moved to {RegionConfigPath}.", "MoveRegionConfig");
+            Logger.Info($"Resource {RegionConfigResource} has been moved to {RegionConfigPath}.", nameof(MoveRegionConfig));
 
             if (!File.Exists(MiniRegionInstallPath))
             {
                 using Stream miniResourceStream = assembly.GetManifestResourceStream(MiniRegionInstallResource);
                 if (miniResourceStream == null)
                 {
-                    Logger.Error($"Resource {MiniRegionInstallResource} not found in assembly.", "MoveRegionConfig");
+                    Logger.Error($"Resource {MiniRegionInstallResource} not found in assembly.", nameof(MoveRegionConfig));
                     return;
                 }
 
                 using FileStream miniFileStream = new(MiniRegionInstallPath, FileMode.Create, FileAccess.Write);
                 miniResourceStream.CopyTo(miniFileStream);
-                Logger.Info($"Resource {MiniRegionInstallResource} has been moved to {MiniRegionInstallPath}.", "MoveRegionConfig");
+                Logger.Info($"Resource {MiniRegionInstallResource} has been moved to {MiniRegionInstallPath}.", nameof(MoveRegionConfig));
             }
         }
     }
@@ -186,7 +178,6 @@ public class ModUpdater
         Stream stream = res.Content.ReadAsStream();
         try
         {
-            //ÞÄÀÕÅûÕåàÕ«╣
             using StreamReader reader = new(stream);
             result = reader.ReadToEnd();
         }
@@ -198,7 +189,7 @@ public class ModUpdater
     }
     public static IEnumerator CheckReleaseFromGithub(bool beta = false)
     {
-        Logger.Warn("Start checking for updates from Github", "CheckRelease");
+        Logger.Warn("Start checking for updates from Github", nameof(CheckReleaseFromGithub));
         string url = URL_Github + "/releases/latest";
 
         UnityWebRequest request = UnityWebRequest.Get(url);
@@ -212,7 +203,7 @@ public class ModUpdater
 
         if (request.result != UnityWebRequest.Result.Success)
         {
-            Logger.Error($"Request failed: {request.error}: {request.result}", "CheckRelease");
+            Logger.Error($"Request failed: {request.error}: {request.result}", nameof(CheckReleaseFromGithub));
             isFail = true;
             yield break;
         }
@@ -239,7 +230,7 @@ public class ModUpdater
             var pluginNum = int.Parse(Main.PluginVersion.Substring(10, 1)) * 10000000 + int.Parse(Main.PluginVersion.Substring(11, 1)) * 1000000 + int.Parse(Main.PluginVersion.Substring(12, 1)) * 100000 + betaNum * 100 + 99;
             var versionNum = int.Parse(tag[0]) * 10000000 + int.Parse(tag[1]) * 1000000 + int.Parse($"{tag[2][0]}") * 100000 + (tag[2].Length > 2 && tag[2][1] == 'b' ? int.Parse(tag[2][2..]) : 999) * 100 + (tag[2].Length > 2 && tag[2][1] == 'a' ? int.Parse(tag[2][2..]) : 99);
 
-            Logger.Info($"Found local version: {pluginNum}; github version: {versionNum}", "CheckRelease");
+            Logger.Info($"Found local version: {pluginNum}; github version: {versionNum}", nameof(CheckReleaseFromGithub));
 
             hasUpdate = versionNum > pluginNum;
 
@@ -254,7 +245,7 @@ public class ModUpdater
                 if (assetName.ToLower() == "BHR.dll")
                 {
                     downloadUrl = assets[i]["browser_download_url"].ToString();
-                    Logger.Info($"Github downloadUrl is set to {downloadUrl}", "CheckRelease");
+                    Logger.Info($"Github downloadUrl is set to {downloadUrl}", nameof(CheckReleaseFromGithub));
                 }
             }
         }
@@ -278,7 +269,6 @@ public class ModUpdater
         request.Dispose();
 
         isFail = false;
-        yield break;
     }
     public static void StartUpdate(string url)
     {
@@ -289,34 +279,7 @@ public class ModUpdater
 #else
     ShowPopup(GetString("updatePleaseWait"), StringNames.Cancel, false);
     Task.Run(() => DownloadDLLAsync(url));
-    return;
 #endif
-    }
-    public static bool NewVersionCheck()
-    {
-        try
-        {
-            var fileName = Assembly.GetExecutingAssembly().Location;
-#if ANDROID
-            if (Directory.Exists(Path.Combine(UnityEngine.Application.persistentDataPath, "TOH_DATA")) &&
-                File.Exists(Path.Combine(UnityEngine.Application.persistentDataPath, "BHR-DATA", "BanWords.txt")))
-            {
-                DirectoryInfo di = new(Path.Combine(UnityEngine.Application.persistentDataPath, "TOH_DATA"));
-#else
-        if (Directory.Exists("TOH_DATA") && File.Exists(@"./BHR-DATA/BanWords.txt"))
-        {
-            DirectoryInfo di = new("TOH_DATA");
-#endif
-                di.Delete(true);
-                Logger.Warn("Deleting old data：TOH_DATA", "NewVersionCheck");
-            }
-        }
-        catch (Exception ex)
-        {
-            Logger.Exception(ex, "NewVersionCheck");
-            return false;
-        }
-        return true;
     }
     public static void StopDownload()
     {
@@ -335,7 +298,6 @@ public class ModUpdater
         InfoPopup.Close();
         yield return new WaitForSecondsRealtime(0.3f);
         DeleteOldFiles();
-        yield break;
     }
     public static void DeleteOldFiles()
     {
@@ -344,13 +306,10 @@ public class ModUpdater
         string[] files = Directory.GetFiles(path, searchPattern);
         try
         {
-            foreach (string filePath in files)
+            foreach (string filePath in files.Where(f => f.EndsWith(".bak") || f.EndsWith(".temp")))
             {
-                if (Path.GetFileName(filePath).EndsWith(".bak") || Path.GetFileName(filePath).EndsWith(".temp"))
-                {
-                    Logger.Info($"{filePath} will be deleted", "DeleteOldFiles");
-                    File.Delete(filePath);
-                }
+                Logger.Info($"{filePath} will be deleted", "DeleteOldFiles");
+                File.Delete(filePath);
             }
         }
         catch (Exception e)

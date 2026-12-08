@@ -10,14 +10,14 @@ namespace BHR;
 
 public static class Translator
 {
-    public static Dictionary<string, Dictionary<int, string>> translateMaps;
+    private static Dictionary<string, Dictionary<int, string>> translateMaps;
     private static readonly Dictionary<SupportedLangs, Dictionary<CustomRoles, string>> ActualRoleNames = [];
     public static readonly Dictionary<CustomRoles, HashSet<string>> CrossLangRoleNames = [];
     public static void Init()
     {
-        Logger.Info("Loading language files...", "Translator");
+        Logger.Info("Loading language files...", nameof(Translator));
         LoadLangs();
-        Logger.Info("Language file loaded successfully", "Translator");
+        Logger.Info("Language file loaded successfully", nameof(Translator));
     }
     public static void LoadLangs()
     {
@@ -34,7 +34,7 @@ public static class Translator
 
             if (jsonFileNames.Length == 0)
             {
-                Logger.Warn("Json Translation files does not exist.", "Translator");
+                Logger.Warn("Json Translation files does not exist.", nameof(Translator));
                 return;
             }
             foreach (string jsonFileName in jsonFileNames)
@@ -59,8 +59,7 @@ public static class Translator
                     }
                     else
                     {
-                        //Logger.Warn(jsonDictionary["HostText"], "Translator");
-                        Logger.Warn($"Invalid JSON format in {jsonFileName}: Missing or invalid 'LanguageID' field.", "Translator");
+                        Logger.Warn($"Invalid JSON format in {jsonFileName}: Missing or invalid 'LanguageID' field.", nameof(Translator));
                     }
                 }
             }
@@ -73,15 +72,13 @@ public static class Translator
         }
         catch (Exception ex)
         {
-            Logger.Error($"Error: {ex}", "Translator");
+            Logger.Error($"Error: {ex}", nameof(Translator));
         }
-        //カスタム翻訳ファイルの読み込み
-
+        
         string languageFolderPath = Main.LANGUAGE_FOLDER_NAME;
 
         if (!Directory.Exists(languageFolderPath)) Directory.CreateDirectory(languageFolderPath);
 
-        // 翻訳テンプレートの作成
         CreateTemplateFile();
 
         //Load vanilla role names into CrossLangRoleNames
@@ -90,13 +87,13 @@ public static class Translator
         foreach (var lang in EnumHelper.GetAllValues<SupportedLangs>())
         {
 #if ANDROID
-            string langFile = Path.Combine(Main.LANGUAGE_FOLDER_NAME, $"{lang}.dat");
+        string langFile = Path.Combine(Main.LANGUAGE_FOLDER_NAME, $"{lang}.dat");
 #else
         string langFile = @$"./{Main.LANGUAGE_FOLDER_NAME}/{lang}.dat";
 #endif
             if (File.Exists(langFile))
             {
-                Logger.Info($"Loading custom translation file from: {lang}.dat", "Translator");
+                Logger.Info($"Loading custom translation file from: {lang}.dat", nameof(Translator));
                 if (!ActualRoleNames.ContainsKey(lang))
                     ActualRoleNames.Add(lang, []);
                 foreach (var role in CustomRolesHelper.AllRoles)
@@ -137,55 +134,12 @@ public static class Translator
     }
 
     // Function to get a list of JSON file names in a directory
-    static string[] GetJsonFileNames(System.Reflection.Assembly assembly, string directoryName)
+    static string[] GetJsonFileNames(Assembly assembly, string directoryName)
     {
         string[] resourceNames = assembly.GetManifestResourceNames();
-        return resourceNames.Where(resourceName => resourceName.StartsWith(directoryName) && resourceName.EndsWith(".json")).ToArray();
+        return [.. resourceNames.Where(resourceName => resourceName.StartsWith(directoryName) && resourceName.EndsWith(".json"))];
     }
 
-    //public static void LoadLangs()
-    //{
-    //    var assembly = System.Reflection.Assembly.GetExecutingAssembly();
-    //    var stream = assembly.GetManifestResourceStream("BHR.Resources.String.csv");
-    //    translateMaps = new Dictionary<string, Dictionary<int, string>>();
-
-    //    var options = new CsvOptions()
-    //    {
-    //        HeaderMode = HeaderMode.HeaderPresent,
-    //        AllowNewLineInEnclosedFieldValues = false,
-    //    };
-    //    foreach (var line in CsvReader.ReadFromStream(stream, options))
-    //    {
-    //        if (line.Values[0][0] == '#') continue;
-    //        try
-    //        {
-    //            Dictionary<int, string> dic = new();
-    //            for (int i = 1; i < line.ColumnCount; i++)
-    //            {
-    //                int id = int.Parse(line.Headers[i]);
-    //                dic[id] = line.Values[i].Replace("\\n", "\n").Replace("\\r", "\r");
-    //            }
-    //            if (!translateMaps.TryAdd(line.Values[0], dic))
-    //                Logger.Warn($"待翻译的 CSV 文件中存在重复项：第{line.Index}行 => \"{line.Values[0]}\"", "Translator");
-    //        }
-    //        catch (Exception ex)
-    //        {
-    //            Logger.Warn($"翻译文件错误：第{line.Index}行 => \"{line.Values[0]}\"", "Translator");
-    //            Logger.Warn(ex.ToString(), "Translator");
-    //        }
-    //    }
-
-    //    // カスタム翻訳ファイルの読み込み
-    //    if (!Directory.Exists(LANGUAGE_FOLDER_NAME)) Directory.CreateDirectory(LANGUAGE_FOLDER_NAME);
-
-    //    // 翻訳テンプレートの作成
-    //    CreateTemplateFile();
-    //    foreach (var lang in Enum.GetValues(typeof(SupportedLangs)))
-    //    {
-    //        if (File.Exists(@$"./{LANGUAGE_FOLDER_NAME}/{lang}.dat"))
-    //            LoadCustomTranslation($"{lang}.dat", (SupportedLangs)lang);
-    //    }
-    //}
     public static void GetActualRoleName(this CustomRoles role, out string RealName)
     {
         var currentlang = TranslationController.Instance.currentLanguage.languageID;
@@ -198,7 +152,6 @@ public static class Translator
                 RealName = GetString($"{role}");
                 Logger.Info($"Error while obtaining Rolename for LANG: {currentlang}/{role}", "Translator.GetActualRoleName");
             }
-            return;
         }
         else
         {
@@ -211,27 +164,7 @@ public static class Translator
             ? RoleString
             : GetString($"{role}");
     }
-    public static string GetString(string s, Dictionary<string, string> replacementDic = null, bool console = false)
-    {   
-        SupportedLangs langId = TranslationController.InstanceExists ? TranslationController.Instance.currentLanguage.languageID : SupportedLangs.English;
-        if (console) langId = SupportedLangs.English;
-        if (Main.ForceOwnLanguage.Value) langId = GetUserTrueLang();
-
-        if (Main.ForceOwnLanguage.Value) langId = GetUserTrueLang();
-
-        string str = GetString(s, langId);
-
-        if (replacementDic != null)
-        {
-            foreach (KeyValuePair<string, string> rd in replacementDic)
-                str = str.Replace(rd.Key, rd.Value);
-        }
-
-        // if (modLanguageId == 1) // Hungarian (none of the fonts support ő/ű and innersloth doesn't care, thankfully at least German has ö/ü)
-        //     str = str.Replace("ő", "ö", StringComparison.CurrentCultureIgnoreCase).Replace("ű", "ü", StringComparison.CurrentCultureIgnoreCase);
-
-        return str;
-    }
+    
     public static bool TryGetStrings(string strItem, out string[] s)
     {
         // Basically if you wanna let the user infinitely expand a function to their liking
@@ -274,7 +207,27 @@ public static class Translator
 
         return false;
     }
+    public static string GetString(string s, Dictionary<string, string> replacementDic = null, bool console = false)
+    {   
+        SupportedLangs langId = TranslationController.InstanceExists ? TranslationController.Instance.currentLanguage.languageID : SupportedLangs.English;
+        if (console) langId = SupportedLangs.English;
+        if (Main.ForceOwnLanguage.Value) langId = GetUserTrueLang();
 
+        if (Main.ForceOwnLanguage.Value) langId = GetUserTrueLang();
+
+        string str = GetString(s, langId);
+
+        if (replacementDic != null)
+        {
+            foreach (KeyValuePair<string, string> rd in replacementDic)
+                str = str.Replace(rd.Key, rd.Value);
+        }
+
+        // if (modLanguageId == 1) // Hungarian (none of the fonts support ő/ű and innersloth doesn't care, thankfully at least German has ö/ü)
+        //     str = str.Replace("ő", "ö", StringComparison.CurrentCultureIgnoreCase).Replace("ű", "ü", StringComparison.CurrentCultureIgnoreCase);
+
+        return str;
+    }
     public static string GetString(string str, SupportedLangs langId)
     {
         var res = $"*{str}";
@@ -360,9 +313,9 @@ public static class Translator
                     }
                 }
                 var sb = new StringBuilder();
-                foreach (var templateString in translateMaps.Keys)
+                foreach (var templateString in translateMaps.Keys.Where(t => !textStrings.Contains(t)))
                 {
-                    if (!textStrings.Contains(templateString)) sb.Append($"{templateString}:\n");
+                    sb.Append($"{templateString}:\n");
                 }
 
                 using FileStream fileStream = new(path, FileMode.Append, FileAccess.Write);
@@ -373,7 +326,7 @@ public static class Translator
             }
             catch (Exception e)
             {
-                Logger.Error("An error occurred: " + e.Message, "Translator");
+                Logger.Error("An error occurred: " + e.Message, nameof(Translator));
             }
         }
     }
@@ -386,10 +339,10 @@ public static class Translator
 #endif
         if (File.Exists(path))
         {
-            Logger.Info($"加载自定义翻译文件：{filename}", "LoadCustomTranslation");
+            Logger.Info($"Loading custom translation file: {filename}", nameof(LoadCustomTranslation));
             using StreamReader sr = new(path, Encoding.GetEncoding("UTF-8"));
             string text;
-            string[] tmp = [];
+            string[] tmp;
             while ((text = sr.ReadLine()) != null)
             {
                 tmp = text.Split(":");
@@ -401,14 +354,14 @@ public static class Translator
                     }
                     catch (KeyNotFoundException)
                     {
-                        Logger.Warn($"无效密钥：{tmp[0]}", "LoadCustomTranslation");
+                        Logger.Warn($"Invalid key: {tmp[0]}", nameof(LoadCustomTranslation));
                     }
                 }
             }
         }
         else
         {
-            Logger.Error($"找不到自定义翻译文件：{filename}", "LoadCustomTranslation");
+            Logger.Error($"Custom translation file not found: {filename}", nameof(LoadCustomTranslation));
         }
     }
 

@@ -65,7 +65,7 @@ static class Logger
             SoundManager.Instance.PlaySoundImmediate(np.settingsChangeSound, false);
         }
     }
-    private static void SendToFile(string text, LogLevel level = LogLevel.Info, string tag = "", bool escapeCRLF = true, int lineNumber = 0, string fileName = "", bool multiLine = false)
+    private static void SendToFile(string text, LogLevel level = LogLevel.Info, string tag = "", bool escapeCRLF = true, bool multiLine = false, int lineNumber = 0, string fileName = "")
     {
         if (!IsEnable || DisableList.Contains(tag)) return;
         var logger = Main.Logger;
@@ -137,20 +137,20 @@ static class Logger
                 break;
         }
     }
-    public static void Test(object content, string tag = "======= Test =======", bool escapeCRLF = true, [CallerLineNumber] int lineNumber = 0, [CallerFilePath] string fileName = "", bool multiLine = false) =>
-        SendToFile(content.ToString(), LogLevel.Debug, tag, escapeCRLF, lineNumber, fileName, multiLine);
-    public static void Info(string text, string tag, bool escapeCRLF = true, [CallerLineNumber] int lineNumber = 0, [CallerFilePath] string fileName = "", bool multiLine = false) =>
-        SendToFile(text, LogLevel.Info, tag, escapeCRLF, lineNumber, fileName, multiLine);
-    public static void Warn(string text, string tag, bool escapeCRLF = true, [CallerLineNumber] int lineNumber = 0, [CallerFilePath] string fileName = "", bool multiLine = false) =>
-        SendToFile(text, LogLevel.Warning, tag, escapeCRLF, lineNumber, fileName, multiLine);
-    public static void Error(string text, string tag, bool escapeCRLF = true, [CallerLineNumber] int lineNumber = 0, [CallerFilePath] string fileName = "", bool multiLine = false) =>
-        SendToFile(text, LogLevel.Error, tag, escapeCRLF, lineNumber, fileName, multiLine);
-    public static void Fatal(string text, string tag, bool escapeCRLF = true, [CallerLineNumber] int lineNumber = 0, [CallerFilePath] string fileName = "", bool multiLine = false) =>
-        SendToFile(text, LogLevel.Fatal, tag, escapeCRLF, lineNumber, fileName, multiLine);
-    public static void Msg(string text, string tag, bool escapeCRLF = true, [CallerLineNumber] int lineNumber = 0, [CallerFilePath] string fileName = "", bool multiLine = false) =>
-        SendToFile(text, LogLevel.Message, tag, escapeCRLF, lineNumber, fileName, multiLine);
+    public static void Test(object content, string tag = "======= Test =======", bool escapeCRLF = true, bool multiLine = false, [CallerLineNumber] int lineNumber = 0, [CallerFilePath] string fileName = "") =>
+        SendToFile(content.ToString(), LogLevel.Debug, tag, escapeCRLF, multiLine, lineNumber, fileName);
+    public static void Info(string text, string tag, bool escapeCRLF = true, bool multiLine = false, [CallerLineNumber] int lineNumber = 0, [CallerFilePath] string fileName = "") =>
+        SendToFile(text, LogLevel.Info, tag, escapeCRLF, multiLine, lineNumber, fileName);
+    public static void Warn(string text, string tag, bool escapeCRLF = true, bool multiLine = false, [CallerLineNumber] int lineNumber = 0, [CallerFilePath] string fileName = "") =>
+        SendToFile(text, LogLevel.Warning, tag, escapeCRLF, multiLine, lineNumber, fileName);
+    public static void Error(string text, string tag, bool escapeCRLF = true, bool multiLine = false, [CallerLineNumber] int lineNumber = 0, [CallerFilePath] string fileName = "") =>
+        SendToFile(text, LogLevel.Error, tag, escapeCRLF, multiLine, lineNumber, fileName);
+    public static void Fatal(string text, string tag, bool escapeCRLF = true, bool multiLine = false, [CallerLineNumber] int lineNumber = 0, [CallerFilePath] string fileName = "") =>
+        SendToFile(text, LogLevel.Fatal, tag, escapeCRLF, multiLine, lineNumber, fileName);
+    public static void Msg(string text, string tag, bool escapeCRLF = true, bool multiLine = false, [CallerLineNumber] int lineNumber = 0, [CallerFilePath] string fileName = "") =>
+        SendToFile(text, LogLevel.Message, tag, escapeCRLF, multiLine, lineNumber, fileName);
     public static void Exception(Exception ex, string tag, [CallerLineNumber] int lineNumber = 0, [CallerFilePath] string fileName = "") =>
-        SendToFile(ex.ToString(), LogLevel.Error, tag, false, lineNumber, fileName);
+        SendToFile(ex.ToString(), LogLevel.Error, tag, false, false, lineNumber, fileName);
     public static void CurrentMethod([CallerLineNumber] int lineNumber = 0, [CallerFilePath] string fileName = "")
     {
         StackFrame stack = new(1);

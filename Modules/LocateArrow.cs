@@ -2,6 +2,7 @@ using Hazel;
 using BHR.Modules;
 using BHR.Modules.Rpc;
 using UnityEngine;
+using System;
 
 namespace BHR;
 
@@ -134,7 +135,7 @@ static class LocateArrow
         var update = false;
         foreach (var arrowInfo in arrowList.ToArray())
         {
-            var loc = arrowInfo.To;
+            var loc = arrowInfo.ToPosition;
             if (seerIsDead)
             {
                 LocateArrows.Remove(arrowInfo);
@@ -173,20 +174,43 @@ static class LocateArrow
             Utils.NotifyRoles(SpecifySeer: seer, ForceLoop: false);
         }
     }
+}
 
-    class ArrowInfo(byte from, Vector3 to)
+public sealed class ArrowInfo : IEquatable<ArrowInfo>
+{
+    public readonly byte From;
+    public readonly byte To;
+    public readonly Vector3 ToPosition;
+
+    public ArrowInfo(byte from, Vector3 to)
     {
-        public byte From = from;
-        public Vector3 To = to;
+        From = from;
+        ToPosition = to;
+    }
 
-        public bool Equals(ArrowInfo obj)
-        {
-            return From == obj.From && To == obj.To;
-        }
+    public ArrowInfo(byte from, byte to)
+    {
+        From = from;
+        To = to;
+    }
 
-        public override string ToString()
-        {
-            return $"(From:{From} To:{To})";
-        }
+    public override bool Equals(object obj)
+    {
+        return obj is ArrowInfo arrowInfo && Equals(arrowInfo);
+    }
+
+    public bool Equals(ArrowInfo obj)
+    {
+        return From == obj.From && To == obj.To && ToPosition == obj.ToPosition;
+    }
+
+    public override string ToString()
+    {
+        return $"(From:{From} To:{To} ToPosition:{ToPosition})";
+    }
+
+    public override int GetHashCode()
+    {
+        return HashCode.Combine(From, To, ToPosition);
     }
 }

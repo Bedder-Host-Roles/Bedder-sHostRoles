@@ -40,18 +40,13 @@ public static class Zoom
                     SetZoomSize(times: false);
                 }
 
-                if (Input.mouseScrollDelta.y < 0)
-                {
-                    if (GameStates.IsDead ||
+                if (Input.mouseScrollDelta.y < 0 && (GameStates.IsDead ||
                         GameStates.IsFreePlay ||
                         DebugModeManager.AmDebugger ||
                         GameStates.IsLobby ||
-                        PlayerControl.LocalPlayer.FriendCode.GetDevUser().DeBug)
-                    {
-                        if (Camera.main.orthographicSize < 18.0f)
+                        PlayerControl.LocalPlayer.FriendCode.GetDevUser().DeBug) && 
+                        Camera.main.orthographicSize < 18.0f)
                             SetZoomSize(times: true);
-                    }
-                }
 
                 Flag.NewFlag("Zoom");
             }

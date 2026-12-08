@@ -18,7 +18,7 @@ internal class MakePublicPatch
             Logger.SendInGame(message);
             return false;
         }
-        if (ModUpdater.isBroken || (ModUpdater.hasUpdate && ModUpdater.forceUpdate) || !VersionChecker.IsSupported)
+        if (ModUpdater.isBroken || (ModUpdater.hasUpdate && ModUpdater.ForceUpdate) || !VersionChecker.IsSupported)
         {
             var message = "";
             if (!VersionChecker.IsSupported) message = GetString("UnsupportedVersion");
@@ -36,7 +36,7 @@ internal class MMOnlineManagerStartPatch
 {
     public static void Postfix(/*MMOnlineManager __instance*/)
     {
-        if (!((ModUpdater.hasUpdate && ModUpdater.forceUpdate) || ModUpdater.isBroken || !VersionChecker.IsSupported)) return;
+        if (!((ModUpdater.hasUpdate && ModUpdater.ForceUpdate) || ModUpdater.isBroken || !VersionChecker.IsSupported)) return;
         var obj = GameObject.Find("FindGameButton");
         if (obj)
         {

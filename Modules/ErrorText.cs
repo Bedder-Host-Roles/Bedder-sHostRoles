@@ -14,7 +14,9 @@ public class ErrorText : MonoBehaviour
             return _instance;
         }
     }
-    private static ErrorText _instance;
+#pragma warning disable IDE1006 // Naming Styles
+    private static ErrorText _instance {get; set;}
+#pragma warning restore IDE1006 // Naming Styles
 
     private void Awake()
     {

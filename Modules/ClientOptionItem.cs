@@ -82,13 +82,12 @@ public class ClientOptionItem
                 OptionButtons = [];
             }
 
-
-            // ボタン生成
             ToggleButton = Object.Instantiate(mouseMoveToggle, CustomBackground.transform);
             OptionButtons.Add(ToggleButton);
 
+            var xOffset = (OptionButtons.Count - 1) % 3 == 1 ? 0f : 2.6f;
             ToggleButton.transform.localPosition = new Vector3(
-                           (OptionButtons.Count - 1) % 3 == 0 ? -2.6f : ((OptionButtons.Count - 1) % 3 == 1 ? 0f : 2.6f),
+                           (OptionButtons.Count - 1) % 3 == 0 ? -2.6f : xOffset,
                            2.2f - (0.5f * ((OptionButtons.Count - 1) / 3)),
                            -6f);
             ToggleButton.name = name;
@@ -137,7 +136,8 @@ public class ClientOptionItem
             int row = i / 3;
             int col = i % 3;
 
-            float xPos = col == 0 ? -2.6f : (col == 1 ? 0f : 2.6f);
+            var coloffset = col == 1 ? 0f : 2.6f;
+            float xPos = col == 0 ? -2.6f : coloffset;
 
             float yPos = topPosition - (row * rowSpacing);
 

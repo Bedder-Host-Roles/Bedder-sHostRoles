@@ -18,11 +18,7 @@ public class DevUser(string code = "", string color = "null", string userType = 
     public bool HasTag() => Tag != "null";
     public string GetTag()
     {
-#if ANDROID
-        string tagColorFilePath = Path.Combine(UnityEngine.Application.persistentDataPath, "BHR-DATA", "Tags", "SPONSOR_TAGS", $"{Code}.txt");
-#else
-        string tagColorFilePath = @$"./BHR-DATA/Tags/SPONSOR_TAGS/{Code}.txt";
-#endif
+        string tagColorFilePath = Path.Combine(Main.DataPath, Main.DATA_FOLDER, "Tags", "SPONSOR_TAGS", $"{Code}.txt");
         if (Color == "null" || Color == string.Empty) return $"<size=1.2>{Tag}</size>\r\n";
         var startColor = Color.TrimStart('#');
 
@@ -34,53 +30,6 @@ public class DevUser(string code = "", string color = "null", string userType = 
         string t1 = Tag == "#Dev" ? Translator.GetString("Developer") : Tag;
         return $"<size=1.2><color=#{startColor}>{t1}</color></size>\r\r\n";
     }
-    //public string GetTag() 
-    //{
-    //    string tagColorFilePath = @$"./BHR-DATA/Tags/SPONSOR_TAGS/{Code}.txt";
-
-    //    if (Color == "null" || Color == string.Empty) return $"<size=1.2>{Tag}</size>\r\n";
-    //    var startColor = "FFFF00";
-    //    var endColor = "FFFF00";
-    //    var startColor1 = startColor;
-    //    var endColor1 = endColor;
-    //    if (Color.Split(",").Length == 1)
-    //    {
-    //        startColor1 = Color.Split(",")[0].TrimStart('#');
-    //        endColor1 = startColor1;
-    //    }
-    //    else if (Color.Split(",").Length == 2)
-    //    {
-    //         startColor1 = Color.Split(",")[0].TrimStart('#');
-    //         endColor1 = Color.Split(",")[1].TrimStart('#');
-    //    }
-    //    if (File.Exists(tagColorFilePath))
-    //    {
-    //        var ColorCode = File.ReadAllText(tagColorFilePath);
-    //        if (ColorCode.Split(" ").Length == 2)
-    //        {
-    //            startColor = ColorCode.Split(" ")[0];
-    //            endColor = ColorCode.Split(" ")[1];
-    //        }
-    //        else
-    //        {
-    //            startColor = startColor1;
-    //            endColor = endColor1;
-    //        }
-    //    }
-    //    else
-    //    {
-    //        startColor = startColor1;
-    //        endColor = endColor1;
-    //    }
-    //    if (!Utils.CheckGradientCode($"{startColor} {endColor}"))
-    //    {
-    //        startColor = "FFFF00";
-    //        endColor = "FFFF00";
-    //    }
-    //    var t1 = "";
-    //    t1 = Tag == "#Dev" ? Translator.GetString("Developer") : Tag;
-    //    return $"<size=1.2>{Utils.GradientColorText(startColor,endColor, t1)}</size>\r\n";
-    //}
 }
 
 public static class DevManager

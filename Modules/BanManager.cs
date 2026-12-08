@@ -10,11 +10,11 @@ namespace BHR;
 
 public static class BanManager
 {
-    private static readonly string DenyNameListPath = OperatingSystem.IsAndroid() ? Path.Combine(UnityEngine.Application.persistentDataPath, "BHR-DATA", "DenyName.txt") : "./BHR-DATA/DenyName.txt";
-    private static readonly string BanListPath = OperatingSystem.IsAndroid() ? Path.Combine(UnityEngine.Application.persistentDataPath, "BHR-DATA", "BanList.txt") : "./BHR-DATA/BanList.txt";
-    private static readonly string ModeratorListPath = OperatingSystem.IsAndroid() ? Path.Combine(UnityEngine.Application.persistentDataPath, "BHR-DATA", "Moderators.txt") : "./BHR-DATA/Moderators.txt";
-    private static readonly string VIPListPath = OperatingSystem.IsAndroid() ? Path.Combine(UnityEngine.Application.persistentDataPath, "BHR-DATA", "VIP-List.txt") : "./BHR-DATA/VIP-List.txt";
-    private static readonly string WhiteListListPath = OperatingSystem.IsAndroid() ? Path.Combine(UnityEngine.Application.persistentDataPath, "BHR-DATA", "WhiteList.txt") : "./BHR-DATA/WhiteList.txt";
+    private static readonly string DenyNameListPath = Path.Combine(Main.DataPath, Main.DATA_FOLDER, "DenyName.txt");
+    private static readonly string BanListPath = Path.Combine(Main.DataPath, Main.DATA_FOLDER, "BanList.txt");
+    private static readonly string ModeratorListPath = Path.Combine(Main.DataPath, Main.DATA_FOLDER, "Moderators.txt");
+    private static readonly string VIPListPath = Path.Combine(Main.DataPath, Main.DATA_FOLDER, "VIP-List.txt");
+    private static readonly string WhiteListListPath = Path.Combine(Main.DataPath, Main.DATA_FOLDER, "WhiteList.txt");
     public static List<string> TempBanWhiteList {get; set;} = []; //To prevent writing to ban list
     public static List<Dictionary<string, System.Text.Json.JsonElement>> EACDict {get; set;} = [];
     public static void Init()
@@ -22,47 +22,36 @@ public static class BanManager
         try
         {
             if (OperatingSystem.IsAndroid())
-                Directory.CreateDirectory(Path.Combine(UnityEngine.Application.persistentDataPath, "BHR-DATA"));
+                Directory.CreateDirectory(Path.Combine(UnityEngine.Application.persistentDataPath, Main.DATA_FOLDER));
             else
-                Directory.CreateDirectory("BHR-DATA");
+                Directory.CreateDirectory(Main.DATA_FOLDER);
 
             if (!File.Exists(BanListPath))
             {
-                Logger.Warn("Create a new BanList.txt file", "BanManager");
+                Logger.Warn("Create a new BanList.txt file", nameof(BanManager));
                 File.Create(BanListPath).Close();
             }
             if (!File.Exists(DenyNameListPath))
             {
-                Logger.Warn("Create a new DenyName.txt file", "BanManager");
+                Logger.Warn("Create a new DenyName.txt file", nameof(BanManager));
                 File.Create(DenyNameListPath).Close();
                 File.WriteAllText(DenyNameListPath, GetResourcesTxt("BHR.Resources.Config.DenyName.txt"));
             }
             if (!File.Exists(ModeratorListPath))
             {
-                Logger.Warn("Creating a new Moderators.txt file", "BanManager");
+                Logger.Warn("Creating a new Moderators.txt file", nameof(BanManager));
                 File.Create(ModeratorListPath).Close();
             }
             if (!File.Exists(VIPListPath))
             {
-                Logger.Warn("Creating a new VIP-List.txt file", "BanManager");
+                Logger.Warn("Creating a new VIP-List.txt file", nameof(BanManager));
                 File.Create(VIPListPath).Close();
             }
             if (!File.Exists(WhiteListListPath))
             {
-                Logger.Warn("Creating a new WhiteList.txt file", "BanManager");
+                Logger.Warn("Creating a new WhiteList.txt file", nameof(BanManager));
                 File.Create(WhiteListListPath).Close();
             }
-
-            // Read EAC List
-            //var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("BHR.Resources.Config.EACList.txt");
-            //stream.Position = 0;
-            //using StreamReader sr = new(stream, Encoding.UTF8);
-            //string line;
-            //while ((line = sr.ReadLine()) != null)
-            //{
-            //    if (line == "" || line.StartsWith("#")) continue;
-            //    EACList.Add(line);
-            //}
 
         }
         catch (Exception ex)
@@ -118,9 +107,9 @@ public static class BanManager
         try
         {
             if (OperatingSystem.IsAndroid())
-                Directory.CreateDirectory(Path.Combine(UnityEngine.Application.persistentDataPath, "BHR-DATA"));
+                Directory.CreateDirectory(Path.Combine(UnityEngine.Application.persistentDataPath, Main.DATA_FOLDER));
             else
-                Directory.CreateDirectory("BHR-DATA");
+                Directory.CreateDirectory(Main.DATA_FOLDER);
             
             if (!File.Exists(DenyNameListPath)) File.Create(DenyNameListPath).Close();
             using StreamReader sr = new(DenyNameListPath);
@@ -190,9 +179,9 @@ public static class BanManager
         try
         {
             if (OperatingSystem.IsAndroid())
-                Directory.CreateDirectory(Path.Combine(UnityEngine.Application.persistentDataPath, "BHR-DATA"));
+                Directory.CreateDirectory(Path.Combine(UnityEngine.Application.persistentDataPath, Main.DATA_FOLDER));
             else
-                Directory.CreateDirectory("BHR-DATA");
+                Directory.CreateDirectory(Main.DATA_FOLDER);
             
             if (!File.Exists(BanListPath)) File.Create(BanListPath).Close();
             using StreamReader sr = new(BanListPath);

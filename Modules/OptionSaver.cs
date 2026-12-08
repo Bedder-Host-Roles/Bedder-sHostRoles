@@ -6,13 +6,8 @@ namespace BHR.Modules;
 // https://github.com/tukasa0001/TownOfHost/blob/main/Modules/OptionSaver.cs
 public static class OptionSaver
 {
-#if ANDROID
-    private static readonly DirectoryInfo SaveDataDirectoryInfo = new(Path.Combine(UnityEngine.Application.persistentDataPath, "BHR-DATA", "SaveData"));
-    private static readonly FileInfo OptionSaverFileInfo = new(Path.Combine(UnityEngine.Application.persistentDataPath, "BHR-DATA", "SaveData", "Options.json"));
-#else
-    private static readonly DirectoryInfo SaveDataDirectoryInfo = new("./BHR-DATA/SaveData/");
-    private static readonly FileInfo OptionSaverFileInfo = new($"{SaveDataDirectoryInfo.FullName}/Options.json");
-#endif
+    private static readonly DirectoryInfo SaveDataDirectoryInfo = new(Path.Combine(Main.DataPath, Main.DATA_FOLDER, "SaveData"));
+    private static readonly FileInfo OptionSaverFileInfo = new(Path.Combine(Main.DataPath, Main.DATA_FOLDER, "SaveData", "Options.json"));
     public static void Initialize()
     {
         if (!SaveDataDirectoryInfo.Exists)
@@ -36,12 +31,12 @@ public static class OptionSaver
             {
                 if (!singleOptions.TryAdd(option.Id, option.SingleValue))
                 {
-                    Logger.Warn($"Duplicate SingleOption ID: {option.Id}", "Option Saver");
+                    Logger.Warn($"Duplicate SingleOption ID: {option.Id}", nameof(OptionSaver));
                 }
             }
             else if (!presetOptions.TryAdd(option.Id, option.AllValues))
             {
-                Logger.Warn($"Duplicate preset option ID: {option.Id}", "Option Saver");
+                Logger.Warn($"Duplicate preset option ID: {option.Id}", nameof(OptionSaver));
             }
         }
         return new SerializableOptionsData
@@ -57,7 +52,7 @@ public static class OptionSaver
         if (serializableOptionsData.Version != Version)
         {
             // If you want to provide a method for migrating between versions in the future, you can distribute the conversion method for each version here
-            Logger.Info($"Loaded option version {serializableOptionsData.Version} does not match current version {Version}, overwriting with default value", "Option Saver");
+            Logger.Info($"Loaded option version {serializableOptionsData.Version} does not match current version {Version}, overwriting with default value", nameof(OptionSaver));
             Save();
             return;
         }
@@ -94,7 +89,7 @@ public static class OptionSaver
         }
         catch (System.Exception error)
         {
-            Logger.Error($"Error: {error}", "OptionSaver.Save");
+            Logger.Error($"Error: {error}", nameof(OptionSaver.Save));
         }
     }
     /// <summary>Read options from json file</summary>
@@ -104,7 +99,7 @@ public static class OptionSaver
         // if empty, do not read, save default value
         if (jsonString.Length <= 0)
         {
-            Logger.Info("Save default value as option data is empty", "Option Saver");
+            Logger.Info("Save default value as option data is empty", nameof(OptionSaver));
             Save();
             return;
         }

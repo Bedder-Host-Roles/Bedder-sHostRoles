@@ -46,6 +46,7 @@ public class Main : BasePlugin
 
     public static readonly string ModName = "BHR";
     public static readonly string ForkId = "BHR";
+    public const string DATA_FOLDER = "BHR-Data";
     public static readonly string ModColor = "#75f580";
     public static readonly bool AllowPublicRoom = true;
 
@@ -165,7 +166,7 @@ public class Main : BasePlugin
     public static readonly Dictionary<byte, PlayerState.DeathReason> AfterMeetingDeathPlayers = [];
     public static readonly Dictionary<CustomRoles, string> roleColors = [];
 
-    public static readonly string LANGUAGE_FOLDER_NAME = OperatingSystem.IsAndroid() ? Path.Combine(Application.persistentDataPath, "BHR-DATA", "Language") : "BHR-DATA/Language";
+    public static readonly string LANGUAGE_FOLDER_NAME = OperatingSystem.IsAndroid() ? Path.Combine(Application.persistentDataPath, DATA_FOLDER, "Language") : Path.Combine(DATA_FOLDER, "Language");
 
     public static readonly string DataPath = OperatingSystem.IsAndroid() ? Application.persistentDataPath : ".";
 

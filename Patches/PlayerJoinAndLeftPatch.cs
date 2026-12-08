@@ -520,7 +520,7 @@ class InnerNetClientSpawnPatch
                 }, 1.3f, "DisplayLastResult");
             }
 
-            // if (PlayerControl.LocalPlayer.FriendCode.GetDevUser().Up && Options.EnableUpMode.GetBool())
+            // if (PlayerControl.LocalPlayer.FriendCode.GetDevUser().Up && Options.EnableSetRolesCommand.GetBool())
             // {
             //     LateTask.New(() =>
             //     {
@@ -643,7 +643,7 @@ class InnerNetClientSpawnPatch
                         }
                     }, 3.2f, "DisplayLastResult");
                 }
-                if (PlayerControl.LocalPlayer.FriendCode.GetDevUser().IsUp && Options.EnableUpMode.GetBool())
+                if (PlayerControl.LocalPlayer.FriendCode.GetDevUser().IsUp && Options.EnableSetRolesCommand.GetBool())
                 {
                     _ = new LateTask(() =>
                     {

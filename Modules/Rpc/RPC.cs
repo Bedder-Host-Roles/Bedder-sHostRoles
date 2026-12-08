@@ -248,6 +248,133 @@ public static class RPCHandlerPatch
         }
         return true;
     }
+
+    private static void HandleSyncCustomSettings(MessageReader reader)
+    {
+        if (AmongUsClient.Instance.AmHost) return;
+
+        var isSingle = reader.ReadBoolean();
+
+        if (isSingle)
+        {
+            var id = reader.ReadPackedInt32();
+            var value = reader.ReadPackedInt32();
+
+            if (OptionItem.FastOptions.TryGetValue(id, out var optionItem))
+            {
+                optionItem.SetValue(value, false);
+            }
+
+            // Reset pages in OptionShower
+            OptionShower.GetText();
+
+            return;
+        }
+
+        List<OptionItem> listOptions = [];
+        List<OptionItem> allOptionsList = [.. OptionItem.FastOptions.OrderBy(kv => kv.Key).Select(kv => kv.Value)];
+
+        var startAmount = reader.ReadPackedInt32();
+        var lastAmount = reader.ReadPackedInt32();
+
+        var countAllOptions = OptionItem.AllOptions.Count;
+
+        // Add Options
+        for (var option = startAmount; option < countAllOptions && option <= lastAmount; option++)
+        {
+            listOptions.Add(allOptionsList[option]);
+        }
+
+        var countOptions = listOptions.Count;
+        Logger.Msg($"Handling StartAmount/LastAmount: {startAmount}/{lastAmount} :--: ListOptionsCount/AllOptions: {countOptions}/{countAllOptions}", "CustomRPC.SyncCustomSettings");
+
+        // Sync Settings
+        foreach (var option in listOptions.ToArray())
+        {
+            // Set Value Options
+            option.SetValue(reader.ReadPackedInt32(), false);
+
+            // Set Preset 5 for modded non-host players
+            if (startAmount == 0 && option.Name == "Preset" && option.CurrentValue != 4)
+            {
+                option.SetValue(4); // 4 => Preset 5
+            }
+        }
+
+        // Reset pages in OptionShower
+        OptionShower.GetText();
+    }
+
+    private static void HandleRequestCommandProccessing(MessageReader reader)
+    {
+        if (!AmongUsClient.Instance.AmHost) return;
+
+        string commandKey = reader.ReadString();
+        PlayerControl player = reader.ReadByte().GetPlayer();
+        string text = reader.ReadString();
+
+        if (!Command.AllCommands.TryGetValue(commandKey, out Command command))
+        {
+            Logger.Error($"Invalid Command {commandKey}.", "RequestCommandProcessingFromHost");
+            return;
+        }
+
+        if (!command.CanUseCommand(player)) return;
+
+        command.Action(player, commandKey, text, text.Split(' '));
+
+        Logger.Info($"Invoke Command: {command.Action.Method.Name} ({player?.Data?.PlayerName}, {text})", "RequestCommandProcessing");
+    }
+
+    private static void HandleBetterCheck(PlayerControl __instance, MessageReader reader)
+    {
+        var IsBetterHost = reader.ReadBoolean(); // Used to set the player as better host, this should never be flagged for a BHR lobby, if it is it's a spoofed RPC
+        var Signature = reader.ReadString(); // Used to verify that the RPC isn't spoofed, only possible in BAU mod due to a special signature that can't really be replicated easily
+        var Version = reader.ReadString(); // Used to read players BAU version
+
+        if (IsBetterHost)
+        {
+            EAC.Report(__instance, "BetterCheck set as BetterHost");
+            EAC.HandleCheat(__instance, "BetterCheck set as BetterHost");
+            return;
+        }
+
+        if (string.IsNullOrEmpty(Signature) || string.IsNullOrEmpty(Version))
+        {
+            EAC.Report(__instance, "BetterCheck invalid info");
+            EAC.HandleCheat(__instance, "BetterCheck invalid info");
+            return;
+        }
+
+        Main.BAUPlayers[__instance.Data] = __instance.Data.Puid;
+    }
+
+    private static void HandleSyncGeneralOptions(MessageReader reader)
+    {
+        byte paciefID = reader.ReadByte();
+        int rolaId = reader.ReadPackedInt32();
+        bool isdead = reader.ReadBoolean();
+        bool IsDC = reader.ReadBoolean();
+        int deathReasonId = reader.ReadPackedInt32();
+
+        CustomRoles rola = (CustomRoles)rolaId;
+        PlayerState.DeathReason drip = (PlayerState.DeathReason)deathReasonId;
+
+        if (Main.PlayerStates.ContainsKey(paciefID))
+        {
+            var state = Main.PlayerStates[paciefID];
+            state.MainRole = rola;
+            state.IsDead = isdead;
+            state.Disconnected = IsDC;
+            state.deathReason = drip;
+        }
+        float Killcd = reader.ReadSingle();
+        float speed = reader.ReadSingle();
+
+        Main.AllPlayerKillCooldown[paciefID] = Killcd;
+        Main.AllPlayerSpeed[paciefID] = speed;
+    }
+
     public static void Postfix(PlayerControl __instance, [HarmonyArgument(0)] byte callId, [HarmonyArgument(1)] MessageReader reader)
     {
         // Process nothing but CustomRPC
@@ -272,58 +399,7 @@ public static class RPCHandlerPatch
                 break;
 
             case CustomRPC.SyncCustomSettings:
-                if (AmongUsClient.Instance.AmHost) break;
-
-                var isSingle = reader.ReadBoolean();
-
-                if (isSingle)
-                {
-                    var id = reader.ReadPackedInt32();
-                    var value = reader.ReadPackedInt32();
-
-                    if (OptionItem.FastOptions.TryGetValue(id, out var optionItem))
-                    {
-                        optionItem.SetValue(value, false);
-                    }
-
-                    // Reset pages in OptionShower
-                    OptionShower.GetText();
-
-                    return;
-                }
-
-                List<OptionItem> listOptions = [];
-                List<OptionItem> allOptionsList = [.. OptionItem.FastOptions.OrderBy(kv => kv.Key).Select(kv => kv.Value)];
-
-                var startAmount = reader.ReadPackedInt32();
-                var lastAmount = reader.ReadPackedInt32();
-
-                var countAllOptions = OptionItem.AllOptions.Count;
-
-                // Add Options
-                for (var option = startAmount; option < countAllOptions && option <= lastAmount; option++)
-                {
-                    listOptions.Add(allOptionsList[option]);
-                }
-
-                var countOptions = listOptions.Count;
-                Logger.Msg($"Handling StartAmount/LastAmount: {startAmount}/{lastAmount} :--: ListOptionsCount/AllOptions: {countOptions}/{countAllOptions}", "CustomRPC.SyncCustomSettings");
-
-                // Sync Settings
-                foreach (var option in listOptions.ToArray())
-                {
-                    // Set Value Options
-                    option.SetValue(reader.ReadPackedInt32(), false);
-
-                    // Set Preset 5 for modded non-host players
-                    if (startAmount == 0 && option.Name == "Preset" && option.CurrentValue != 4)
-                    {
-                        option.SetValue(4); // 4 => Preset 5
-                    }
-                }
-
-                // Reset pages in OptionShower
-                OptionShower.GetText();
+                HandleSyncCustomSettings(reader);
                 break;
 
             case CustomRPC.RemoveSubRole:
@@ -398,28 +474,8 @@ public static class RPCHandlerPatch
                 }
                 break;
             case CustomRPC.RequestCommandProcessing:
-                {
-                    if (!AmongUsClient.Instance.AmHost) break;
-
-                    string commandKey = reader.ReadString();
-                    PlayerControl player = reader.ReadByte().GetPlayer();
-                    string text = reader.ReadString();
-
-                    if (!Command.AllCommands.TryGetValue(commandKey, out Command command))
-                    {
-                        Logger.Error($"Invalid Command {commandKey}.", "RequestCommandProcessingFromHost");
-                        break;
-                    }
-
-                    if (!command.CanUseCommand(player)) break;
-
-                    command.Action(player, commandKey, text, text.Split(' '));
-
-                    // const BindingFlags flags = BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public;
-                    // typeof(ChatCommands).GetMethod(methodName, flags)?.Invoke(null, [player, text, text.Split(' ')]);
-                    Logger.Info($"Invoke Command: {command.Action.Method.Name} ({player?.Data?.PlayerName}, {text})", "RequestCommandProcessing");
-                    break;
-                }
+                HandleRequestCommandProccessing(reader);
+                break;
             case CustomRPC.SyncAbilityUseLimit:
                 {
                     var pc = Utils.GetPlayerById(reader.ReadByte());
@@ -467,37 +523,11 @@ public static class RPCHandlerPatch
             case CustomRPC.UndertakerLocationSync:
                 Undertaker.ReceiveRPC(reader);
                 break;
-            // case CustomRPC.SetLoversPlayers:
-            //     Main.LoversPlayers.Clear();
-            //     int count = reader.ReadInt32();
-            //     for (int i = 0; i < count; i++)
-            //         Main.LoversPlayers.Add(Utils.GetPlayerById(reader.ReadByte()));
-            //     break;
             case CustomRPC.SetLoverPairs:
                 Lovers.ReceiveRPC(reader);
                 break;
             case CustomRPC.BetterCheck: // Better Among Us RPC
-                {
-                    var IsBetterHost = reader.ReadBoolean(); // Used to set the player as better host, this should never be flagged for a BHR lobby, if it is it's a spoofed RPC
-                    var Signature = reader.ReadString(); // Used to verify that the RPC isn't spoofed, only possible in BAU mod due to a special signature that can't really be replicated easily
-                    var Version = reader.ReadString(); // Used to read players BAU version
-
-                    if (IsBetterHost)
-                    {
-                        EAC.Report(__instance, "BetterCheck set as BetterHost");
-                        EAC.HandleCheat(__instance, "BetterCheck set as BetterHost");
-                        break;
-                    }
-
-                    if (string.IsNullOrEmpty(Signature) || string.IsNullOrEmpty(Version))
-                    {
-                        EAC.Report(__instance, "BetterCheck invalid info");
-                        EAC.HandleCheat(__instance, "BetterCheck invalid info");
-                        break;
-                    }
-
-                    Main.BAUPlayers[__instance.Data] = __instance.Data.Puid;
-                }
+                HandleBetterCheck(__instance, reader);
                 break;
             case CustomRPC.SendFireworkerState:
                 Fireworker.ReceiveRPC(reader);
@@ -541,31 +571,7 @@ public static class RPCHandlerPatch
                 Ninja.ReceiveRPC(reader);
                 break;
             case CustomRPC.SyncGeneralOptions:
-                byte paciefID = reader.ReadByte();
-                //playerstate:
-                {
-                    int rolaId = reader.ReadPackedInt32();
-                    bool isdead = reader.ReadBoolean();
-                    bool IsDC = reader.ReadBoolean();
-                    int deathReasonId = reader.ReadPackedInt32();
-
-                    CustomRoles rola = (CustomRoles)rolaId;
-                    PlayerState.DeathReason drip = (PlayerState.DeathReason)deathReasonId;
-
-                    if (Main.PlayerStates.ContainsKey(paciefID))
-                    {
-                        var state = Main.PlayerStates[paciefID];
-                        state.MainRole = rola;
-                        state.IsDead = isdead;
-                        state.Disconnected = IsDC;
-                        state.deathReason = drip;
-                    }
-                }
-                float Killcd = reader.ReadSingle();
-                float speed = reader.ReadSingle();
-
-                Main.AllPlayerKillCooldown[paciefID] = Killcd;
-                Main.AllPlayerSpeed[paciefID] = speed;
+                HandleSyncGeneralOptions(reader);
                 break;
             case CustomRPC.SyncSpeedPlayer:
                 byte readerPlayerId = reader.ReadByte();
@@ -623,9 +629,6 @@ public static class RPCHandlerPatch
             case CustomRPC.SyncNameNotify:
                 NameNotifyManager.ReceiveRPC(reader);
                 break;
-            // case CustomRPC.Judge:
-            //     Prosecutor.ReceiveRPC_Custom(reader, __instance);
-            //     break;
             case CustomRPC.ExorcistExorcise:
                 Exorcist.ReceiveRPC_Custom(reader, __instance);
                 break;
@@ -903,7 +906,7 @@ internal static class RPC
         // Never send the BHR version handshake through a vanilla server.
         if (GameStates.IsVanillaLobbyServer && !GameStates.IsLocalGame)
         {
-            Logger.Info("Skipping version check on an official or unknown server.", "RpcVersionCheck");
+            Logger.Info("Skipping version check on an official or unknown server.", nameof(CustomRPC.VersionCheck));
             return;
         }
 
@@ -925,7 +928,7 @@ internal static class RPC
             var cheating = Main.VersionCheat.Value;
             if (cheating && !Main.PlayerVersions.ContainsKey(hostId)) return;
 
-            var writer = CustomRpcSender.Create("RpcVersionCheck", SendOption.Reliable);
+            var writer = CustomRpcSender.Create(nameof(CustomRPC.VersionCheck), SendOption.Reliable);
             writer.AutoStartRpc(PlayerControl.LocalPlayer.NetId, (byte)CustomRPC.VersionCheck, rpcTarget)
                 .Write(cheating ? Main.PlayerVersions[hostId].version.ToString() : Main.PluginVersion)
                 .Write(cheating ? Main.PlayerVersions[hostId].tag : $"{ThisAssembly.Git.Commit}({ThisAssembly.Git.Branch})")
@@ -934,13 +937,13 @@ internal static class RPC
                 .EndRpc();
 
             writer.SendMessage();
-            Logger.Info($"Sent version check to client {rpcTarget}.", "RpcVersionCheck");
+            Logger.Info($"Sent version check to client {rpcTarget}.", nameof(CustomRPC.VersionCheck));
             Main.PlayerVersions[PlayerControl.LocalPlayer.GetClientId()] =
                 new PlayerVersion(Main.PluginVersion, $"{ThisAssembly.Git.Commit}({ThisAssembly.Git.Branch})", Main.ForkId);
         }
         catch (Exception ex)
         {
-            Logger.Error($"Error while trying to send RPCVersionCheck: {ex}", "RpcVersionCheck");
+            Logger.Error($"Error while trying to send RPCVersionCheck: {ex}", nameof(CustomRPC.VersionCheck));
             _ = new LateTask(() => OnDoRpcVersionCheck(targetClientId), 1f, "Retry RPCVersionCheck");
         }
     }
@@ -950,7 +953,7 @@ internal static class RPC
         // A vanilla host cannot answer BHR's custom version-check RPC.
         if (GameStates.IsVanillaLobbyServer && !GameStates.IsLocalGame)
         {
-            Logger.Info("Skipping version-check request on an official or unknown server.", "RpcVersionCheck");
+            Logger.Info("Skipping version-check request on an official or unknown server.", nameof(CustomRPC.VersionCheck));
             return;
         }
 
@@ -967,11 +970,11 @@ internal static class RPC
         int hostId = AmongUsClient.Instance.HostId;
         if (AmongUsClient.Instance.AmHost || hostId < 0) return;
 
-        var writer = CustomRpcSender.Create("RpcRequestRetryVersionCheck", SendOption.Reliable);
+        var writer = CustomRpcSender.Create(nameof(CustomRPC.RequestRetryVersionCheck), SendOption.Reliable);
         writer.AutoStartRpc(PlayerControl.LocalPlayer.NetId, (byte)CustomRPC.RequestRetryVersionCheck, hostId)
             .EndRpc();
         writer.SendMessage();
-        Logger.Info($"Requested version check from host {hostId}.", "RpcVersionCheck");
+        Logger.Info($"Requested version check from host {hostId}.", nameof(CustomRPC.RequestRetryVersionCheck));
     }
     public static void SendDeathReason(byte playerId, PlayerState.DeathReason deathReason)
     {
@@ -1114,10 +1117,9 @@ internal static class RPC
     }
     public static string GetRpcName(byte callId)
     {
-        string rpcName;
-        if ((rpcName = Enum.GetName(typeof(RpcCalls), callId)) != null) { }
-        else if ((rpcName = Enum.GetName(typeof(CustomRPC), callId)) != null) { }
-        else rpcName = callId.ToString();
+        string rpcName = Enum.GetName(typeof(RpcCalls), callId);
+        rpcName ??= Enum.GetName(typeof(CustomRPC), callId);
+        rpcName ??= callId.ToString();
         return rpcName;
     }
     public static void SetRealKiller(byte targetId, byte killerId)

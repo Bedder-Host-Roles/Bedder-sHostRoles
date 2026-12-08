@@ -569,7 +569,7 @@ public static class CustomRolesHelper
 
         return player.MainRole.IsCoven() || player.IsNecromancer;
     }
-    public static Dictionary<PlayerControl, List<CustomRoles>> GetAssignableAddons(this List<PlayerControl> players, List<CustomRoles> addons, bool includeCrew = true, bool includeImps = true, bool includeNeutral = true, bool includeCoven = true, bool noHarmfullToCrew = false, bool noHelpfullToEvil = false)
+    public static Dictionary<PlayerControl, List<CustomRoles>> GetAssignableAddons(this List<PlayerControl> players, List<CustomRoles> addons, bool includeCrew = true, bool includeImps = true, bool includeNeutral = true, bool includeCoven = true)
     {
         return players.ToDictionary(player => player,
                 pc => (!pc.Is(CustomRoles.Stubborn) &&
@@ -586,8 +586,6 @@ public static class CustomRolesHelper
                 ) ? addons.Where(
                     a => a.IsAdditionRole() &&
                         !a.IsConverted() &&
-                        !(noHarmfullToCrew && pc.GetCustomRole().IsCrewmate() && Options.GroupedAddons[AddonTypes.Harmful].Contains(a)) &&
-                        !(noHelpfullToEvil && (pc.GetCustomRole().IsImpostor() || pc.GetCustomRole().IsNeutral() || pc.GetCustomRole().IsCoven()) && Options.GroupedAddons[AddonTypes.Helpful].Contains(a)) &&
                         CheckAddonConfilct(a, pc, checkLimitAddons: false)
                     ).ToList()
                 : []

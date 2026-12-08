@@ -240,34 +240,31 @@ public static class AntiBlackout
             if (pc.IsNonHostModdedClient()) //For mod client show real result
             {
                 sender.AutoStartRpc(__instance.NetId, (byte)RpcCalls.VotingComplete, pc.GetClientId());
+
+                sender.WritePacked(states.Length);
+                foreach (MeetingHud.VoterState voterState in states)
                 {
-                    sender.WritePacked(states.Length);
-                    foreach (MeetingHud.VoterState voterState in states)
-                    {
-                        sender.WriteMessageType(voterState.VoterId);
-                        sender.Write(voterState.VotedForId);
-                        sender.WriteEndMessage();
-                    }
-                    sender.Write(exiled != null ? exiled.PlayerId : byte.MaxValue);
-                    sender.Write(tie);
-                    sender.EndRpc();
+                    sender.WriteMessageType(voterState.VoterId);
+                    sender.Write(voterState.VotedForId);
+                    sender.WriteEndMessage();
                 }
+                sender.Write(exiled != null ? exiled.PlayerId : byte.MaxValue);
+                sender.Write(tie);
+                sender.EndRpc();
             }
             else //For vanilla client show a tie
             {
                 sender.AutoStartRpc(__instance.NetId, (byte)RpcCalls.VotingComplete, pc.GetClientId());
+                sender.WritePacked(states.Length);
+                foreach (MeetingHud.VoterState voterState in states)
                 {
-                    sender.WritePacked(states.Length);
-                    foreach (MeetingHud.VoterState voterState in states)
-                    {
-                        sender.WriteMessageType(voterState.VoterId);
-                        sender.Write(voterState.VotedForId);
-                        sender.WriteEndMessage();
-                    }
-                    sender.Write(byte.MaxValue);
-                    sender.Write(true);
-                    sender.EndRpc();
+                    sender.WriteMessageType(voterState.VoterId);
+                    sender.Write(voterState.VotedForId);
+                    sender.WriteEndMessage();
                 }
+                sender.Write(byte.MaxValue);
+                sender.Write(true);
+                sender.EndRpc();
             }
 
             sender.SendMessage();

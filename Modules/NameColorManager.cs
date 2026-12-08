@@ -17,11 +17,9 @@ public static class NameColorManager
         if (name.IsNullOrWhiteSpace()) name = "Player";
         if (!AmongUsClient.Instance.IsGameStarted) return name;
 
-        if (!TryGetData(seer, target, out var colorCode))
-        {
-            if (KnowTargetRoleColor(seer, target, isMeeting, out var color))
-                colorCode = color == "" ? target.GetRoleColorCode() : color;
-        }
+        if (!TryGetData(seer, target, out var colorCode) &&KnowTargetRoleColor(seer, target, isMeeting, out var color))
+            colorCode = color == "" ? target.GetRoleColorCode() : color;
+        
         string openTag = "", closeTag = "";
         if (colorCode != "")
         {
@@ -82,12 +80,9 @@ public static class NameColorManager
         if (!seer.Is(CustomRoles.Visionary) && target.Is(CustomRoles.Cyber) && Cyber.CyberKnown.GetBool()) color = Main.roleColors[CustomRoles.Cyber];
 
         // Necroview
-        if (seer.Is(CustomRoles.Necroview) && seer.IsAlive())
+        if (seer.Is(CustomRoles.Necroview) && seer.IsAlive() && target.Data.IsDead && !target.IsAlive())
         {
-            if (target.Data.IsDead && !target.IsAlive())
-            {
-                color = Necroview.NameColorOptions(target);
-            }
+            color = Necroview.NameColorOptions(target);
         }
 
         // Jackal recruit
@@ -120,24 +115,23 @@ public static class NameColorManager
             || Workaholic.OthersKnowWorka(target)
             || (target.Is(CustomRoles.Gravestone) && Main.PlayerStates[target.Data.PlayerId].IsDead)
             || Mare.KnowTargetRoleColor(target, isMeeting)
-            || DeadKnowRole(seer, target);
-
-        static bool DeadKnowRole(PlayerControl seer, PlayerControl target)
+            || DeadKnowRole(seer);
+    }
+    private static bool DeadKnowRole(PlayerControl seer)
+    {
+        if (Main.VisibleTasksCount && !seer.IsAlive())
         {
-            if (Main.VisibleTasksCount && !seer.IsAlive())
-            {
-                if (Nemesis.PreventKnowRole(seer)) return false;
-                if (Retributionist.PreventKnowRole(seer)) return false;
-                if (Doppelganger.PreventKnowRole(seer)) return false;
+            if (Nemesis.PreventKnowRole(seer)) return false;
+            if (Retributionist.PreventKnowRole(seer)) return false;
+            if (Doppelganger.PreventKnowRole(seer)) return false;
 
-                if (!Options.GhostCanSeeOtherRoles.GetBool())
-                    return false;
-                else if (Options.PreventSeeRolesImmediatelyAfterDeath.GetBool() && !Main.DeadPassedMeetingPlayers.Contains(seer.PlayerId))
-                    return false;
-                return true;
-            }
-            return false;
+            if (!Options.GhostCanSeeOtherRoles.GetBool())
+                return false;
+            else if (Options.PreventSeeRolesImmediatelyAfterDeath.GetBool() && !Main.DeadPassedMeetingPlayers.Contains(seer.PlayerId))
+                return false;
+            return true;
         }
+        return false;
     }
     public static bool TryGetData(PlayerControl seer, PlayerControl target, out string colorCode)
     {

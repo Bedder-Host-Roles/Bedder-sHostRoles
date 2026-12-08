@@ -55,14 +55,14 @@ internal static class EAC
                 // Disabled due to host sending these rpcs to itself using custom sender
                 case RpcCalls.SendChat:
                     var text = sr.ReadString();
-                    if ((
+                    if (
                         text.Contains('░') ||
                         text.Contains('▄') ||
                         text.Contains('█') ||
                         text.Contains('▌') ||
                         text.Contains('▒') ||
                         text.Contains("习近平")
-                        ))
+                        )
                     {
                         Report(pc, "Illegal message");
                         Logger.Fatal($"Player【{pc.GetClientId()}:{pc.GetRealName()}】sent illegal message", "EAC");

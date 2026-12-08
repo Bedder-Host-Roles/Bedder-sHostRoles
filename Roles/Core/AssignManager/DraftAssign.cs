@@ -520,11 +520,7 @@ public static class DraftAssign
         return DraftCmdResult.Success;
     }
 
-#if !ANDROID
-    private const string ROLEDECK_FOLDER_NAME = "BHR-DATA/RoleDecks";
-#else
-    private static readonly string ROLEDECK_FOLDER_NAME = Path.Combine(UnityEngine.Application.persistentDataPath, "BHR-DATA", "RoleDecks");
-#endif
+    private static readonly string ROLEDECK_FOLDER_NAME = Path.Combine(Main.DataPath, Main.DATA_FOLDER, "RoleDecks");
     public static void LoadRoleDecks()
     {
         RoleDecks.Clear();

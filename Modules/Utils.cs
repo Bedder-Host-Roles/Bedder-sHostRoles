@@ -35,7 +35,7 @@ namespace BHR;
 [Obfuscation(Exclude = true, Feature = "renaming", ApplyToMembers = true)]
 public static class Utils
 {
-    private static readonly DateTime timeStampStartTime = new(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+    private static readonly DateTime timeStampStartTime = DateTime.UnixEpoch;
     public static long TimeStamp => (long)(DateTime.Now.ToUniversalTime() - timeStampStartTime).TotalSeconds;
     public static long GetTimeStamp(DateTime? dateTime = null) => (long)((dateTime ?? DateTime.Now).ToUniversalTime() - timeStampStartTime).TotalSeconds;
 
@@ -180,7 +180,6 @@ public static class Utils
                 FloatOptionNames.CrewLightMod,
                 opt.GetFloat(FloatOptionNames.CrewLightMod) * 5);
             }
-            return;
         }
         else
         {
@@ -193,7 +192,6 @@ public static class Utils
                 FloatOptionNames.ImpostorLightMod,
                 opt.GetFloat(FloatOptionNames.ImpostorLightMod) / 5);
             }
-            return;
         }
     }
     public static void SetVisionV2(this IGameOptions opt)
@@ -203,21 +201,13 @@ public static class Utils
         {
             opt.SetFloat(FloatOptionNames.ImpostorLightMod, opt.GetFloat(FloatOptionNames.ImpostorLightMod) / 5);
         }
-        return;
     }
 
     public static void TargetDies(PlayerControl killer, PlayerControl target)
     {
         if (target.IsAlive() || GameStates.IsMeeting) return;
 
-        foreach (var seer in Main.EnumeratePlayerControls())
-        {
-            if (KillFlashCheck(killer, target, seer))
-            {
-                seer.KillFlash();
-                continue;
-            }
-        }
+        Main.EnumeratePlayerControls().DoIf(seer => KillFlashCheck(killer, target, seer), seer => seer.KillFlash());
 
         if (target.Is(CustomRoles.Cyber))
         {
@@ -230,10 +220,8 @@ public static class Utils
 
         if (target.GetRoleClass().GlobalKillFlashCheck(killer, target, seer)) return true;
 
-        if (seer.IsAlive())
-        {
-            if (seer.GetRoleClass().KillFlashCheck(killer, target, seer)) return true;
-        }
+        if (seer.IsAlive() && seer.GetRoleClass().KillFlashCheck(killer, target, seer)) return true;
+
         return false;
     }
     private static void SendRpcKillFlash(uint playerNetId, bool playKillSound)
@@ -277,7 +265,6 @@ public static class Utils
             opt.SetFloat(FloatOptionNames.ImpostorLightMod, 0);
             opt.SetFloat(FloatOptionNames.CrewLightMod, 0);
         }
-        return;
     }
     public static string GetRoleTitle(this CustomRoles role)
     {
@@ -408,6 +395,7 @@ public static class Utils
         return GetString("DeathReason." + Enum.GetName(typeof(PlayerState.DeathReason), status));
     }
 
+    public static bool DoRPC => AmongUsClient.Instance.AmHost && Main.EnumeratePlayerControls().Any(x => x.IsModded() && !x.IsHost());
     public static bool SyncGeneralOptions(this PlayerControl player)
     {
         if (!AmongUsClient.Instance.AmHost || !GameStates.IsInGame) return false;
@@ -415,7 +403,6 @@ public static class Utils
         LegacyRpcSenders.SendSyncGeneralOptions(PlayerControl.LocalPlayer.NetId, playerId, player.GetCustomRole(), Main.PlayerStates[playerId].IsDead, Main.PlayerStates[playerId].Disconnected, Main.PlayerStates[playerId].deathReason, Main.AllPlayerKillCooldown[playerId], Main.AllPlayerSpeed[playerId]);
         return true;
     }
-    public static bool DoRPC => AmongUsClient.Instance.AmHost && Main.EnumeratePlayerControls().Any(x => x.IsModded() && !x.IsHost());
     public static bool SyncGeneralOptions(this CustomRpcSender sender, PlayerControl player)
     {
         if (!AmongUsClient.Instance.AmHost || !GameStates.IsInGame || !DoRPC) return false;
@@ -534,7 +521,7 @@ public static class Utils
         var seerPlatform = seer.GetClient()?.PlatformData.Platform;
         var addBracketsToAddons = Options.AddBracketsToAddons.GetBool();
 
-        string oldRoleText = RoleText.ToString();
+        string oldRoleText;
         if (seerPlatform is Platforms.Playstation or Platforms.Xbox or Platforms.Switch)
         {
             AppendAddOnsForConsole(ref RoleText, seer, target, targetMainRole, targetSubRoles, isMeeting, addBracketsToAddons);
@@ -598,14 +585,11 @@ public static class Utils
 
         AppendAddOns(ref RoleText, seer, target, targetMainRole, targetSubRoles, isMeeting, notShowAddOns);
 
-        foreach (var subRole in targetSubRoles.ToArray())
+        foreach (var subRole in targetSubRoles.Where(subRole => seer.ShowSubRoleTarget(target, subRole) && IsDisplayedSubRole(subRole)))
         {
-            if (seer.ShowSubRoleTarget(target, subRole) && IsDisplayedSubRole(subRole))
-            {
-                RoleColor = GetRoleColor(subRole);
-                oldRoleText = RoleText.ToString();
-                RoleText.Clear().Append(GetRoleString($"{subRole}-") + oldRoleText);
-            }
+            RoleColor = GetRoleColor(subRole);
+            oldRoleText = RoleText.ToString();
+            RoleText.Clear().Append(GetRoleString($"{subRole}-") + oldRoleText);
         }
 
         return (RoleText.ToString(), RoleColor);
@@ -619,7 +603,9 @@ public static class Utils
     public static string GetVitalsText(byte playerId, bool RealKillerColor = false)
     {
         var state = Main.PlayerStates[playerId];
-        string deathReason = state.IsDead ? state.deathReason == PlayerState.DeathReason.etc && state.Disconnected ? GetString("Disconnected") : GetString("DeathReason." + state.deathReason) : GetString("Alive");
+        string deathReason = !state.IsDead ? GetString("Alive") : GetString("DeathReason." + state.deathReason);
+        if (state.deathReason == PlayerState.DeathReason.etc && state.Disconnected) deathReason = GetString("Disconnected");
+
         if (RealKillerColor)
         {
             var KillerId = state.GetRealKiller();
@@ -801,10 +787,9 @@ public static class Utils
         if (Options.RandomMapsMode.GetBool()) { SendMessage(GetString("RandomMapsModeInfo"), PlayerId); }
         if (Main.EnableGM.Value) { SendMessage(GetRoleName(CustomRoles.GM) + GetString("GMInfoLong"), PlayerId); }
 
-        foreach (var role in CustomRolesHelper.AllRoles)
-        {
-            if (role.IsEnable() && !role.IsVanilla()) SendMessage(GetRoleName(role) + GetRoleChance(role) + GetString(Enum.GetName(typeof(CustomRoles), role) + "InfoLong"), PlayerId);
-        }
+        CustomRolesHelper.AllRoles.DoIf(
+                        role => role.IsEnable() && !role.IsVanilla(), 
+                        role => SendMessage(GetRoleName(role) + GetRoleChance(role) + GetString(Enum.GetName(typeof(CustomRoles), role) + "InfoLong"), PlayerId));
 
         if (Options.NoGameEnd.GetBool()) { SendMessage(GetString("NoGameEndInfo"), PlayerId); }
     }
@@ -821,7 +806,6 @@ public static class Utils
         foreach (var opt in OptionItem.AllOptions.Where(x => x.GetBool() && x.Parent == null && x.Tab is TabGroup.SystemSettings && !x.IsHiddenOn(Options.CurrentGameMode)).ToArray())
         {
             sb.Append($"\n{opt.GetName(true)}: {opt.GetString()}");
-            //ShowChildrenSettings(opt, ref sb);
             var text = sb.ToString();
             sb.Clear().Append(text.RemoveHtmlTags());
         }
@@ -829,7 +813,6 @@ public static class Utils
         foreach (var opt in OptionItem.AllOptions.Where(x => x.GetBool() && x.Parent == null && x.Tab is TabGroup.ModSettings && !x.IsHiddenOn(Options.CurrentGameMode)).ToArray())
         {
             sb.Append($"\n{opt.GetName(true)}: {opt.GetString()}");
-            //ShowChildrenSettings(opt, ref sb);
             var text = sb.ToString();
             sb.Clear().Append(text.RemoveHtmlTags());
         }
@@ -920,7 +903,6 @@ public static class Utils
             string mode = GetColoredChanceText(role.GetMode());
             if (role.IsEnable())
             {
-                // if (role is CustomRoles.Lovers) mode = GetChance(Options.LoverSpawnChances.GetInt());
                 if (role.IsAdditionRole() && Options.CustomAdtRoleSpawnRate.ContainsKey(role))
                 {
                     mode = GetColoredChanceText(Options.CustomAdtRoleSpawnRate[role].GetFloat());
@@ -959,7 +941,7 @@ public static class Utils
                 command = false;
             }
 
-            if (opt.Value.Name == "Maximum") continue; //Maximumの項目は飛ばす
+            if (opt.Value.Name == "Maximum") continue;
             if (opt.Value.Name == "DisableSkeldDevices" && !GameStates.SkeldIsActive && !GameStates.DleksIsActive) continue;
             if (opt.Value.Name == "DisableMiraHQDevices" && !GameStates.MiraHQIsActive) continue;
             if (opt.Value.Name == "DisablePolusDevices" && !GameStates.PolusIsActive) continue;
@@ -992,7 +974,7 @@ public static class Utils
         {
             if (!EndGamePatch.SummaryText.TryGetValue(id, out string winner)) continue;
             if (winner.Contains("<INVALID:NotAssigned>")) continue;
-            sb.Append($"\n<#c4aa02>★</color> ").Append(winner/*.RemoveHtmlTags()*/);
+            sb.Append($"\n<#c4aa02>★</color> ").Append(winner);
             cloneRoles.Remove(id);
         }
         switch (Options.CurrentGameMode)
@@ -1007,7 +989,7 @@ public static class Utils
                 foreach ((int, byte) id in listFFA.ToArray())
                 {
                     if (EndGamePatch.SummaryText.TryGetValue(id.Item2, out string winner))
-                        sb.Append($"\n　 ").Append(winner);
+                        sb.Append("\n\u3000 ").Append(winner);
                 }
                 break;
             case CustomGameMode.SpeedRun:
@@ -1019,7 +1001,7 @@ public static class Utils
                 {
                     if (!EndGamePatch.SummaryText.TryGetValue(id, out string loser)) continue;
                     if (loser.Contains("<INVALID:NotAssigned>")) continue;
-                    sb.Append($"\n　 ").Append(loser);
+                    sb.Append("\n\u3000 ").Append(loser);
 
                 }
                 break;
@@ -1072,7 +1054,7 @@ public static class Utils
     public static string GetSubRolesText(byte id, bool disableColor = false, bool intro = false, bool summary = false)
     {
         var SubRoles = Main.PlayerStates[id].SubRoles;
-        if (SubRoles.Count == 0 && intro == false) return "";
+        if (SubRoles.Count == 0 && !intro) return "";
         var sb = new StringBuilder();
 
         if (summary)
@@ -1108,13 +1090,10 @@ public static class Utils
             return name;
         }
 
-        if (AmongUsClient.Instance.GameId == EnterCodeManagerPatch.tempGameId)
+        if (AmongUsClient.Instance.GameId == EnterCodeManagerPatch.tempGameId && EnterCodeManagerPatch.tempRegion != null)
         {
-            if (EnterCodeManagerPatch.tempRegion != null)
-            {
-                region = EnterCodeManagerPatch.tempRegion;
-                name = EnterCodeManagerPatch.tempRegion.Name;
-            }
+            region = EnterCodeManagerPatch.tempRegion;
+            name = EnterCodeManagerPatch.tempRegion.Name;
         }
 
         if (region.PingServer.EndsWith("among.us", StringComparison.Ordinal))
@@ -1204,6 +1183,7 @@ public static class Utils
         }
         catch
         {
+            Logger.Fatal("Failed to log exception stack trace.", nameof(ThrowException));
         }
     }
     public static byte MsgToColor(string text, bool isHost = false)
@@ -1239,7 +1219,8 @@ public static class Utils
             _ => color
         };
 
-        return !isHost && color == 18 ? byte.MaxValue : color is < 0 or > 18 ? byte.MaxValue : Convert.ToByte(color);
+        if (!isHost && color == 18) return byte.MaxValue;
+        return color is < 0 or > 18 ? byte.MaxValue : Convert.ToByte(color);
     }
 
     public static StringBuilder AppendGetString(this StringBuilder builder, string key)
@@ -1280,7 +1261,7 @@ public static class Utils
         SendMessage(helpString.ToString(), ID);
     }
 
-    public static bool TempReviveHostRunning;
+    public static bool TempReviveHostRunning {get; set;}
     private static Stopwatch TempReviveHostRevertStopwatch = new();
     private static Stopwatch TempReviveHostTimeSinceRevivalStopwatch = new();
     private static string[] CachedLetterOnlyHexColors = [];
@@ -1366,7 +1347,7 @@ public static class Utils
             TempReviveHostRevertStopwatch = Stopwatch.StartNew();
             TempReviveHostTimeSinceRevivalStopwatch = Stopwatch.StartNew();
 
-            Logger.Msg("Temporarily reviving host to send message....", "TempReviveHost");
+            Logger.Msg("Temporarily reviving host to send message....", nameof(TempReviveHost));
 
             sender.Data.IsDead = false;
             sender.Data.SendGameData();
@@ -1374,7 +1355,7 @@ public static class Utils
             while (TempReviveHostRevertStopwatch.ElapsedMilliseconds < 1000)
                 yield return null;
 
-            Logger.Msg("Re-killing host after message sent.", "TempReviveHost");
+            Logger.Msg("Re-killing host after message sent.", nameof(TempReviveHost));
 
             TempReviveHostTimeSinceRevivalStopwatch.Reset();
 
@@ -1409,7 +1390,7 @@ public static class Utils
     {
         if ((fullRpcSize <= fullRpcSizeLimit && titleRpcSizeLimit <= titleRpcSize) || title.Length <= 100)
         {
-            Logger.Info($"Set sender name to {title}; Split", "SendMessage");
+            Logger.Info($"Set sender name to {title}; Split", nameof(SendMessage));
             SendSetTitleRpc(title, sender.NetId, targetClientId, sender.Data.NetId, writer);
         }
         else
@@ -1462,7 +1443,7 @@ public static class Utils
             if (writer.CurrentState == CustomRpcSender.State.Finished)
                 writer = CustomRpcSender.Create("Utils.SendMessage(2)", sendOption);
 
-            Logger.Info($"Set sender name to {title}", "SendMessage");
+            Logger.Info($"Set sender name to {title}", nameof(SendMessage));
             SendSetTitleRpc(title, sender.NetId, targetClientId, sender.Data.NetId, writer);
 
             CustomRpcSender SendTempTitleMessage(string tempTitle)
@@ -1470,12 +1451,12 @@ public static class Utils
                 if (writer.CurrentState == CustomRpcSender.State.Finished)
                     writer = CustomRpcSender.Create("Utils.SendMessage.SendTempTitleMessage", sendOption);
 
-                Logger.Info($"Set sender name to {tempTitle}; TempTitle", "SendMessage");
+                Logger.Info($"Set sender name to {tempTitle}; TempTitle", nameof(SendMessage));
                 SendSetTitleRpc(tempTitle, sender.NetId, targetClientId, sender.Data.NetId, writer);
 
                 Send_SendChatRpc("\n", sender.NetId, targetClientId, writer);
 
-                Logger.Info($"Set sender name to {sender.GetRealName()}; TempTitle2", "SendMessage");
+                Logger.Info($"Set sender name to {sender.GetRealName()}; TempTitle2", nameof(SendMessage));
                 SendSetNameRpc(
                     Main.AllPlayerNames.GetValueOrDefault(sender.PlayerId, string.Empty),
                     sender.NetId,
@@ -1489,9 +1470,9 @@ public static class Utils
                 try
                 {
                     string pureTitle = tempTitle.RemoveHtmlTags();
-                    Logger.Info($" Message: \\n - To: {(sendTo == byte.MaxValue ? "Everyone" : $"{GetPlayerById(sendTo)?.GetRealName()}")} - Title: {pureTitle[..(pureTitle.Length <= 300 ? pureTitle.Length : 300)]}", "SendMessage");
+                    Logger.Info($" Message: \\n - To: {(sendTo == byte.MaxValue ? "Everyone" : $"{GetPlayerById(sendTo)?.GetRealName()}")} - Title: {pureTitle[..(pureTitle.Length <= 300 ? pureTitle.Length : 300)]}", nameof(SendMessage));
                 }
-                catch { Logger.Info(" Message sent", "SendMessage"); }
+                catch { Logger.Info(" Message sent", nameof(SendMessage)); }
 
                 if (addToHistory) ChatUpdatePatch.LastMessages.Add(("\n", sendTo, tempTitle, TimeStamp));
                 return writer;
@@ -1530,7 +1511,7 @@ public static class Utils
         if (shortenedText.Length > 0 && !shortenedText.IsNullOrWhiteSpace()) writer = SendMessage(shortenedText, sendTo, title, true, writer, true, sendOption: sendOption);
         else
         {
-            Logger.Info($"Set sender name to {sender.GetRealName()}; Shortened", "SendMessage");
+            Logger.Info($"Set sender name to {sender.GetRealName()}; Shortened", nameof(SendMessage));
             SendSetNameRpc(Main.AllPlayerNames.GetValueOrDefault(sender.PlayerId, string.Empty), sender.NetId, targetClientId, sender.Data.NetId, writer);
 
             if (!multiple) writer.SendMessage();
@@ -1572,9 +1553,8 @@ public static class Utils
                 }
 
                 digitCount = 0;
-                foreach (char r in sb.ToString())
-                    if (char.IsDigit(r))
-                        digitCount++;
+
+                sb.ToString().DoIf(char.IsDigit, _ => digitCount++);
             }
 
             sb.Append(c);
@@ -1904,22 +1884,14 @@ public static class Utils
     public static bool IsPlayerModerator(string friendCode)
     {
         if (friendCode == "") return false;
-#if ANDROID
-        var friendCodesFilePath = Path.Combine(UnityEngine.Application.persistentDataPath, "BHR-DATA", "Moderators.txt");
-#else
-        var friendCodesFilePath = @"./BHR-DATA/Moderators.txt";
-#endif
+        var friendCodesFilePath = Path.Combine(Main.DataPath, Main.DATA_FOLDER, "Moderators.txt");
         var friendCodes = File.ReadAllLines(friendCodesFilePath);
         return friendCodes.Any(code => code.Contains(friendCode));
     }
     public static bool IsPlayerVIP(string friendCode)
     {
         if (friendCode == "") return false;
-#if ANDROID
-        var friendCodesFilePath = Path.Combine(UnityEngine.Application.persistentDataPath, "BHR-DATA", "VIP-List.txt");
-#else
-        var friendCodesFilePath = @"./BHR-DATA/VIP-List.txt";
-#endif
+        var friendCodesFilePath = Path.Combine(Main.DataPath, Main.DATA_FOLDER, "VIP-List.txt");
         var friendCodes = File.ReadAllLines(friendCodesFilePath);
         return friendCodes.Any(code => code.Contains(friendCode));
     }
@@ -2038,11 +2010,7 @@ public static class Utils
     private static string GetVipTag(PlayerControl player)
     {
         string modtag = "";
-#if ANDROID
-        string colorFilePath = Path.Combine(UnityEngine.Application.persistentDataPath, "BHR-DATA", "Tags", "VIP_TAGS", $"{player.FriendCode}.txt");
-#else
-        string colorFilePath = @$"./BHR-DATA/Tags/VIP_TAGS/{player.FriendCode}.txt";
-#endif
+        string colorFilePath = Path.Combine(Main.DataPath, Main.DATA_FOLDER, "Tags", "VIP_TAGS", $"{player.FriendCode}.txt");
         if (!Options.GradientTagsOpt.GetBool())
         {
             string startColorCode = "ffff00";
@@ -2082,11 +2050,7 @@ public static class Utils
     private static string GetModTag(PlayerControl player)
     {
         string modtag = "";
-#if ANDROID
-        string colorFilePath = Path.Combine(UnityEngine.Application.persistentDataPath, "BHR-DATA", "Tags", "MOD_TAGS", $"{player.FriendCode}.txt");
-#else
-        string colorFilePath = @$"./BHR-DATA/Tags/MOD_TAGS/{player.FriendCode}.txt";
-#endif
+        string colorFilePath = Path.Combine(Main.DataPath, Main.DATA_FOLDER, "Tags", "MOD_TAGS", $"{player.FriendCode}.txt");
         if (!Options.GradientTagsOpt.GetBool())
         {
             string startColorCode = "8bbee0";
@@ -2126,11 +2090,9 @@ public static class Utils
     private static string GetCustomTag(PlayerControl player)
     {
         var modtag = "";
-        if (Options.ApplyVipList.GetValue() == 1 && player.FriendCode != PlayerControl.LocalPlayer.FriendCode)
-            if (IsPlayerVIP(player.FriendCode)) modtag = GetVipTag(player);
+        if (Options.ApplyVipList.GetValue() == 1 && player.FriendCode != PlayerControl.LocalPlayer.FriendCode && IsPlayerVIP(player.FriendCode)) modtag = GetVipTag(player);
 
-        if (Options.ApplyModeratorList.GetValue() == 1 && player.FriendCode != PlayerControl.LocalPlayer.FriendCode)
-            if (IsPlayerModerator(player.FriendCode)) modtag = GetModTag(player);
+        if (Options.ApplyModeratorList.GetValue() == 1 && player.FriendCode != PlayerControl.LocalPlayer.FriendCode && IsPlayerModerator(player.FriendCode)) modtag = GetModTag(player);
 
         if (player.FriendCode != PlayerControl.LocalPlayer.FriendCode && TagManager.CheckFriendCode(player.FriendCode, false))
             modtag = TagManager.ReadColoredTag(player.FriendCode);
@@ -2139,17 +2101,17 @@ public static class Utils
     }
     private static void AppendHostLobbyTag(ref string name)
     {
-        name = Options.GetSuffixMode() switch
+        name = name + Options.GetSuffixMode() switch
         {
-            SuffixModes.BHR => name += $"\r\n<color={Main.ModColor}>BHR v{Main.PluginDisplayVersion}</color>",
-            SuffixModes.Streaming => name += $"\r\n<size=1.7><color={Main.ModColor}>{GetString("SuffixMode.Streaming")}</color></size>",
-            SuffixModes.Recording => name += $"\r\n<size=1.7><color={Main.ModColor}>{GetString("SuffixMode.Recording")}</color></size>",
-            SuffixModes.RoomHost => name += $"\r\n<size=1.7><color={Main.ModColor}>{GetString("SuffixMode.RoomHost")}</color></size>",
-            SuffixModes.OriginalName => name += $"\r\n<size=1.7><color={Main.ModColor}>{DataManager.player.Customization.Name}</color></size>",
-            SuffixModes.DoNotKillMe => name += $"\r\n<size=1.7><color={Main.ModColor}>{GetString("SuffixMode.DoNotKillMe")}</color></size>",
-            SuffixModes.NoAndroidPlz => name += $"\r\n<size=1.7><color={Main.ModColor}>{GetString("SuffixMode.NoAndroidPlz")}</color></size>",
-            SuffixModes.AutoHost => name += $"\r\n<size=1.7><color={Main.ModColor}>{GetString("SuffixMode.AutoHost")}</color></size>",
-            _ => name
+            SuffixModes.BHR => $"\r\n<color={Main.ModColor}>BHR v{Main.PluginDisplayVersion}</color>",
+            SuffixModes.Streaming => $"\r\n<size=1.7><color={Main.ModColor}>{GetString("SuffixMode.Streaming")}</color></size>",
+            SuffixModes.Recording => $"\r\n<size=1.7><color={Main.ModColor}>{GetString("SuffixMode.Recording")}</color></size>",
+            SuffixModes.RoomHost => $"\r\n<size=1.7><color={Main.ModColor}>{GetString("SuffixMode.RoomHost")}</color></size>",
+            SuffixModes.OriginalName => $"\r\n<size=1.7><color={Main.ModColor}>{DataManager.player.Customization.Name}</color></size>",
+            SuffixModes.DoNotKillMe => $"\r\n<size=1.7><color={Main.ModColor}>{GetString("SuffixMode.DoNotKillMe")}</color></size>",
+            SuffixModes.NoAndroidPlz => $"\r\n<size=1.7><color={Main.ModColor}>{GetString("SuffixMode.NoAndroidPlz")}</color></size>",
+            SuffixModes.AutoHost => $"\r\n<size=1.7><color={Main.ModColor}>{GetString("SuffixMode.AutoHost")}</color></size>",
+            _ => ""
         };
     }
     public static void ApplySuffix(PlayerControl player)
@@ -2163,13 +2125,10 @@ public static class Utils
             return;
         }
 
-        if (!(player.AmOwner || player.FriendCode.GetDevUser().HasTag()))
+        if (!(player.AmOwner || player.FriendCode.GetDevUser().HasTag()) && !IsPlayerModerator(player.FriendCode) && !IsPlayerVIP(player.FriendCode) && !TagManager.CheckFriendCode(player.FriendCode, false))
         {
-            if (!IsPlayerModerator(player.FriendCode) && !IsPlayerVIP(player.FriendCode) && !TagManager.CheckFriendCode(player.FriendCode, false))
-            {
-                SetRealName(player);
-                return;
-            }
+            SetRealName(player);
+            return;
         }
 
         string name = Main.AllPlayerNames.TryGetValue(player.PlayerId, out var n) ? n : "";
@@ -2209,9 +2168,9 @@ public static class Utils
     public static string GetPlayerName(this byte id) => GetPlayer(id).GetRealName();
     public static List<PlayerControl> GetPlayerListByIds(this IEnumerable<byte> PlayerIdList)
     {
-        var PlayerList = PlayerIdList?.ToList().Select(x => GetPlayerById(x)).ToList();
+        var PlayerList = PlayerIdList?.Select(x => GetPlayerById(x)).ToList();
 
-        return PlayerList != null && PlayerList.Any() ? PlayerList : null;
+        return PlayerList != null && PlayerList.Any() ? PlayerList : [];
     }
     public static List<PlayerControl> GetPlayerListByRole(this CustomRoles role)
         => GetPlayerListByIds(Main.PlayerStates.Values.Where(x => x.MainRole == role).Select(r => r.PlayerId));
@@ -2345,7 +2304,7 @@ public static class Utils
     private static readonly StringBuilder SelfMark = new(20);
     private static readonly StringBuilder TargetSuffix = new();
     private static readonly StringBuilder TargetMark = new(20);
-    public static void NotifyRoles(PlayerControl SpecifySeer = null, PlayerControl SpecifyTarget = null, bool isForMeeting = false, bool NoCache = false, bool ForceLoop = true, bool CamouflageIsForMeeting = false, bool MushroomMixupIsActive = false, bool GuesserIsForMeeting = false, SendOption SendOption = SendOption.Reliable)
+    public static void NotifyRoles(PlayerControl SpecifySeer = null, PlayerControl SpecifyTarget = null, bool isForMeeting = false, bool NoCache = false, bool ForceLoop = true, bool CamouflageIsForMeeting = false, bool MushroomMixupIsActive = false, SendOption SendOption = SendOption.Reliable)
     {
         try
         {
@@ -2361,7 +2320,7 @@ public static class Utils
 
             foreach (PlayerControl seer in seerList)
             {
-                hasValue |= WriteSetNameRpcsToSender(ref sender, isForMeeting, NoCache, ForceLoop, CamouflageIsForMeeting, GuesserIsForMeeting, MushroomMixupIsActive, seer, seerList, targetList, out bool senderWasCleared, SendOption);
+                hasValue |= WriteSetNameRpcsToSender(ref sender, isForMeeting, NoCache, ForceLoop, CamouflageIsForMeeting, MushroomMixupIsActive, seer, seerList, targetList, out bool senderWasCleared, SendOption);
                 if (senderWasCleared) hasValue = false;
 
                 if (sender.stream.Length > 500)
@@ -2423,7 +2382,6 @@ public static class Utils
     }
     private static void FirstMeetingRoleInfoName(PlayerControl seer, CustomRoles seerRole, ref string SelfName)
     {
-        var SeerRoleInfo = seer.GetRoleInfo();
         string RoleText = string.Empty;
         string Font = "<font=\"VCR SDF\" material=\"VCR Black Outline\">";
 
@@ -2452,11 +2410,8 @@ public static class Utils
         }
 
         // Dollmaster, Prevent seeing self in mushroom cloud
-        if (CustomRoles.DollMaster.HasEnabled() && seerRole != CustomRoles.DollMaster)
-        {
-            if (DollMaster.IsDoll(seer.PlayerId))
-                SelfName = "<size=10000%><color=#000000>■</color></size>";
-        }
+        if (CustomRoles.DollMaster.HasEnabled() && seerRole != CustomRoles.DollMaster && DollMaster.IsDoll(seer.PlayerId))
+            SelfName = "<size=10000%><color=#000000>■</color></size>";
 
         // Camouflage
         if (!CamoflaugeIsForMeeting && Camouflage.IsCamouflage)
@@ -2541,12 +2496,10 @@ public static class Utils
         }
         else
         {
-            if (seer.IsAlive() && target.IsAlive())
-            {
-                if (seer.Is(CustomRoles.NiceGuesser) || seer.Is(CustomRoles.EvilGuesser) ||
-                    (seer.Is(CustomRoles.Guesser) && !seer.Is(CustomRoles.Inspector) && !seer.Is(CustomRoles.Swapper) && !seer.Is(CustomRoles.Lookout)))
+            if (seer.IsAlive() && target.IsAlive() && (seer.Is(CustomRoles.NiceGuesser) || seer.Is(CustomRoles.EvilGuesser) ||
+                    (seer.Is(CustomRoles.Guesser) && !seer.Is(CustomRoles.Inspector) && !seer.Is(CustomRoles.Swapper) && !seer.Is(CustomRoles.Lookout))))
+                    
                     TargetPlayerName = ColorString(GetRoleColor(seer.GetCustomRole()), target.PlayerId.ToString()) + " " + TargetPlayerName;
-            }
         }
     }
     private static void BuildTargetSuffix(PlayerControl seer, PlayerControl target, bool isForMeeting, RoleBase seerRoleClass)
@@ -2578,7 +2531,7 @@ public static class Utils
         if (!CamoflaugeIsForMeeting && Camouflage.IsCamouflage)
             TargetPlayerName = $"<size=0%>{TargetPlayerName}</size>";
     }
-    private static void WriteSetNameRpcsToSenderForOtherPlayers(ref CustomRpcSender sender, bool isForMeeting, bool NoCache, bool forceLoop, bool CamoflaugeIsForMeeting, bool guesserIsForMeeting, bool MushroomMixupIsActive, PlayerControl seer, IEnumerable<PlayerControl> seerList, IEnumerable<PlayerControl> targetList, out bool senderWasCleared, ref bool hasValue, RoleBase seerRoleClass)
+    private static void WriteSetNameRpcsToSenderForOtherPlayers(ref CustomRpcSender sender, bool isForMeeting, bool NoCache, bool forceLoop, bool CamoflaugeIsForMeeting, bool MushroomMixupIsActive, PlayerControl seer, IEnumerable<PlayerControl> seerList, IEnumerable<PlayerControl> targetList, out bool senderWasCleared, ref bool hasValue, RoleBase seerRoleClass)
     {
         senderWasCleared = false;
         long now = TimeStamp;
@@ -2689,7 +2642,7 @@ public static class Utils
             }
         }
     }
-    public static bool WriteSetNameRpcsToSender(ref CustomRpcSender sender, bool isForMeeting, bool NoCache, bool forceLoop, bool CamoflaugeIsForMeeting, bool guesserIsForMeeting, bool MushroomMixupIsActive, PlayerControl seer, IEnumerable<PlayerControl> seerList, IEnumerable<PlayerControl> targetList, out bool senderWasCleared, SendOption sendOption = SendOption.Reliable)
+    public static bool WriteSetNameRpcsToSender(ref CustomRpcSender sender, bool isForMeeting, bool NoCache, bool forceLoop, bool CamoflaugeIsForMeeting, bool MushroomMixupIsActive, PlayerControl seer, IEnumerable<PlayerControl> seerList, IEnumerable<PlayerControl> targetList, out bool senderWasCleared, SendOption sendOption = SendOption.Reliable)
     {
         long now = TimeStamp;
         var hasValue = false;
@@ -2775,7 +2728,7 @@ public static class Utils
                 hasValue = true;
             }
 
-            WriteSetNameRpcsToSenderForOtherPlayers(ref sender, isForMeeting, NoCache, forceLoop, CamoflaugeIsForMeeting, guesserIsForMeeting, MushroomMixupIsActive, seer, seerList, targetList, out senderWasCleared, ref hasValue, seerRoleClass);
+            WriteSetNameRpcsToSenderForOtherPlayers(ref sender, isForMeeting, NoCache, forceLoop, CamoflaugeIsForMeeting, MushroomMixupIsActive, seer, seerList, targetList, out senderWasCleared, ref hasValue, seerRoleClass);
         }
         catch (Exception ex)
         {
@@ -2806,10 +2759,7 @@ public static class Utils
     {
         if (pc.GetClient().GetHashedPuid() == Main.FirstDiedPrevious) return true;
 
-        if (!Main.FirstDied.IsNullOrWhiteSpace() && Main.FirstDiedPrevious.Contains('#'))
-        {
-            if (pc.GetClient().FriendCode.ToLower() == Main.FirstDiedPrevious.ToLower()) return true;
-        }
+        if (!Main.FirstDied.IsNullOrWhiteSpace() && Main.FirstDiedPrevious.Contains('#') && pc.GetClient().FriendCode.ToLower() == Main.FirstDiedPrevious.ToLower()) return true;
 
         return false;
     }
@@ -2831,13 +2781,10 @@ public static class Utils
     {
         bool shouldPerformVentInteractions = false;
 
-        foreach (var pc in Main.EnumeratePlayerControls())
+        foreach (var pc in Main.EnumeratePlayerControls().Where(VentSystemDeterioratePatch.BlockVentInteraction))
         {
-            if (VentSystemDeterioratePatch.BlockVentInteraction(pc))
-            {
-                VentSystemDeterioratePatch.LastClosestVent[pc.PlayerId] = pc.GetVentsFromClosest()[0].Id;
-                shouldPerformVentInteractions = true;
-            }
+            VentSystemDeterioratePatch.LastClosestVent[pc.PlayerId] = pc.GetVentsFromClosest()[0].Id;
+            shouldPerformVentInteractions = true;
         }
 
         if (shouldPerformVentInteractions)
@@ -3191,9 +3138,8 @@ public static class Utils
                 summary = $"{ColorString(Main.PlayerColors[id], name)} {GetKillCountText(id, ffa: true)}";
                 break;
         }
-        return check && GetDisplayRoleAndSubName(id, id, false, true).RemoveHtmlTags().Contains("INVALID:NotAssigned")
-            ? "INVALID"
-            : disableColor ? summary.RemoveHtmlTags() : summary;
+        if (check && GetDisplayRoleAndSubName(id, id, false, true).RemoveHtmlTags().Contains("INVALID:NotAssigned")) return "INVALID";
+        return disableColor ? summary.RemoveHtmlTags() : summary;
     }
     public static string RemoveHtmlTagsTemplate(this string str) => Regex.Replace(str, "", "");
     public static string RemoveHtmlTags(this string str) => Regex.Replace(str, "<[^>]*?>", "");
@@ -3211,8 +3157,8 @@ public static class Utils
         }
         hud.StartCoroutine(Effects.Lerp(duration, new Action<float>((t) =>
         {
-            obj.SetActive(t != 1f);
-            obj.GetComponent<SpriteRenderer>().color = new(color.r, color.g, color.b, Mathf.Clamp01((-2f * Mathf.Abs(t - 0.5f) + 1) * color.a / 2)); //アルファ値を0→目標→0に変化させる
+            obj.SetActive(t < 1f);
+            obj.GetComponent<SpriteRenderer>().color = new(color.r, color.g, color.b, Mathf.Clamp01((-2f * Mathf.Abs(t - 0.5f) + 1) * color.a / 2));
         })));
     }
 
@@ -3280,20 +3226,15 @@ public static class Utils
             foreach (var x in Main.AllTypes)
             {
                 bool any = false;
-                foreach (var f in x.GetFields(flags))
+                if (x.GetFields(flags).Any(f => f.Name.Contains(settingName)))
                 {
-                    if (f.Name.Contains(settingName))
-                    {
-                        any = true;
-                        tempField = f;
-                        break;
-                    }
+                    any = true;
+                    tempField = x.GetFields(flags).First(f => f.Name.Contains(settingName));
                 }
 
                 if (any && x.Name == $"{role}")
                 {
                     field = tempField;
-                    break;
                 }
             }
         }

@@ -188,20 +188,4 @@ static class TargetArrow
             Utils.NotifyRoles(SpecifySeer: seer, ForceLoop: false);
         }
     }
-
-    class ArrowInfo(byte from, byte to)
-    {
-        public readonly byte From = from;
-        public readonly byte To = to;
-
-        public bool Equals(ArrowInfo obj)
-        {
-            return From == obj.From && To == obj.To;
-        }
-
-        public override string ToString()
-        {
-            return $"(From:{From} To:{To})";
-        }
-    }
 }

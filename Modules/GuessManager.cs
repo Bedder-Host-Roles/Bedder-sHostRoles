@@ -92,6 +92,9 @@ public static class GuessManager
     }
 
     public static readonly Dictionary<byte, int> GuesserGuessed = [];
+
+    private const string GUESS_NOT_ALLOWED = "GuessNotAllowed";
+    private const string GUESS_ADDON_NOT_ALLOWED = "GuessAdtRole";
     public static bool GuesserMsg(PlayerControl pc, string msg, bool isUI = false)
     {
         if (!AmongUsClient.Instance.AmHost) return false;
@@ -115,33 +118,33 @@ public static class GuessManager
         }
         if (!pc.Is(CustomRoles.NiceGuesser) && pc.GetCustomRole().IsCrewmate() && !Options.CrewmatesCanGuess.GetBool() && !pc.Is(CustomRoles.Guesser))
         {
-            pc.ShowInfoMessage(isUI, GetString("GuessNotAllowed"));
+            pc.ShowInfoMessage(isUI, GetString(GUESS_NOT_ALLOWED));
             return true;
         }
         if (!pc.Is(CustomRoles.EvilGuesser) && (pc.Is(Custom_Team.Impostor) || pc.GetCustomRole().IsMadmate()) && !Options.ImpostorsCanGuess.GetBool() && !pc.Is(CustomRoles.Guesser))
         {
-            pc.ShowInfoMessage(isUI, GetString("GuessNotAllowed"));
+            pc.ShowInfoMessage(isUI, GetString(GUESS_NOT_ALLOWED));
             return true;
         }
 
         if (pc.GetCustomRole().IsNK() && !Options.NeutralKillersCanGuess.GetBool() && !pc.Is(CustomRoles.Guesser))
         {
-            pc.ShowInfoMessage(isUI, GetString("GuessNotAllowed"));
+            pc.ShowInfoMessage(isUI, GetString(GUESS_NOT_ALLOWED));
             return true;
         }
         if (pc.GetCustomRole().IsNonNK() && !Options.PassiveNeutralsCanGuess.GetBool() && !pc.Is(CustomRoles.Guesser) && !pc.Is(CustomRoles.Doomsayer))
         {
-            pc.ShowInfoMessage(isUI, GetString("GuessNotAllowed"));
+            pc.ShowInfoMessage(isUI, GetString(GUESS_NOT_ALLOWED));
             return true;
         }
         if (pc.GetCustomRole().IsNA() && !Options.NeutralApocalypseCanGuess.GetBool() && !pc.Is(CustomRoles.Guesser))
         {
-            pc.ShowInfoMessage(isUI, GetString("GuessNotAllowed"));
+            pc.ShowInfoMessage(isUI, GetString(GUESS_NOT_ALLOWED));
             return true;
         }
         if (pc.GetCustomRole().IsCoven() && !Options.CovenCanGuess.GetBool() && !pc.Is(CustomRoles.Guesser))
         {
-            pc.ShowInfoMessage(isUI, GetString("GuessNotAllowed"));
+            pc.ShowInfoMessage(isUI, GetString(GUESS_NOT_ALLOWED));
             return true;
         }
 
@@ -261,7 +264,7 @@ public static class GuessManager
             // Guesser (add-on) Cant Guess Addons
             if (role.IsAdditionRole() && pc.Is(CustomRoles.Guesser) && !Guesser.GCanGuessAdt.GetBool())
             {
-                pc.ShowInfoMessage(isUI, GetString("GuessAdtRole"));
+                pc.ShowInfoMessage(isUI, GetString(GUESS_ADDON_NOT_ALLOWED));
                 return true;
             }
 
@@ -273,28 +276,28 @@ public static class GuessManager
                     // Impostors Cant Guess Addons
                     if (Options.ImpostorsCanGuess.GetBool() && (pc.Is(Custom_Team.Impostor) || pc.GetCustomRole().IsMadmate()) && !(pc.Is(CustomRoles.EvilGuesser) || pc.Is(CustomRoles.Guesser)))
                     {
-                        pc.ShowInfoMessage(isUI, GetString("GuessAdtRole"));
+                        pc.ShowInfoMessage(isUI, GetString(GUESS_ADDON_NOT_ALLOWED));
                         return true;
                     }
 
                     // Crewmates Cant Guess Addons
                     if (Options.CrewmatesCanGuess.GetBool() && pc.Is(Custom_Team.Crewmate) && !(pc.Is(CustomRoles.NiceGuesser) || pc.Is(CustomRoles.Guesser)))
                     {
-                        pc.ShowInfoMessage(isUI, GetString("GuessAdtRole"));
+                        pc.ShowInfoMessage(isUI, GetString(GUESS_ADDON_NOT_ALLOWED));
                         return true;
                     }
 
                     // Coven Cant Guess Addons
                     if (Options.CovenCanGuess.GetBool() && pc.Is(Custom_Team.Coven) && !pc.Is(CustomRoles.Guesser))
                     {
-                        pc.ShowInfoMessage(isUI, GetString("GuessAdtRole"));
+                        pc.ShowInfoMessage(isUI, GetString(GUESS_ADDON_NOT_ALLOWED));
                         return true;
                     }
 
                     // Neutrals Cant Guess Addons
                     if ((Options.NeutralKillersCanGuess.GetBool() || Options.PassiveNeutralsCanGuess.GetBool()) && pc.Is(Custom_Team.Neutral) && !(pc.Is(CustomRoles.Doomsayer) || pc.Is(CustomRoles.Guesser)))
                     {
-                        pc.ShowInfoMessage(isUI, GetString("GuessAdtRole"));
+                        pc.ShowInfoMessage(isUI, GetString(GUESS_ADDON_NOT_ALLOWED));
                         return true;
                     }
                 }
@@ -774,7 +777,7 @@ public static class GuessManager
                 TeambuttonParent.SetParent(container);
                 Transform Teambutton = UnityEngine.Object.Instantiate(buttonTemplate, TeambuttonParent);
                 Teambutton.FindChild("ControllerHighlight").gameObject.SetActive(false);
-                Transform TeambuttonMask = UnityEngine.Object.Instantiate(maskTemplate, TeambuttonParent);
+                // Transform TeambuttonMask = UnityEngine.Object.Instantiate(maskTemplate, TeambuttonParent);
                 TextMeshPro Teamlabel = UnityEngine.Object.Instantiate(textTemplate, Teambutton);
                 Teambutton.GetComponent<SpriteRenderer>().sprite = CustomButton.Get("GuessPlateKPD");
                 RoleSelectButtons.Add((Custom_Team)TabId, Teambutton.GetComponent<SpriteRenderer>());
@@ -847,13 +850,13 @@ public static class GuessManager
             static void CreatePage(bool IsNext, MeetingHud __instance, Transform container)
             {
                 var buttonTemplate = __instance.playerStates[0].transform.FindChild("votePlayerBase");
-                var maskTemplate = __instance.playerStates[0].transform.FindChild("MaskArea");
-                var smallButtonTemplate = __instance.playerStates[0].Buttons.transform.Find("CancelButton");
+                // var maskTemplate = __instance.playerStates[0].transform.FindChild("MaskArea");
+                // var smallButtonTemplate = __instance.playerStates[0].Buttons.transform.Find("CancelButton");
                 Transform PagebuttonParent = new GameObject().transform;
                 PagebuttonParent.SetParent(container);
                 Transform Pagebutton = UnityEngine.Object.Instantiate(buttonTemplate, PagebuttonParent);
                 Pagebutton.FindChild("ControllerHighlight").gameObject.SetActive(false);
-                Transform PagebuttonMask = UnityEngine.Object.Instantiate(maskTemplate, PagebuttonParent);
+                // Transform PagebuttonMask = UnityEngine.Object.Instantiate(maskTemplate, PagebuttonParent);
                 TextMeshPro Pagelabel = UnityEngine.Object.Instantiate(textTemplate, Pagebutton);
                 Pagebutton.GetComponent<SpriteRenderer>().sprite = CustomButton.Get("GuessPlateKPD");
                 PagebuttonParent.localPosition = IsNext ? new(3.535f, -2.2f, -200) : new(-3.475f, -2.2f, -200);
@@ -1005,7 +1008,7 @@ public static class GuessManager
                 buttonParent.SetParent(container);
                 Transform button = UnityEngine.Object.Instantiate(buttonTemplate, buttonParent);
                 button.FindChild("ControllerHighlight").gameObject.SetActive(false);
-                Transform buttonMask = UnityEngine.Object.Instantiate(maskTemplate, buttonParent);
+                // Transform buttonMask = UnityEngine.Object.Instantiate(maskTemplate, buttonParent);
                 TextMeshPro label = UnityEngine.Object.Instantiate(textTemplate, button);
                 button.GetComponent<SpriteRenderer>().sprite = CustomButton.Get("GuessPlate");
                 if (!RoleButtons.ContainsKey(role.GetCustomRoleTeam()))

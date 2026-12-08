@@ -237,17 +237,10 @@ internal class Command(string commandKey, string arguments, string description, 
 [HarmonyPatch(typeof(ChatController), nameof(ChatController.SendChat))]
 internal static class ChatCommands
 {
-#if !ANDROID
-    private static readonly string modLogFiles = @"./BHR-DATA/ModLogs.txt";
-    private static readonly string modTagsFiles = @"./BHR-DATA/Tags/MOD_TAGS";
-    private static readonly string sponsorTagsFiles = @"./BHR-DATA/Tags/SPONSOR_TAGS";
-    private static readonly string vipTagsFiles = @"./BHR-DATA/Tags/VIP_TAGS";
-#else
-    private static readonly string modLogFiles = Path.Combine(UnityEngine.Application.persistentDataPath, "BHR-DATA", "ModLogs.txt");
-    private static readonly string modTagsFiles = Path.Combine(UnityEngine.Application.persistentDataPath, "BHR-DATA", "MOD_TAGS");
-    private static readonly string sponsorTagsFiles = Path.Combine(UnityEngine.Application.persistentDataPath, "BHR-DATA", "SPONSOR_TAGS");
-    private static readonly string vipTagsFiles = Path.Combine(UnityEngine.Application.persistentDataPath, "BHR-DATA", "VIP_TAGS");
-#endif
+    private static readonly string modLogFiles = Path.Combine(Main.DataPath, Main.DATA_FOLDER, "ModLogs.txt");
+    private static readonly string modTagsFiles = Path.Combine(Main.DataPath, Main.DATA_FOLDER, "MOD_TAGS");
+    private static readonly string sponsorTagsFiles = Path.Combine(Main.DataPath, Main.DATA_FOLDER, "SPONSOR_TAGS");
+    private static readonly string vipTagsFiles = Path.Combine(Main.DataPath, Main.DATA_FOLDER, "VIP_TAGS");
 
     private static readonly Dictionary<char, int> Pollvotes = [];
     private static readonly Dictionary<char, string> PollQuestions = [];

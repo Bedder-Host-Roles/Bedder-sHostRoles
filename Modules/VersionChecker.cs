@@ -13,9 +13,9 @@ public static class VersionChecker
         var amongUsVersion = Constants.GetVersion(Constants.Year, Constants.Month, Constants.Day, Constants.Revision);
         Logger.Info($"AU: {amongUsVersion}", "Among Us Version Check");
 
-        foreach (var version in Main.SupportedVersionAU)
+        foreach (var (year, month, day, revision) in Main.SupportedVersionAU)
         {
-            if (Constants.GetVersion(version.year, version.month, version.day, version.revision) == amongUsVersion)
+            if (Constants.GetVersion(year, month, day, revision) == amongUsVersion)
             {
                 IsSupported = true;
                 break;

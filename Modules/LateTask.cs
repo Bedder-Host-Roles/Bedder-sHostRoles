@@ -9,7 +9,7 @@ class LateTask
     public float timer;
     public bool shouldLog;
     public Action action;
-    public static List<LateTask> Tasks = [];
+    private static readonly List<LateTask> Tasks = [];
     public bool Run(float deltaTime)
     {
         timer -= deltaTime;
@@ -35,9 +35,8 @@ class LateTask
         this.shouldLog = shoudLog;
 
         Tasks.Add(this);
-        if (name != "")
-            if (shoudLog)
-                Logger.Info("\"" + name + "\" is created", "LateTask");
+        if (name != "" && shoudLog)
+            Logger.Info("\"" + name + "\" is created", nameof(LateTask));
     }
     public static void Update(float deltaTime)
     {
@@ -48,14 +47,14 @@ class LateTask
                 if (task.Run(deltaTime))
                 {
                     if (task.name is not "" && task.shouldLog)
-                        Logger.Info($"\"{task.name}\" is finished", "LateTask");
+                        Logger.Info($"\"{task.name}\" is finished", nameof(LateTask));
 
                     Tasks.Remove(task);
                 }
             }
             catch (Exception ex)
             {
-                Logger.Error($"{ex.GetType()}: {ex.Message}  in \"{task.name}\"\n{ex.StackTrace}", "LateTask.Error", false);
+                Logger.Error($"{ex.GetType()}: {ex.Message}  in \"{task.name}\"\n{ex.StackTrace}", nameof(LateTask) + ".Error", false);
                 Tasks.Remove(task);
             }
         }
