@@ -75,7 +75,7 @@ internal static class OnGameJoinedPatch
             EAC.DeNum = new();
             Main.AllPlayerNames.Clear();
             Main.PlayerQuitTimes.Clear();
-            KickPlayerPatch.AttemptedKickPlayerList = [];
+            KickPlayerPatch.AttemptedKickPlayerList.Clear();
 
             switch (GameOptionsManager.Instance.CurrentGameOptions.GameMode)
             {
@@ -147,11 +147,6 @@ internal static class OnGameJoinedPatch
 
                 var client = AmongUsClient.Instance.GetClientFromCharacter(PlayerControl.LocalPlayer);
                 var host = AmongUsClient.Instance.GetHost();
-
-                // if (!GameStates.IsVanillaServer)
-                // {
-                //     RPC.RpcSetFriendCode(EOSManager.Instance.FriendCode);
-                // }
 
                 Logger.Info($"{client.PlayerName.RemoveHtmlTags()}(ClientID:{client.Id}/FriendCode:{client.FriendCode}/HashPuid:{client.GetHashedPuid()}/Platform:{client.PlatformData.Platform}) finished join room", "Session: OnGameJoined");
                 Logger.Info($"{host.PlayerName.RemoveHtmlTags()}(ClientID:{host.Id}/FriendCode:{host.FriendCode}/HashPuid:{host.GetHashedPuid()}/Platform:{host.PlatformData.Platform}) is the host", "Session: OnGameJoined");
@@ -484,18 +479,6 @@ class InnerNetClientSpawnPatch
                 }, 1f, "DisplayKillLog");
             }
 
-            // if (Options.AutoDisplayLastAddOns.GetBool())
-            // {
-            //     _ = new LateTask(() =>
-            //     {
-            //         if (!AmongUsClient.Instance.IsGameStarted && client.Character != null)
-            //         {
-            //             Main.isChatCommand = true;
-            //             Utils.ShowLastAddOns(client.Character.PlayerId);
-            //         }
-            //     }, 1.1f, "DisplayLastAddOns");
-            // }
-
             if (Options.AutoDisplayLastRoles.GetBool())
             {
                 _ = new LateTask(() =>
@@ -519,18 +502,6 @@ class InnerNetClientSpawnPatch
                     }
                 }, 1.3f, "DisplayLastResult");
             }
-
-            // if (PlayerControl.LocalPlayer.FriendCode.GetDevUser().Up && Options.EnableSetRolesCommand.GetBool())
-            // {
-            //     LateTask.New(() =>
-            //     {
-            //         if (!AmongUsClient.Instance.IsGameStarted && client.Character != null)
-            //         {
-            //             Main.IsChatCommand = true;
-            //             Utils.SendMessage($"{GetString("Message.YTPlanNotice")} {PlayerControl.LocalPlayer.FriendCode.GetDevUser().UpName}", client.Character.PlayerId);
-            //         }
-            //     }, 1.4f, "DisplayUpWarnning");
-            // }
         }
     }
     public static void Old_Postfix([HarmonyArgument(1)] int ownerId, [HarmonyArgument(2)] SpawnFlags flags)
