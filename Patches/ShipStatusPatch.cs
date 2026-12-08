@@ -52,7 +52,7 @@ public static class MessageReaderUpdateSystemPatch
 }
 
 [HarmonyPatch(typeof(ShipStatus), nameof(ShipStatus.UpdateSystem), typeof(SystemTypes), typeof(PlayerControl), typeof(byte))]
-class UpdateSystemPatch
+internal static class UpdateSystemPatch
 {
     public static bool Prefix(ShipStatus __instance,
         [HarmonyArgument(0)] SystemTypes systemType,
@@ -83,10 +83,9 @@ class UpdateSystemPatch
 
 
         if (player.Is(CustomRoles.Unlucky) && player.IsAlive()
-            && (systemType is SystemTypes.Doors))
+            && (systemType is SystemTypes.Doors) && Unlucky.SuicideRand(player, Unlucky.StateSuicide.OpenDoor))
         {
-            if (Unlucky.SuicideRand(player, Unlucky.StateSuicide.OpenDoor))
-                return false;
+            return false;
         }
 
         player.GetRoleClass()?.UpdateSystem(__instance, systemType, amount, player);
@@ -134,7 +133,7 @@ class UpdateSystemPatch
 }
 
 [HarmonyPatch(typeof(ShipStatus), nameof(ShipStatus.CloseDoorsOfType))]
-class ShipStatusCloseDoorsPatch
+internal static class ShipStatusCloseDoorsPatch
 {
     public static bool Prefix(/*ShipStatus __instance,*/ SystemTypes room)
     {
@@ -154,7 +153,7 @@ class ShipStatusCloseDoorsPatch
 }
 
 [HarmonyPatch(typeof(ShipStatus), nameof(ShipStatus.Start))]
-class StartPatch
+internal static class StartPatch
 {
     public static void Postfix(ShipStatus __instance)
     {
@@ -226,7 +225,7 @@ class StartPatch
 }
 
 [HarmonyPatch(typeof(ShipStatus), nameof(ShipStatus.StartMeeting))]
-class StartMeetingPatch
+internal static class StartMeetingPatch
 {
     public static void Prefix([HarmonyArgument(1)] NetworkedPlayerInfo target)
     {
@@ -245,7 +244,7 @@ class StartMeetingPatch
 }
 
 [HarmonyPatch(typeof(ShipStatus), nameof(ShipStatus.Begin))]
-class ShipStatusBeginPatch
+internal static class ShipStatusBeginPatch
 {
     public static void Prefix()
     {
@@ -284,7 +283,7 @@ class ShipStatusBeginPatch
     // it's better to manually teleport them
 */
 [HarmonyPatch(typeof(ShipStatus), nameof(ShipStatus.SpawnPlayer))]
-class ShipStatusSpawnPlayerPatch
+internal static class ShipStatusSpawnPlayerPatch
 {
     private static readonly PostMeetingSpawnTracker SpawnTracker = new();
 
@@ -311,7 +310,7 @@ class ShipStatusSpawnPlayerPatch
     }
 }
 [HarmonyPatch(typeof(PolusShipStatus), nameof(PolusShipStatus.SpawnPlayer))]
-class PolusShipStatusSpawnPlayerPatch
+internal static class PolusShipStatusSpawnPlayerPatch
 {
     public static bool Prefix(PolusShipStatus __instance, PlayerControl player, int numPlayers, bool initialSpawn)
     {
@@ -332,11 +331,11 @@ class PolusShipStatusSpawnPlayerPatch
 }
 
 [HarmonyPatch(typeof(ShipStatus), nameof(ShipStatus.Serialize))]
-class ShipStatusSerializePatch
+internal static class ShipStatusSerializePatch
 {
     // Patch the global way of Serializing ShipStatus
     // If we are patching any other systemTypes, just add below like Ventilation.
-    public static List<int> ReactorFlashList = [];
+    public static List<int> ReactorFlashList {get; set;} = [];
 
     public static bool Prefix(ShipStatus __instance, [HarmonyArgument(0)] MessageWriter writer, [HarmonyArgument(1)] bool initialState, ref bool __result)
     {
@@ -358,13 +357,10 @@ class ShipStatusSerializePatch
                 continue;
             }
 
-            if (ReactorFlashList.Count > 0 && !Saboteur.IsCriticalSabotage())
+            if (ReactorFlashList.Count > 0 && !Saboteur.IsCriticalSabotage() && systemTypes is SystemTypes.Reactor or SystemTypes.LifeSupp or SystemTypes.Laboratory or SystemTypes.HeliSabotage)
             {
-                if (systemTypes is SystemTypes.Reactor or SystemTypes.LifeSupp or SystemTypes.Laboratory or SystemTypes.HeliSabotage)
-                {
-                    num++;
-                    continue;
-                }
+                num++;
+                continue;
             }
 
             if (__instance.Systems.TryGetValue(systemTypes, out ISystemType systemType) && systemType.IsDirty) // initialState used here in vanilla code. Removed it.
@@ -383,22 +379,14 @@ class ShipStatusSerializePatch
             // Serialize Ventilation with our own patches to clients specifically if needed
             bool customVentilation = false;
 
-            if (GameStates.IsInGame)
+            if (GameStates.IsInGame && Main.EnumerateAlivePlayerControls().Any(pc => pc.BlockVentInteraction()))
             {
-                foreach (var pc in Main.EnumerateAlivePlayerControls())
-                {
-                    if (pc.BlockVentInteraction())
-                    {
-                        customVentilation = true;
-                        break;
-                    }
-                }
+                customVentilation = true;
             }
 
             var ventilationSystem = __instance.Systems[SystemTypes.Ventilation].CastFast<VentilationSystem>();
             if (ventilationSystem != null && ventilationSystem.IsDirty)
             {
-                // Logger.Info("customVentilation: " + customVentilation, "ShipStatusSerializePatch");
                 if (customVentilation)
                 {
                     Utils.SetAllVentInteractions();

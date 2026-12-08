@@ -6,11 +6,11 @@ namespace BHR.Patches;
 // Thanks TOU-R: https://github.com/eDonnes124/Town-Of-Us-R/blob/master/source/Patches/ShowHostMeetingPatch.cs
 
 [HarmonyPatch]
-public class ShowHostMeetingPatch
+public static class ShowHostMeetingPatch
 {
-    public static PlayerControl HostControl = null;
-    public static string HostName = string.Empty;
-    public static int HostColor = int.MaxValue;
+    public static PlayerControl HostControl {get; set;} = null;
+    public static string HostName {get; set;} = string.Empty;
+    public static int HostColor {get; set;} = int.MaxValue;
 
     [HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.OnDestroy))]
     [HarmonyPostfix]

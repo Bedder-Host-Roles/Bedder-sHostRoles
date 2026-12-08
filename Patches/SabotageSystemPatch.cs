@@ -9,16 +9,16 @@ namespace BHR;
 // Sabotage system patch
 //https://github.com/Koke1024/Town-Of-Moss/blob/main/TownOfMoss/Patches/MeltDownBoost.cs
 
-public class SabotageSystemPatch
+public static class SabotageSystemPatch
 {
     private static bool SetDurationForReactorSabotage = true;
     private static bool SetDurationForO2Sabotage = true;
     private static bool SetDurationMushroomMixupSabotage = true;
 
     [HarmonyPatch(typeof(ReactorSystemType), nameof(ReactorSystemType.Deteriorate))]
-    private static class ReactorSystemTypePatch
+    internal static class ReactorSystemTypePatch
     {
-        private static void Prefix(ReactorSystemType __instance)
+        public static void Prefix(ReactorSystemType __instance)
         {
             if (!Options.SabotageTimeControl.GetBool()) return;
             if (GameStates.AirshipIsActive) return;
@@ -58,9 +58,9 @@ public class SabotageSystemPatch
         }
     }
     [HarmonyPatch(typeof(HeliSabotageSystem), nameof(HeliSabotageSystem.Deteriorate))]
-    private static class HeliSabotageSystemPatch
+    internal static class HeliSabotageSystemPatch
     {
-        private static void Prefix(HeliSabotageSystem __instance)
+        public static void Prefix(HeliSabotageSystem __instance)
         {
             if (!Options.SabotageTimeControl.GetBool()) return;
             if (!GameStates.AirshipIsActive) return;
@@ -84,9 +84,9 @@ public class SabotageSystemPatch
         }
     }
     [HarmonyPatch(typeof(LifeSuppSystemType), nameof(LifeSuppSystemType.Deteriorate))]
-    private static class LifeSuppSystemTypePatch
+    internal static class LifeSuppSystemTypePatch
     {
-        private static void Prefix(LifeSuppSystemType __instance)
+        public static void Prefix(LifeSuppSystemType __instance)
         {
             if (!Options.SabotageTimeControl.GetBool()) return;
             if (Utils.GetActiveMapName() is MapNames.Polus or MapNames.Airship or MapNames.Fungle) return;
@@ -137,9 +137,9 @@ public class SabotageSystemPatch
         }
     }
     [HarmonyPatch(typeof(MushroomMixupSabotageSystem), nameof(MushroomMixupSabotageSystem.Deteriorate))]
-    private static class MushroomMixupSabotageSystemPatch
+    internal static class MushroomMixupSabotageSystemPatch
     {
-        private static void Prefix(MushroomMixupSabotageSystem __instance, ref bool __state)
+        public static void Prefix(MushroomMixupSabotageSystem __instance, ref bool __state)
         {
             __state = __instance.IsActive;
 
@@ -201,9 +201,9 @@ public class SabotageSystemPatch
         }
     }
     [HarmonyPatch(typeof(SwitchSystem), nameof(SwitchSystem.UpdateSystem))]
-    private static class SwitchSystemUpdatePatch
+    internal static class SwitchSystemUpdatePatch
     {
-        private static bool Prefix(SwitchSystem __instance, [HarmonyArgument(0)] PlayerControl player, [HarmonyArgument(1)] MessageReader msgReader)
+        public static bool Prefix(SwitchSystem __instance, [HarmonyArgument(0)] PlayerControl player, [HarmonyArgument(1)] MessageReader msgReader)
         {
             if (GameStates.IsHideNSeek) return false;
 
@@ -274,9 +274,8 @@ public class SabotageSystemPatch
 
             if (GameStates.IsInTask)
             {
-                foreach (var pc in Main.EnumerateAlivePlayerControls())
-                    if (pc.Is(CustomRoles.Mare))
-                        Utils.NotifyRoles(SpecifyTarget: pc);
+                foreach (var pc in Main.EnumerateAlivePlayerControls().Where(pc => pc.Is(CustomRoles.Mare)))
+                    Utils.NotifyRoles(SpecifyTarget: pc);
             }
 
             Logger.Info("Lights sabotage called", "ElectricTask");
@@ -297,9 +296,8 @@ public class SabotageSystemPatch
 
             if (GameStates.IsInTask)
             {
-                foreach (PlayerControl pc in Main.EnumerateAlivePlayerControls())
-                    if (pc.Is(CustomRoles.Mare))
-                        Utils.NotifyRoles(SpecifyTarget: pc);
+                foreach (var pc in Main.EnumerateAlivePlayerControls().Where(pc => pc.Is(CustomRoles.Mare)))
+                    Utils.NotifyRoles(SpecifyTarget: pc);
             }
 
             Logger.Info("Lights sabotage fixed", "ElectricTask");
@@ -319,7 +317,7 @@ public class SabotageSystemPatch
             modifiedCooldownSec = Options.SabotageCooldown.GetFloat();
         }
 
-        private static bool Prefix([HarmonyArgument(0)] PlayerControl player, [HarmonyArgument(1)] MessageReader msgReader)
+        public static bool Prefix([HarmonyArgument(0)] PlayerControl player, [HarmonyArgument(1)] MessageReader msgReader)
         {
             if (GameStates.IsHideNSeek) return false;
 
@@ -342,10 +340,9 @@ public class SabotageSystemPatch
         }
         private static bool CanSabotage(PlayerControl player, SystemTypes systemType)
         {
-            if (systemType is SystemTypes.Comms)
+            if (systemType is SystemTypes.Comms && Camouflager.CantPressCommsSabotageButton(player))
             {
-                if (Camouflager.CantPressCommsSabotageButton(player))
-                    return false;
+                return false;
             }
 
             if (Options.CurrentGameMode is CustomGameMode.SpeedRun)
@@ -370,9 +367,9 @@ public class SabotageSystemPatch
         }
 
         [HarmonyPatch(typeof(SecurityCameraSystemType), nameof(SecurityCameraSystemType.UpdateSystem))]
-        private static class SecurityCameraSystemTypeUpdateSystemPatch
+        internal static class SecurityCameraSystemTypeUpdateSystemPatch
         {
-            private static bool Prefix([HarmonyArgument(1)] MessageReader msgReader)
+            public static bool Prefix([HarmonyArgument(1)] MessageReader msgReader)
             {
                 byte amount;
                 {

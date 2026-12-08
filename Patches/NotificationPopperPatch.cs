@@ -4,7 +4,7 @@ using UnityEngine;
 namespace BHR.Patches;
 
 [HarmonyPatch(typeof(NotificationPopper), nameof(NotificationPopper.Awake))]
-public class NotificationPopperAwakePatch
+public static class NotificationPopperAwakePatch
 {
     public static void Prefix(NotificationPopper __instance)
     {
@@ -12,9 +12,9 @@ public class NotificationPopperAwakePatch
         NotificationPopperPatch.Instance = __instance;
     }
 }
-internal class NotificationPopperPatch
+internal static class NotificationPopperPatch
 {
-    public static NotificationPopper Instance;
+    public static NotificationPopper Instance {get; set;}
 
     public static void AddSettingsChangeMessage(
         int index,

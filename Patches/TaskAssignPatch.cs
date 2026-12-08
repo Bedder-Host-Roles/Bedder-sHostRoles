@@ -11,7 +11,7 @@ using BHR.GameModes;
 
 namespace BHR;
 
-class DisableTasks
+internal static class DisableTasks
 {
     public static void DoRemove(ref List<NormalPlayerTask> usedTasks)
     {
@@ -108,7 +108,7 @@ class DisableTasks
 }
 
 [HarmonyPatch(typeof(NetworkedPlayerInfo), nameof(NetworkedPlayerInfo.RpcSetTasks))]
-class RpcSetTasksPatch
+internal static class RpcSetTasksPatch
 {
     // Patch to overwrite the task just before the process of allocating the task and sending the RPC is performed
     // Does not interfere with the vanilla task allocation process itself
@@ -118,8 +118,8 @@ class RpcSetTasksPatch
      * InnerSloth uses task pool to achieve this.
      */
 
-    public static List<byte> decidedCommonTasks = [];
-    public static List<byte> decidedMedBayPlayer = [];
+    public static List<byte> decidedCommonTasks {get; set;} = [];
+    public static List<byte> decidedMedBayPlayer {get; set;} = [];
     public static bool Prefix(NetworkedPlayerInfo __instance)
     {
         if (!AmongUsClient.Instance.AmHost) return false;
@@ -310,14 +310,9 @@ class RpcSetTasksPatch
         list = 0; assigned = 0;
 
         usedTaskTypes.Clear();
-        foreach (var task in longTasks)
-        {
-            if (TasksList.Contains((byte)task.Index))
-            {
-                if (!usedTaskTypes.Contains(task.TaskType))
-                    usedTaskTypes.Add(task.TaskType);
-            }
-        }
+        longTasks.DoIf(
+            task => TasksList.Contains((byte)task.Index) && !usedTaskTypes.Contains(task.TaskType), 
+            task => usedTaskTypes.Add(task.TaskType));
 
         while (assigned < System.Math.Min(shortTasks.Count, NumShortTasks))
         {
@@ -359,7 +354,7 @@ class RpcSetTasksPatch
 }
 
 [HarmonyPatch(typeof(NetworkedPlayerInfo), nameof(NetworkedPlayerInfo.HandleRpc))]
-class HandleRpcPatch
+internal static class HandleRpcPatch
 {
     public static bool Prefix(NetworkedPlayerInfo __instance, [HarmonyArgument(0)] byte callId, [HarmonyArgument(1)] MessageReader reader)
     {

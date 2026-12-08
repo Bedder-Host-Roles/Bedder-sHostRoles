@@ -125,9 +125,9 @@ public static class ServerDropDownPatch
             return;
 
         const int buttonsPerColumn = 12;
-        int columnCount = (allButtons.Count + buttonsPerColumn - 1) / buttonsPerColumn;
+        // int columnCount = (allButtons.Count + buttonsPerColumn - 1) / buttonsPerColumn;
 
-        Vector3 startPosition = new Vector3(0, -buttonSpacing, 0);
+        Vector3 startPosition = new(0, -buttonSpacing, 0);
 
         for (int i = 0; i < allButtons.Count; i++)
         {
@@ -143,7 +143,7 @@ public static class FindAGameManagerPatch
 {
     // 10+ Listing ported from BetterAmongUs, coded by D1GQ
     // HostName and gamecode coded by Pietro
-    public static Scroller Scroller;
+    public static Scroller Scroller {get; set;}
 
     [HarmonyPatch(nameof(FindAGameManager.HandleList))]
     [HarmonyPostfix]
@@ -198,16 +198,16 @@ public static class FindAGameManagerPatch
         Scroller.SetYBoundsMin(0f);
         Scroller.SetYBoundsMax(3.5f);
         Scroller.allowY = true;
-        foreach (GameContainer gameContainer2 in __instance.gameContainers)
+        foreach (Transform transform in __instance.gameContainers.Select(gc => gc.transform))
         {
-            gameContainer2.transform.SetParent(gameObject.transform);
-            Vector3 position = gameContainer2.transform.position;
-            gameContainer2.transform.position = new Vector3(position.x, position.y, 25f);
+            transform.SetParent(gameObject.transform);
+            Vector3 position = transform.position;
+            transform.position = new Vector3(position.x, position.y, 25f);
         }
-        List<GameContainer> list = __instance.gameContainers.ToList<GameContainer>();
+        List<GameContainer> list = [.. __instance.gameContainers];
         for (int i = 0; i < 5; i++)
         {
-            GameContainer gameContainer3 = UnityEngine.Object.Instantiate<GameContainer>(gameContainer, gameObject.transform);
+            GameContainer gameContainer3 = UnityEngine.Object.Instantiate(gameContainer, gameObject.transform);
             Vector3 position2 = gameContainer3.transform.position;
             gameContainer3.transform.position = new Vector3(position2.x, position2.y - 0.75f * (float)(i + 1), 25f);
             list.Add(gameContainer3);
@@ -252,8 +252,8 @@ public static class FindAGameManagerPatch
 [HarmonyPatch(typeof(EnterCodeManager), nameof(EnterCodeManager.FindGameResult))]
 public static class EnterCodeManagerPatch
 {
-    public static IRegionInfo tempRegion;
-    public static int tempGameId;
+    public static IRegionInfo tempRegion {get; set;}
+    public static int tempGameId {get; set;}
     [HarmonyPostfix]
     public static void FindGameResult_Postfix(HttpMatchmakerManager.FindGameByCodeResponse response)
     {

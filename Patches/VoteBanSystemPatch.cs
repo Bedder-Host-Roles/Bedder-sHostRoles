@@ -1,7 +1,7 @@
 namespace BHR.Patches;
 
 [HarmonyPatch(typeof(VoteBanSystem), nameof(VoteBanSystem.AddVote))]
-internal class VoteBanSystemPatch
+internal static class VoteBanSystemPatch
 {
     public static bool Prefix(/*VoteBanSystem __instance, */[HarmonyArgument(0)] int srcClient, [HarmonyArgument(1)] int clientId)
     {

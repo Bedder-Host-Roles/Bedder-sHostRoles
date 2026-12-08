@@ -28,7 +28,7 @@ using BHR.GameModes;
 namespace BHR;
 
 [HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.CheckProtect))]
-class CheckProtectPatch
+internal static class CheckProtectPatch
 {
     public static bool Prefix(PlayerControl __instance, PlayerControl target)
     {
@@ -71,9 +71,9 @@ class CheckProtectPatch
     }
 }
 [HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.CheckMurder))]
-public class CheckMurderPatch
+public static class CheckMurderPatch
 {
-    public static Dictionary<byte, float> TimeSinceLastKill = [];
+    public static Dictionary<byte, float> TimeSinceLastKill {get; set;} = [];
     public static void Update(byte playerId)
     {
         if (TimeSinceLastKill.ContainsKey(playerId))
@@ -105,7 +105,7 @@ public class CheckMurderPatch
 
         Logger.Info($"{killer.GetNameWithRole().RemoveHtmlTags()} => {target.GetNameWithRole().RemoveHtmlTags()}", "CheckMurder");
 
-        if (CheckForInvalidMurdering(killer, target, true) == false)
+        if (!CheckForInvalidMurdering(killer, target, true))
         {
             killer.RpcMurderPlayer(target, didSucceed: false);
             return false;
@@ -131,7 +131,7 @@ public class CheckMurderPatch
 
         Logger.Info($"Start: CustomRoleManager.OnCheckMurder", "CheckMurder");
 
-        if (CustomRoleManager.OnCheckMurder(ref killer, ref target, ref __state) == false)
+        if (!CustomRoleManager.OnCheckMurder(ref killer, ref target, ref __state))
         {
             Logger.Info($"Canceled from CustomRoleManager.OnCheckMurder", "CheckMurder");
             killer.RpcMurderPlayer(target, didSucceed: false);
@@ -308,7 +308,7 @@ public class CheckMurderPatch
         Logger.Info($"Start", "OnCheckMurderAsTargetOnOthers");
 
         // Check murder on others targets
-        if (CustomRoleManager.OnCheckMurderAsTargetOnOthers(killer, target) == false)
+        if (!CustomRoleManager.OnCheckMurderAsTargetOnOthers(killer, target))
         {
             return false;
         }
@@ -377,7 +377,7 @@ public class CheckMurderPatch
 }
 
 [HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.MurderPlayer))]
-class MurderPlayerPatch
+internal static class MurderPlayerPatch
 {
     public static bool Prefix(PlayerControl __instance, [HarmonyArgument(0)] PlayerControl target, [HarmonyArgument(1)] MurderResultFlags resultFlags, ref bool __state)
     {
@@ -557,7 +557,7 @@ class MurderPlayerPatch
     }
 }
 [HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.RpcMurderPlayer))]
-class RpcMurderPlayerPatch
+internal static class RpcMurderPlayerPatch
 {
     public static bool Prefix(PlayerControl __instance, PlayerControl target, bool didSucceed)
     {
@@ -649,11 +649,6 @@ public static class CheckShapeshiftPatch
             logger.Info("Shapeshifting canceled because shapeshifter is dead");
             return false;
         }
-        //if (!instance.Is(CustomRoles.Glitch) && instance.Data.Role.Role != RoleTypes.Shapeshifter && instance.GetCustomRole().GetVNRole() != CustomRoles.Shapeshifter)
-        //{
-        //    logger.Info("Shapeshifting canceled because the shapeshifter is not a shapeshifter");
-        //    return false;
-        //}
         // Use BHR's authoritative connection state. GameData.Disconnected can
         // be temporarily spoofed during role assignment and may be stale on
         // vanilla clients immediately after the intro.
@@ -707,7 +702,7 @@ public static class CheckShapeshiftPatch
     }
 }
 [HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.Shapeshift))]
-class ShapeshiftPatch
+internal static class ShapeshiftPatch
 {
     public static void Prefix(PlayerControl __instance, [HarmonyArgument(0)] PlayerControl target, [HarmonyArgument(1)] bool animate)
     {
@@ -732,11 +727,8 @@ class ShapeshiftPatch
         if (GameStates.IsHideNSeek) return;
         if (!shapeshifting) Camouflage.RpcSetSkin(__instance);
 
-        // var isSSneeded = true;
-
         if (!Pelican.IsEaten(shapeshifter.PlayerId) && !GameStates.IsVoting)
             shapeshifter.GetRoleClass()?.OnShapeshift(shapeshifter, target, animate, shapeshifting);
-        // isSSneeded = shapeshifter.GetRoleClass()?.OnShapeshift(shapeshifter, target, animate, shapeshifting) ?? true;
 
         if (!shapeshifter.Is(CustomRoles.Glitch) && !Main.MeetingIsStarted)
         {
@@ -751,10 +743,10 @@ class ShapeshiftPatch
 }
 
 [HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.ReportDeadBody))]
-class ReportDeadBodyPatch
+internal static class ReportDeadBodyPatch
 {
-    public static Dictionary<byte, bool> CanReport = [];
-    public static Dictionary<byte, List<NetworkedPlayerInfo>> WaitReport = [];
+    public static Dictionary<byte, bool> CanReport {get; set;} = [];
+    public static Dictionary<byte, List<NetworkedPlayerInfo>> WaitReport {get; set;} = [];
     public static bool Prefix(PlayerControl __instance, [HarmonyArgument(0)] NetworkedPlayerInfo target)
     {
         if (GameStates.IsMeeting || GameStates.IsHideNSeek) return false;
@@ -794,7 +786,7 @@ class ReportDeadBodyPatch
             //=============================================
 
             var killer = target?.Object?.GetRealKiller();
-            var killerRole = killer?.GetCustomRole();
+            // var killerRole = killer?.GetCustomRole();
 
             if (target == null) //Meeting
             {
@@ -807,7 +799,7 @@ class ReportDeadBodyPatch
                     Logger.Info("The button has been canceled because the sabotage is active", "ReportDeadBody");
                     return false;
                 }
-                if (playerRoleClass.OnCheckStartMeeting(__instance) == false || (Necromancer.Killer == __instance && Necromancer.PreventKillerButtoning.GetBool()))
+                if (!playerRoleClass.OnCheckStartMeeting(__instance) || (Necromancer.Killer == __instance && Necromancer.PreventKillerButtoning.GetBool()))
                 {
                     Logger.Info($"Player has role class: {playerRoleClass} - the start of the meeting has been cancelled", "ReportDeadBody");
                     return false;
@@ -824,7 +816,7 @@ class ReportDeadBodyPatch
                     var playerRoleClass = player.RoleClass;
                     if (player == null || playerRoleClass == null) continue;
 
-                    if (playerRoleClass.OnCheckReportDeadBody(__instance, target, killer) == false)
+                    if (!playerRoleClass.OnCheckReportDeadBody(__instance, target, killer))
                     {
                         Logger.Info($"Player has role class: {playerRoleClass} - is canceled the report", "ReportDeadBody");
                         return false;
@@ -832,10 +824,10 @@ class ReportDeadBodyPatch
                 }
 
                 // if Bait is killed, check the setting condition
-                if (!(target.Object.Is(CustomRoles.Bait) && Bait.BaitCanBeReportedUnderAllConditions.GetBool()))
+                if (!(target.Object.Is(CustomRoles.Bait) && Bait.BaitCanBeReportedUnderAllConditions.GetBool()) && Options.DisableReportWhenCC.GetBool() && Utils.IsActive(SystemTypes.Comms) && Camouflage.IsActive)
                 {
                     // Comms Camouflage
-                    if (Options.DisableReportWhenCC.GetBool() && Utils.IsActive(SystemTypes.Comms) && Camouflage.IsActive) return false;
+                    return false;
                 }
 
                 //Check unreportable bodies
@@ -850,20 +842,16 @@ class ReportDeadBodyPatch
 
                 // Oblivious try report body
                 var tpc = Utils.GetPlayerById(target.PlayerId);
-                if (__instance.Is(CustomRoles.Oblivious))
+                if (__instance.Is(CustomRoles.Oblivious) && (!tpc.Is(CustomRoles.Bait) || (tpc.Is(CustomRoles.Bait) && Oblivious.ObliviousBaitImmune.GetBool())))
                 {
-                    if (!tpc.Is(CustomRoles.Bait) || (tpc.Is(CustomRoles.Bait) && Oblivious.ObliviousBaitImmune.GetBool())) /* && (target?.Object != null)*/
-                    {
-                        return false;
-                    }
+                    return false;
                 }
 
-                var tar = Utils.GetPlayerById(target.PlayerId);
+                // var tar = Utils.GetPlayerById(target.PlayerId);
 
-                if (__instance.Is(CustomRoles.Unlucky) && (target?.Object == null || !target.Object.Is(CustomRoles.Bait)))
+                if (__instance.Is(CustomRoles.Unlucky) && (target?.Object == null || !target.Object.Is(CustomRoles.Bait)) && Unlucky.SuicideRand(__instance, Unlucky.StateSuicide.ReportDeadBody))
                 {
-                    if (Unlucky.SuicideRand(__instance, Unlucky.StateSuicide.ReportDeadBody))
-                        return false;
+                    return false;
 
                 }
             }
@@ -950,12 +938,9 @@ class ReportDeadBodyPatch
                     }
                     player.GetRoleClass().LastBlockedMoveInVentVents.Clear();
 
-                    if (playerStates.IsDead)
+                    if (playerStates.IsDead && !Main.DeadPassedMeetingPlayers.Contains(playerStates.PlayerId))
                     {
-                        if (!Main.DeadPassedMeetingPlayers.Contains(playerStates.PlayerId))
-                        {
-                            Main.DeadPassedMeetingPlayers.Add(playerStates.PlayerId);
-                        }
+                        Main.DeadPassedMeetingPlayers.Add(playerStates.PlayerId);
                     }
                 }
                 catch (Exception error)
@@ -1026,7 +1011,7 @@ class ReportDeadBodyPatch
     }
 }
 [HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.FixedUpdate))]
-class FixedUpdateInNormalGamePatch
+internal static class FixedUpdateInNormalGamePatch
 {
     private static readonly StringBuilder RealName = new();
     private static readonly StringBuilder DeathReason = new();
@@ -1109,7 +1094,7 @@ class FixedUpdateInNormalGamePatch
         byte playerId = player.PlayerId;
 
         bool self = playerId == localPlayerId;
-        bool alive = player.IsAlive();
+        // bool alive = player.IsAlive();
 
         var playerData = player.Data;
         if (playerData == null) return;
@@ -1151,7 +1136,7 @@ class FixedUpdateInNormalGamePatch
         if (!RoleTextCache.TryGetValue(playerId, out var roleText) || roleText == null)
         {
             var roleTextTransform = player.cosmetics?.nameText?.transform.Find("RoleText");
-            roleText = roleTextTransform != null ? roleTextTransform.GetComponent<TMPro.TextMeshPro>() : null;
+            roleText = roleTextTransform?.GetComponent<TMPro.TextMeshPro>();
             // Do not permanently cache a missing component; PlayerStartPatch may not
             // have created RoleText yet on the first FixedUpdate.
             if (roleText != null)
@@ -1273,10 +1258,9 @@ class FixedUpdateInNormalGamePatch
                 }
 
                 //Mini's count down needs to be done outside if intask if we are counting meeting time
-                if (player.GetRoleClass() is Mini min)
+                if (player.GetRoleClass() is Mini min && !playerData.Disconnected)
                 {
-                    if (!playerData.Disconnected)
-                        min.OnFixedUpdates(player, nowTime);
+                    min.OnFixedUpdates(player, nowTime);
                 }
             }
 
@@ -1306,18 +1290,15 @@ class FixedUpdateInNormalGamePatch
                     Logger.Info($"Reset {player.GetRealName()}'s outfit", "LateOutfits..OnFixedUpdate");
                 }
 
-                if (playerAmOwner)
+                // Kill-button target selection is handled centrally by
+                // FixedUpdatePatch.UpdateHud. Do not call SetTarget here: this
+                // per-player update used a separate, unfiltered range query and
+                // could overwrite the validated target/button state every tick.
+                if (playerAmOwner && timerLowLoad % 6 == 0)
                 {
-                    // Kill-button target selection is handled centrally by
-                    // FixedUpdatePatch.UpdateHud. Do not call SetTarget here: this
-                    // per-player update used a separate, unfiltered range query and
-                    // could overwrite the validated target/button state every tick.
-                    if (timerLowLoad % 6 == 0)
-                    {
-                        PlayerGameOptionsSender.SetDirtyToAll();
-                        // Of course we should be updating dirty game options
-                        // This will be triggered by host playerControl every 0.2s
-                    }
+                    PlayerGameOptionsSender.SetDirtyToAll();
+                    // Of course we should be updating dirty game options
+                    // This will be triggered by host playerControl every 0.2s
                 }
             }
         }
@@ -1401,12 +1382,6 @@ class FixedUpdateInNormalGamePatch
                     }
                     result.Clear().Append($"<size=1.3>{blankRT}</size>");
                 }
-                // if (Lich.IsCursed(player) && Lich.IsDeceived(localPlayer, player))
-                // {
-                //     blankRT.Clear().Append(CustomRoles.Lich.ToColoredString());
-                //     blankRT.Append(CustomRoles.Lich.GetStaticRoleClass().GetProgressText(localPlayerId, false));
-                //     result.Clear().Append($"<size=1.3>{blankRT}</size>");
-                // }
                 roleText.text = result.ToString();
             }
 
@@ -1456,14 +1431,11 @@ class FixedUpdateInNormalGamePatch
             Suffix.Clear();
 
             // Add protected player icon from ShieldPersonDiedFirst
-            if (player.CheckFirstDied() && MeetingStates.FirstMeeting)
+            if (player.CheckFirstDied() && MeetingStates.FirstMeeting && (Options.ShowShieldedPlayerToAll.GetBool() || localPlayerId == playerId))
             {
-                if (Options.ShowShieldedPlayerToAll.GetBool() || localPlayerId == playerId)
-                {
-                    oldRealName.Clear().Append(RealName);
-                    RealName.Clear().Append("<color=#4fa1ff><u></color>").Append(oldRealName).Append("</u>");
-                    Mark.Append("<color=#4fa1ff>✚</color>");
-                }
+                oldRealName.Clear().Append(RealName);
+                RealName.Clear().Append("<color=#4fa1ff><u></color>").Append(oldRealName).Append("</u>");
+                Mark.Append("<color=#4fa1ff>✚</color>");
             }
 
             switch (Options.CurrentGameMode)
@@ -1493,10 +1465,9 @@ class FixedUpdateInNormalGamePatch
                     Suffix.Append(CopyCat.CopycatReminder(localPlayer, player, isForMeeting: false));
                     Suffix.Append(Randomizer.RandomizerReminder(localPlayer, player, isForMeeting: false));
 
-                    if (localPlayerRole.IsImpostor() && player.GetPlayerTaskState().IsTaskFinished)
+                    if (localPlayerRole.IsImpostor() && player.GetPlayerTaskState().IsTaskFinished && player.Is(CustomRoles.Snitch) && player.Is(CustomRoles.Madmate))
                     {
-                        if (player.Is(CustomRoles.Snitch) && player.Is(CustomRoles.Madmate))
-                            Mark.Append(CustomRoles.Impostor.GetColoredTextByRole("★"));
+                        Mark.Append(CustomRoles.Impostor.GetColoredTextByRole("★"));
                     }
                     if ((localPlayer.IsPlayerCovenTeam() && player.IsPlayerCovenTeam() && !(Main.PlayerStates[localPlayer.PlayerId].IsRandomizer || Main.PlayerStates[player.PlayerId].IsRandomizer) || !localPlayer.IsAlive()) && CovenManager.HasNecronomicon(player))
                     {
@@ -1523,10 +1494,9 @@ class FixedUpdateInNormalGamePatch
             }
 
             // Dollmaster, Prevent seeing self in mushroom cloud
-            if (DollMaster.HasEnabled && localPlayerRole != CustomRoles.DollMaster)
+            if (DollMaster.HasEnabled && localPlayerRole != CustomRoles.DollMaster && DollMaster.IsDoll(localPlayerId))
             {
-                if (DollMaster.IsDoll(localPlayerId))
-                    RealName.Clear().Append("<size=10000%><color=#000000>■</color></size>");
+                RealName.Clear().Append("<size=10000%><color=#000000>■</color></size>");
             }
 
             // Camouflage
@@ -1570,7 +1540,6 @@ class FixedUpdateInNormalGamePatch
                 roleText?.transform?.SetLocalY(offset);
                 player?.cosmetics?.colorBlindText?.transform?.SetLocalY(colorBlind);
             }
-            // Logger.Info($"Role Name for {player.GetRealName()}: {roleText.text}; is enabled: {roleText.enabled}; {roleText.fontSize}", "FixedUpdateInNormalGame.DoPostfix");
         }
         else
         {
@@ -1583,7 +1552,7 @@ class FixedUpdateInNormalGamePatch
 
 
 [HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.ClientInitialize))]
-class PlayerClientInitializePatch
+internal static class PlayerClientInitializePatch
 {
     class ClientInitializeEnumerator : IEnumerable
     {
@@ -1610,7 +1579,6 @@ class PlayerClientInitializePatch
                 instance.Visible = true;
 
             yield return null;
-            yield break;
         }
     }
 
@@ -1627,7 +1595,7 @@ class PlayerClientInitializePatch
 }
 
 [HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.Start))]
-class PlayerStartPatch
+internal static class PlayerStartPatch
 {
     public static void Postfix(PlayerControl __instance)
     {
@@ -1648,7 +1616,7 @@ class PlayerStartPatch
 }
 // Player press vent button
 [HarmonyPatch(typeof(PlayerPhysics), nameof(PlayerPhysics.CoEnterVent))]
-class CoEnterVentPatch
+internal static class CoEnterVentPatch
 {
     public static bool Prefix(PlayerPhysics __instance, [HarmonyArgument(0)] int id)
     {
@@ -1732,7 +1700,7 @@ class CoEnterVentPatch
 }
 // Player entered in vent
 [HarmonyPatch(typeof(Vent), nameof(Vent.EnterVent))]
-class EnterVentPatch
+internal static class EnterVentPatch
 {
     public static void Postfix(Vent __instance, [HarmonyArgument(0)] PlayerControl pc)
     {
@@ -1756,7 +1724,7 @@ class EnterVentPatch
 }
 
 [HarmonyPatch(typeof(PlayerPhysics), nameof(PlayerPhysics.RpcEnterVent))]
-class RpcEnterVentPatch
+internal static class RpcEnterVentPatch
 {
     public static bool Prefix(PlayerPhysics __instance, [HarmonyArgument(0)] int id)
     {
@@ -1774,7 +1742,7 @@ class RpcEnterVentPatch
 }
 
 [HarmonyPatch(typeof(PlayerPhysics), nameof(PlayerPhysics.CoExitVent))]
-class CoExitVentPatch
+internal static class CoExitVentPatch
 {
     public static void Postfix(
         PlayerPhysics __instance,
@@ -1793,7 +1761,7 @@ class CoExitVentPatch
         __result = enumerator.GetEnumerator().WrapToIl2Cpp();
     }
 
-    private class CoExitVentEnumerator : IEnumerable
+    private sealed class CoExitVentEnumerator : IEnumerable
     {
         public Il2CppSystem.Collections.IEnumerator enumerator;
         public PlayerPhysics instance;
@@ -1832,7 +1800,7 @@ class CoExitVentPatch
 }
 
 [HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.CompleteTask))]
-class PlayerControlCompleteTaskPatch
+internal static class PlayerControlCompleteTaskPatch
 {
     public static bool Prefix(PlayerControl __instance, uint idx)
     {
@@ -1941,7 +1909,7 @@ class PlayerControlCompleteTaskPatch
 }
 [HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.CheckName))]
 
-class PlayerControlCheckNamePatch
+internal static class PlayerControlCheckNamePatch
 {
     public static bool Prefix(PlayerControl __instance, ref string playerName)
     {
@@ -2066,7 +2034,7 @@ class PlayerControlCheckNamePatch
 }
 
 [HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.SetColor))]
-class RpcSetColorPatch
+internal static class RpcSetColorPatch
 {
     public static void Postfix(PlayerControl __instance, byte bodyColor)
     {
@@ -2080,7 +2048,7 @@ class RpcSetColorPatch
     }
 }
 [HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.CmdCheckName))]
-class CmdCheckNameVersionCheckPatch
+internal static class CmdCheckNameVersionCheckPatch
 {
     public static void Postfix()
     {
@@ -2088,7 +2056,7 @@ class CmdCheckNameVersionCheckPatch
     }
 }
 [HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.ProtectPlayer))]
-class PlayerControlProtectPlayerPatch
+internal static class PlayerControlProtectPlayerPatch
 {
     public static void Postfix(PlayerControl __instance, [HarmonyArgument(0)] PlayerControl target)
     {
@@ -2096,7 +2064,7 @@ class PlayerControlProtectPlayerPatch
     }
 }
 [HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.RemoveProtection))]
-class PlayerControlRemoveProtectionPatch
+internal static class PlayerControlRemoveProtectionPatch
 {
     public static void Postfix(PlayerControl __instance)
     {
@@ -2233,7 +2201,7 @@ static class PlayerControlRevivePatch
 }
 
 [HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.RpcSetRole))]
-class PlayerControlSetRolePatch
+internal static class PlayerControlSetRolePatch
 {
     private static readonly Dictionary<PlayerControl, RoleTypes> GhostRoles = [];
     public static bool Prefix(PlayerControl __instance, [HarmonyArgument(0)] ref RoleTypes roleType, [HarmonyArgument(1)] ref bool canOverrideRole)
@@ -2340,7 +2308,7 @@ class PlayerControlSetRolePatch
 }
 
 [HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.CoSetRole))]
-class PlayerControlLocalSetRolePatch
+internal static class PlayerControlLocalSetRolePatch
 {
     public static void Postfix(PlayerControl __instance, [HarmonyArgument(0)] RoleTypes role)
     {
@@ -2372,7 +2340,7 @@ class PlayerControlLocalSetRolePatch
 }
 
 [HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.AssertWithTimeout))]
-class AssertWithTimeoutPatch
+internal static class AssertWithTimeoutPatch
 {
     // Completely disable the trash put by Innersloth
     public static bool Prefix()

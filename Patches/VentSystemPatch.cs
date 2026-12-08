@@ -31,9 +31,9 @@ static class PerformVentOpPatch
 [HarmonyPatch(typeof(VentilationSystem), nameof(VentilationSystem.Deteriorate))]
 static class VentSystemDeterioratePatch
 {
-    public static Dictionary<byte, int> LastClosestVent = [];
-    public static Dictionary<byte, bool> PlayerHadBlockedVentLastTime = [];
-    public static bool ForceUpadate;
+    public static Dictionary<byte, int> LastClosestVent {get; set;} = [];
+    public static Dictionary<byte, bool> PlayerHadBlockedVentLastTime {get; set;} = [];
+    public static bool ForceUpadate {get; set;}
 
     public static void Postfix()
     {
@@ -108,12 +108,8 @@ static class VentSystemDeterioratePatch
             writer.WritePacked(ShipStatus.Instance.NetId);
             {
                 writer.StartMessage((byte)SystemTypes.Ventilation);
-                int vents = 0;
-                foreach (var vent in ShipStatus.Instance.AllVents)
-                {
-                    if (pc.CantUseVent(vent.Id))
-                        ++vents;
-                }
+                int vents = ShipStatus.Instance.AllVents.Count(v => pc.CantUseVent(v.Id));
+                
                 List<NetworkedPlayerInfo> AllPlayers = [];
                 foreach (var playerInfo in GameData.Instance.AllPlayers.GetFastEnumerator())
                 {
@@ -123,14 +119,11 @@ static class VentSystemDeterioratePatch
                 int maxVents = Math.Min(vents, AllPlayers.Count);
                 int blockedVents = 0;
                 writer.WritePacked(maxVents);
-                foreach (var vent in pc.GetVentsFromClosest())
+                foreach (var vent in pc.GetVentsFromClosest().Where(v => pc.CantUseVent(v.Id)))
                 {
-                    if (pc.CantUseVent(vent.Id))
-                    {
-                        writer.Write(AllPlayers[blockedVents].PlayerId);
-                        writer.Write((byte)vent.Id);
-                        ++blockedVents;
-                    }
+                    writer.Write(AllPlayers[blockedVents].PlayerId);
+                    writer.Write((byte)vent.Id);
+                    ++blockedVents;
                     if (blockedVents >= maxVents)
                         break;
                 }

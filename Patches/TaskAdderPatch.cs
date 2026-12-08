@@ -4,7 +4,7 @@ using UnityEngine;
 namespace BHR;
 
 [HarmonyPatch(typeof(TaskAdderGame), nameof(TaskAdderGame.ShowFolder))]
-class ShowFolderPatch
+internal static class ShowFolderPatch
 {
     private static TaskFolder CustomRolesFolder;
     public static void Prefix(TaskAdderGame __instance, [HarmonyArgument(0)] TaskFolder taskFolder)
@@ -33,17 +33,9 @@ class ShowFolderPatch
         float maxHeight = 0f;
         if (CustomRolesFolder != null && CustomRolesFolder.FolderName == taskFolder.FolderName)
         {
-            var crewBehaviour = DestroyableSingleton<RoleManager>.Instance.AllRoles.ToArray().FirstOrDefault(role => role.Role == RoleTypes.Crewmate);
+            // var crewBehaviour = DestroyableSingleton<RoleManager>.Instance.AllRoles.ToArray().FirstOrDefault(role => role.Role == RoleTypes.Crewmate);
             foreach (var cRole in CustomRolesHelper.AllRoles)
             {
-                /*if(cRole == CustomRoles.Crewmate ||
-                cRole == CustomRoles.Impostor ||
-                cRole == CustomRoles.Scientist ||
-                cRole == CustomRoles.Engineer ||
-                cRole == CustomRoles.GuardianAngel ||
-                cRole == CustomRoles.Shapeshifter
-                ) continue;*/
-
                 TaskAddButton button = Object.Instantiate(__instance.RoleButton);
                 button.Text.text = Utils.GetRoleName(cRole);
                 __instance.AddFileAsChild(CustomRolesFolder, button, ref xCursor, ref yCursor, ref maxHeight);
@@ -53,7 +45,7 @@ class ShowFolderPatch
                 };
                 button.Role = roleBehaviour;
 
-                Color IconColor = Color.white;
+                // Color IconColor = Color.white;
                 var roleColor = Utils.GetRoleColor(cRole);
 
                 button.FileImage.color = roleColor;
@@ -65,7 +57,7 @@ class ShowFolderPatch
 }
 
 [HarmonyPatch(typeof(TaskAddButton), nameof(TaskAddButton.Update))]
-class TaskAddButtonUpdatePatch
+internal static class TaskAddButtonUpdatePatch
 {
     public static bool Prefix(TaskAddButton __instance)
     {
@@ -85,7 +77,7 @@ class TaskAddButtonUpdatePatch
     }
 }
 [HarmonyPatch(typeof(TaskAddButton), nameof(TaskAddButton.AddTask))]
-class AddTaskButtonPatch
+internal static class AddTaskButtonPatch
 {
     public static bool Prefix(TaskAddButton __instance)
     {

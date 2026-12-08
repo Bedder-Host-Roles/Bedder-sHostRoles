@@ -15,7 +15,7 @@ public static class TextBoxPatch
     private static TextMeshPro CommandInfoText;
     private static TextMeshPro AdditionalInfoText;
 
-    public static bool IsInvalidCommand;
+    public static bool IsInvalidCommand { get; set; }
 
 #if !ANDROID
     [HarmonyPatch(nameof(TextBoxTMP.SetText))]
@@ -135,7 +135,7 @@ public static class TextBoxPatch
             string inputCheck = input.Split(' ')[0];
             var exactMatch = false;
 
-            foreach ((string key, Command cmd) in Command.AllCommands)
+            foreach ((_, Command cmd) in Command.AllCommands)
             {
                 HashSet<string> commandForms = cmd.CommandForms;
 
@@ -279,8 +279,6 @@ public static class TextBoxPatch
                         OptionShower.currentPage = 0;
                     }
 
-                    continue;
-
                     bool IsInvalidArg() =>
                         arg != argName && argName switch
                         {
@@ -337,7 +335,7 @@ public static class TextBoxPatch
 
         return;
 
-        void Destroy()
+        static void Destroy()
         {
             if (PlaceHolderText != null) PlaceHolderText.enabled = false;
             if (CommandInfoText != null) CommandInfoText.enabled = false;

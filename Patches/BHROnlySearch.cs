@@ -2,7 +2,7 @@ using AmongUs.Data;
 
 namespace BHR;
 
-// 参考：https://github.com/ykundesu/SuperNewRoles/blob/master/SuperNewRoles/Patches/SNROnlySearch.cs
+// https://github.com/ykundesu/SuperNewRoles/blob/master/SuperNewRoles/Patches/SNROnlySearch.cs
 public static class BHROnlySearch
 {
     public const string FilterText = "BHR";

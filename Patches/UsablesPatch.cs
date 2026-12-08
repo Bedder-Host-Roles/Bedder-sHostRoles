@@ -4,7 +4,7 @@ using UnityEngine;
 namespace BHR;
 
 [HarmonyPatch(typeof(Console), nameof(Console.CanUse))]
-class CanUsePatch
+internal static class CanUsePatch
 {
     public static bool Prefix(Console __instance, [HarmonyArgument(0)] NetworkedPlayerInfo pc, [HarmonyArgument(1)] out bool canUse, [HarmonyArgument(2)] out bool couldUse)
     {
@@ -14,17 +14,16 @@ class CanUsePatch
     }
 }
 [HarmonyPatch(typeof(EmergencyMinigame), nameof(EmergencyMinigame.Update))]
-class EmergencyMinigamePatch
+internal static class EmergencyMinigamePatch
 {
     public static void Postfix(EmergencyMinigame __instance)
     {
         if (Options.DisableMeeting.GetBool() || Options.CurrentGameMode != CustomGameMode.Standard)
             __instance.Close();
-        return;
     }
 }
 [HarmonyPatch(typeof(Vent), nameof(Vent.CanUse))]
-class CanUseVentPatch
+internal static class CanUseVentPatch
 {
     public static bool Prefix(Vent __instance, [HarmonyArgument(0)] NetworkedPlayerInfo pc,
         [HarmonyArgument(1)] ref bool canUse,

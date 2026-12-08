@@ -20,7 +20,7 @@ using BHR.GameModes;
 namespace BHR;
 
 [HarmonyPatch(typeof(AmongUsClient), nameof(AmongUsClient.CoStartGame))]
-internal class ChangeRoleSettings
+internal static class ChangeRoleSettings
 {
     public static void Postfix(AmongUsClient __instance)
     {
@@ -272,7 +272,7 @@ internal class ChangeRoleSettings
     }
 }
 [HarmonyPatch]
-internal class StartGameHostPatch
+internal static class StartGameHostPatch
 {
     private static AmongUsClient thiz;
 
@@ -579,7 +579,6 @@ internal class StartGameHostPatch
         SetRoleSelf();
 
         RpcSetRoleReplacer.EndReplace();
-        yield break;
     }
 
     private static void SetRoleSelf()
@@ -633,7 +632,7 @@ internal class StartGameHostPatch
     }
 }
 [HarmonyPatch(typeof(RoleManager), nameof(RoleManager.SelectRoles))]
-internal class SelectRolesPatch
+internal static class SelectRolesPatch
 {
     public static void Prefix()
     {
@@ -649,16 +648,13 @@ internal class SelectRolesPatch
                 Main.PlayerStates[PlayerControl.LocalPlayer.PlayerId].SetDead();
             }
 
-            foreach (var player in Main.EnumeratePlayerControls())
+            foreach (var player in Main.EnumeratePlayerControls().Where(pc => !pc.IsDisconnected() && TagManager.AssignGameMaster(pc.FriendCode)))
             {
-                if (!player.IsDisconnected() && TagManager.AssignGameMaster(player.FriendCode))
-                {
-                    Logger.Info($"Setting GM role for [{player.PlayerId}]{player.GetRealName()}", "SelectRolesPatch.HnS");
-                    player.RpcSetCustomRole(CustomRoles.GM);
-                    player.RpcSetRole(RoleTypes.Crewmate, false);
-                    player.Data.IsDead = true;
-                    Main.PlayerStates[player.PlayerId].SetDead();
-                }
+                Logger.Info($"Setting GM role for [{player.PlayerId}]{player.GetRealName()}", "SelectRolesPatch.HnS");
+                player.RpcSetCustomRole(CustomRoles.GM);
+                player.RpcSetRole(RoleTypes.Crewmate, false);
+                player.Data.IsDead = true;
+                Main.PlayerStates[player.PlayerId].SetDead();
             }
 
             EAC.OriginalRoles.Clear();
@@ -679,9 +675,9 @@ internal class SelectRolesPatch
 [HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.RpcSetRole)), HarmonyPriority(Priority.High)]
 public static class RpcSetRoleReplacer
 {
-    public static bool BlockSetRole = false;
-    public static Dictionary<int, CustomRpcSender> Senders = [];
-    public static Dictionary<(byte seerId, byte targetId), (RoleTypes roleType, CustomRoles customRole)> RoleMap = [];
+    public static bool BlockSetRole {get; set;} = false;
+    public static Dictionary<int, CustomRpcSender> Senders {get; set;} = [];
+    public static Dictionary<(byte seerId, byte targetId), (RoleTypes roleType, CustomRoles customRole)> RoleMap {get; set;} = [];
     // List of Senders that do not require additional writing because SetRoleRpc has already been written by another process such as Position Desync
     public static void Initialize()
     {
@@ -718,21 +714,21 @@ public static class RpcSetRoleReplacer
             {
                 var BaseRole = role.GetVNRole();
 
-                foreach (var target in Main.EnumeratePlayerControls())
+                foreach (var targetId in Main.EnumeratePlayerControls().Select(t => t.PlayerId))
                 {
                     RoleTypes targetRoleType = RoleTypes.Crewmate;
-                    var targetCustomRole = RoleAssign.RoleResult.GetValueOrDefault(target.PlayerId, CustomRoles.CrewmateBHR);
+                    var targetCustomRole = RoleAssign.RoleResult.GetValueOrDefault(targetId, CustomRoles.CrewmateBHR);
 
                     if (targetCustomRole.GetVNRole() is CustomRoles.Noisemaker)
                         targetRoleType = RoleTypes.Noisemaker;
 
-                    if (player.PlayerId == target.PlayerId)
+                    if (player.PlayerId == targetId)
                     {
-                        RoleMap[(player.PlayerId, target.PlayerId)] = (BaseRole.GetRoleTypesDirect(), role);
+                        RoleMap[(player.PlayerId, targetId)] = (BaseRole.GetRoleTypesDirect(), role);
                     }
                     else
                     {
-                        RoleMap[(player.PlayerId, target.PlayerId)] = (targetRoleType, targetCustomRole);
+                        RoleMap[(player.PlayerId, targetId)] = (targetRoleType, targetCustomRole);
                     }
                 }
             }
@@ -742,53 +738,53 @@ public static class RpcSetRoleReplacer
 
                 if (roleType is not RoleTypes.Impostor and not RoleTypes.Shapeshifter and not RoleTypes.Phantom)
                 {
-                    foreach (var target in Main.EnumeratePlayerControls())
+                    foreach (var targetId in Main.EnumeratePlayerControls().Select(t => t.PlayerId))
                     {
-                        if (target.PlayerId == player.PlayerId)
+                        if (targetId == player.PlayerId)
                         {
-                            RoleMap[(player.PlayerId, target.PlayerId)] = (roleType, role);
+                            RoleMap[(player.PlayerId, targetId)] = (roleType, role);
                             continue;
                         }
 
-                        var targetCustomRole = RoleAssign.RoleResult.GetValueOrDefault(target.PlayerId, CustomRoles.CrewmateBHR);
+                        var targetCustomRole = RoleAssign.RoleResult.GetValueOrDefault(targetId, CustomRoles.CrewmateBHR);
 
                         if (targetCustomRole.GetVNRole() is CustomRoles.Noisemaker)
                         {
-                            RoleMap[(player.PlayerId, target.PlayerId)] = (RoleTypes.Noisemaker, targetCustomRole);
+                            RoleMap[(player.PlayerId, targetId)] = (RoleTypes.Noisemaker, targetCustomRole);
                         }
                         else if (targetCustomRole.IsDesyncRole())
                         {
-                            RoleMap[(player.PlayerId, target.PlayerId)] = (RoleTypes.Scientist, targetCustomRole);
+                            RoleMap[(player.PlayerId, targetId)] = (RoleTypes.Scientist, targetCustomRole);
                         }
                         else
                         {
-                            RoleMap[(player.PlayerId, target.PlayerId)] = (RoleTypes.Crewmate, targetCustomRole);
+                            RoleMap[(player.PlayerId, targetId)] = (RoleTypes.Crewmate, targetCustomRole);
                         }
                     }
                 }
                 else
                 {
-                    foreach (var target in Main.EnumeratePlayerControls())
+                    foreach (var targetId in Main.EnumeratePlayerControls().Select(t => t.PlayerId))
                     {
-                        if (target.PlayerId == player.PlayerId)
+                        if (targetId == player.PlayerId)
                         {
-                            RoleMap[(player.PlayerId, target.PlayerId)] = (roleType, role);
+                            RoleMap[(player.PlayerId, targetId)] = (roleType, role);
                             continue;
                         }
 
-                        var targetCustomRole = RoleAssign.RoleResult.GetValueOrDefault(target.PlayerId, CustomRoles.CrewmateBHR);
+                        var targetCustomRole = RoleAssign.RoleResult.GetValueOrDefault(targetId, CustomRoles.CrewmateBHR);
 
                         if (targetCustomRole.IsDesyncRole())
                         {
-                            RoleMap[(player.PlayerId, target.PlayerId)] = (RoleTypes.Scientist, targetCustomRole);
+                            RoleMap[(player.PlayerId, targetId)] = (RoleTypes.Scientist, targetCustomRole);
                         }
                         else if (targetCustomRole.GetVNRole() is CustomRoles.Noisemaker)
                         {
-                            RoleMap[(player.PlayerId, target.PlayerId)] = (RoleTypes.Noisemaker, targetCustomRole);
+                            RoleMap[(player.PlayerId, targetId)] = (RoleTypes.Noisemaker, targetCustomRole);
                         }
                         else
                         {
-                            RoleMap[(player.PlayerId, target.PlayerId)] = (targetCustomRole.GetRoleTypes(), targetCustomRole);
+                            RoleMap[(player.PlayerId, targetId)] = (targetCustomRole.GetRoleTypes(), targetCustomRole);
                         }
                     }
                 }
@@ -864,17 +860,17 @@ public static class RpcSetRoleReplacer
 
                 var seerMainRole = seer.MainRole;
                 var seerRoleClass = seer.RoleClass;
-                RoleTypes seerRoleTypes;
+                // RoleTypes seerRoleTypes;
 
                 bool seerDesync;
                 if (seerRoleClass is DefaultSetup)
                 {
-                    seerRoleTypes = seerMainRole.GetVNRole().GetRoleTypesDirect();
+                    // seerRoleTypes = seerMainRole.GetVNRole().GetRoleTypesDirect();
                     seerDesync = Main.DesyncPlayerList.Contains(seer.PlayerId) || seerMainRole.IsDesyncRole();
                 }
                 else
                 {
-                    seerRoleTypes = seerRoleClass.ThisRoleBase.GetRoleTypesDirect();
+                    // seerRoleTypes = seerRoleClass.ThisRoleBase.GetRoleTypesDirect();
                     seerDesync = seerMainRole.IsDesyncRole();
                 }
 

@@ -1,7 +1,7 @@
 namespace BHR;
 
 [HarmonyPatch(typeof(LogicGameFlowNormal), nameof(LogicGameFlowNormal.IsGameOverDueToDeath))]
-class DontBlackoutPatch
+internal static class DontBlackoutPatch
 {
     public static void Postfix(ref bool __result)
     {

@@ -1,7 +1,7 @@
 namespace BHR;
 
 [HarmonyPatch(typeof(GameData), nameof(GameData.RecomputeTaskCounts))]
-class CustomTaskCountsPatch
+internal static class CustomTaskCountsPatch
 {
     public static bool Prefix(GameData __instance)
     {

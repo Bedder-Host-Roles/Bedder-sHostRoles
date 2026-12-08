@@ -1,9 +1,9 @@
 namespace BHR.Patches;
 
 [HarmonyPatch(typeof(Constants), nameof(Constants.GetBroadcastVersion))]
-class ServerUpdatePatch
+internal static class ServerUpdatePatch
 {
-    static void Postfix(ref int __result)
+    public static void Postfix(ref int __result)
     {
         
         if (GameStates.IsLocalGame)

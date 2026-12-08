@@ -16,11 +16,11 @@ using BHR.GameModes;
 namespace BHR;
 
 [HarmonyPatch(typeof(AmongUsClient), nameof(AmongUsClient.OnGameEnd))]
-class EndGamePatch
+internal static class EndGamePatch
 {
-    public static Dictionary<byte, string> SummaryText = [];
-    public static string KillLog = "";
-    public static string MainRoleLog = "";
+    public static Dictionary<byte, string> SummaryText {get; set;} = [];
+    public static string KillLog {get; set;} = "";
+    public static string MainRoleLog {get; set;} = "";
     public static void Postfix(AmongUsClient __instance, [HarmonyArgument(0)] ref EndGameResult endGameResult)
     {
         GameStates.InGame = false;
@@ -138,17 +138,15 @@ class EndGamePatch
         MainRoleLog = sb2.ToString();
         if (!MainRoleLog.Contains('\n')) MainRoleLog = "";
 
-        if (GameStates.IsNormalGame)
-            if (Options.DefaultKillCooldown <= 150f)
-                Main.NormalOptions.KillCooldown = Options.DefaultKillCooldown;
+        if (GameStates.IsNormalGame && Options.DefaultKillCooldown <= 150f)
+            Main.NormalOptions.KillCooldown = Options.DefaultKillCooldown;
 
         // winnerList
         EndGameResult.CachedWinners = new Il2CppSystem.Collections.Generic.List<CachedPlayerData>();
         var winner = new List<PlayerControl>();
-        foreach (var pc in Main.EnumeratePlayerControls())
-        {
-            if (CustomWinnerHolder.WinnerIds.Contains(pc.PlayerId)) winner.Add(pc);
-        }
+        Main.EnumeratePlayerControls().DoIf(
+            pc => CustomWinnerHolder.WinnerIds.Contains(pc.PlayerId), 
+            pc => winner.Add(pc));
         foreach (var team in CustomWinnerHolder.WinnerRoles.ToArray())
         {
             winner.AddRange(Main.EnumeratePlayerControls().Where(p => p.Is(team) && !winner.Contains(p)));
@@ -191,10 +189,10 @@ class EndGamePatch
     }
 }
 [HarmonyPatch(typeof(EndGameManager), nameof(EndGameManager.SetEverythingUp))]
-class SetEverythingUpPatch
+internal static class SetEverythingUpPatch
 {
-    public static string LastWinsText = "";
-    public static string LastWinsReason = "";
+    public static string LastWinsText {get; set;} = "";
+    public static string LastWinsReason {get; set;} = "";
 
     public static void Postfix(EndGameManager __instance)
     {
@@ -330,13 +328,13 @@ class SetEverythingUpPatch
         static string GetWinnerRoleName(CustomRoles role)
         {
             var name = GetString($"WinnerRoleText.{Enum.GetName(typeof(CustomRoles), role)}");
-            if (name == "" || name.StartsWith("*") || name.StartsWith("<INVALID")) name = Utils.GetRoleName(role);
+            if (name == "" || name.StartsWith('*') || name.StartsWith("<INVALID")) name = Utils.GetRoleName(role);
             return name;
         }
         static string GetAdditionalWinnerRoleName(CustomRoles role)
         {
             var name = GetString($"AdditionalWinnerRoleText.{Enum.GetName(typeof(CustomRoles), role)}");
-            if (name == "" || name.StartsWith("*") || name.StartsWith("<INVALID")) name = Utils.GetRoleName(role);
+            if (name == "" || name.StartsWith('*') || name.StartsWith("<INVALID")) name = Utils.GetRoleName(role);
             return name;
         }
 

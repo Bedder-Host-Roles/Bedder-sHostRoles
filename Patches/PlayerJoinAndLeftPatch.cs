@@ -21,7 +21,7 @@ namespace BHR;
 [HarmonyPatch(typeof(AmongUsClient), nameof(AmongUsClient.OnGameJoined))]
 internal static class OnGameJoinedPatch
 {
-    public static bool JoiningGame;
+    public static bool JoiningGame {get; set;}
 
     public static void Postfix(AmongUsClient __instance)
     {
@@ -165,14 +165,14 @@ internal static class OnGameJoinedPatch
                         Logger.Info($"{host.PlayerName.RemoveHtmlTags()}(ClientID:{host.Id}/FriendCode:{host.FriendCode}/HashPuid:{host.GetHashedPuid()}/Platform:{host.PlatformData.Platform}) is the host", "Session: OnGameJoined Retry");
                     }
                     catch { }
-                    ;
+                    
                 }, 1.5f, "Retry Log Local Client");
             }
         }, 0.7f, "OnGameJoinedPatch");
     }
 }
 [HarmonyPatch(typeof(InnerNetClient), nameof(InnerNetClient.DisconnectInternal))]
-class DisconnectInternalPatch
+internal static class DisconnectInternalPatch
 {
     public static void Prefix(InnerNetClient __instance, DisconnectReasons reason, string stringReason)
     {
@@ -284,26 +284,24 @@ public static class OnPlayerJoinedPatch
         }
 
         Platforms platform = client.PlatformData.Platform;
-        if (AmongUsClient.Instance.AmHost && Options.KickOtherPlatformPlayer.GetBool() && platform != Platforms.Unknown && !GameStates.IsLocalGame)
-        {
-            if ((platform == Platforms.Android && Options.OptKickAndroidPlayer.GetBool()) ||
+        if (AmongUsClient.Instance.AmHost && Options.KickOtherPlatformPlayer.GetBool() && platform != Platforms.Unknown && !GameStates.IsLocalGame &&
+            ((platform == Platforms.Android && Options.OptKickAndroidPlayer.GetBool()) ||
                 (platform == Platforms.IPhone && Options.OptKickIphonePlayer.GetBool()) ||
                 (platform == Platforms.Xbox && Options.OptKickXboxPlayer.GetBool()) ||
                 (platform == Platforms.Playstation && Options.OptKickPlayStationPlayer.GetBool()) ||
-                (platform == Platforms.Switch && Options.OptKickNintendoPlayer.GetBool()))
+                (platform == Platforms.Switch && Options.OptKickNintendoPlayer.GetBool())))
+        {
+            if (Options.WhiteListNoKick.GetBool() && BanManager.CheckAllowList(client?.FriendCode) && !GameStates.IsLocalGame)
             {
-                if (Options.WhiteListNoKick.GetBool() && BanManager.CheckAllowList(client?.FriendCode) && !GameStates.IsLocalGame)
-                {
-                    Logger.SendInGame(string.Format(GetString("MsgWhiteListNoKick"), client?.PlayerName));
-                    Logger.Info($"{client?.PlayerName} should be kicked because platform, but is in whitelist so they will not be kicked", "Other Platform Kick");
-                }
-                else
-                {
-                    string msg = string.Format(GetString("MsgKickOtherPlatformPlayer"), client?.PlayerName, platform.ToString());
-                    AmongUsClient.Instance.KickPlayer(client.Id, false);
-                    Logger.SendInGame(msg);
-                    Logger.Info(msg, "Other Platform Kick");
-                }
+                Logger.SendInGame(string.Format(GetString("MsgWhiteListNoKick"), client?.PlayerName));
+                Logger.Info($"{client?.PlayerName} should be kicked because platform, but is in whitelist so they will not be kicked", "Other Platform Kick");
+            }
+            else
+            {
+                string msg = string.Format(GetString("MsgKickOtherPlatformPlayer"), client?.PlayerName, platform.ToString());
+                AmongUsClient.Instance.KickPlayer(client.Id, false);
+                Logger.SendInGame(msg);
+                Logger.Info(msg, "Other Platform Kick");
             }
         }
         if (DestroyableSingleton<FriendsListManager>.Instance.IsPlayerBlockedUsername(client.FriendCode) && AmongUsClient.Instance.AmHost)
@@ -320,27 +318,22 @@ public static class OnPlayerJoinedPatch
             //if (Main.newLobby && Options.ShareLobby.GetBool()) Cloud.ShareLobby();
 
             if (client.GetHashedPuid() != "" && Options.TempBanPlayersWhoKeepQuitting.GetBool()
-                && !BanManager.CheckAllowList(client.FriendCode) && !GameStates.IsLocalGame)
+                && !BanManager.CheckAllowList(client.FriendCode) && !GameStates.IsLocalGame
+                && Main.PlayerQuitTimes.ContainsKey(client.GetHashedPuid()) && Main.PlayerQuitTimes[client.GetHashedPuid()] >= Options.QuitTimesTillTempBan.GetInt())
             {
-                if (Main.PlayerQuitTimes.ContainsKey(client.GetHashedPuid()))
-                {
-                    if (Main.PlayerQuitTimes[client.GetHashedPuid()] >= Options.QuitTimesTillTempBan.GetInt())
-                    {
-                        if (!BanManager.TempBanWhiteList.Contains(client.GetHashedPuid()))
-                            BanManager.TempBanWhiteList.Add(client.GetHashedPuid());
-                        AmongUsClient.Instance.KickPlayer(client.Id, true);
-                        Logger.SendInGame(string.Format(GetString("Message.TempBannedForSpamQuitting"), client.PlayerName));
-                        Logger.Info($"Temp Ban Player => {client?.PlayerName}({client.FriendCode}) has been temp banned.", "BAN");
-                    }
-                }
+                if (!BanManager.TempBanWhiteList.Contains(client.GetHashedPuid()))
+                    BanManager.TempBanWhiteList.Add(client.GetHashedPuid());
+                AmongUsClient.Instance.KickPlayer(client.Id, true);
+                Logger.SendInGame(string.Format(GetString("Message.TempBannedForSpamQuitting"), client.PlayerName));
+                Logger.Info($"Temp Ban Player => {client?.PlayerName}({client.FriendCode}) has been temp banned.", "BAN");
             }
         }
     }
 }
 [HarmonyPatch(typeof(AmongUsClient), nameof(AmongUsClient.OnPlayerLeft))]
-class OnPlayerLeftPatch
+internal static class OnPlayerLeftPatch
 {
-    public static byte LeftPlayerId = byte.MaxValue;
+    public static byte LeftPlayerId {get; set;} = byte.MaxValue;
     public static void Postfix(AmongUsClient __instance, [HarmonyArgument(0)] ClientData data, [HarmonyArgument(1)] DisconnectReasons reason)
     {
         try
@@ -358,8 +351,6 @@ class OnPlayerLeftPatch
                 if (state.deathReason == PlayerState.DeathReason.etc) state.deathReason = PlayerState.DeathReason.Disconnected;
 
                 if (!state.IsDead) state.SetDead();
-
-                // Utils.AfterPlayerDeathTasks(data.Character, GameStates.IsMeeting, true);
 
                 NameNotifyManager.Notifies.Remove(data.Character.PlayerId);
                 data.Character.RpcSetName(data.Character.GetRealName(true));
@@ -410,7 +401,7 @@ class OnPlayerLeftPatch
     }
 }
 [HarmonyPatch(typeof(InnerNetClient), nameof(InnerNetClient.Spawn))]
-class InnerNetClientSpawnPatch
+internal static class InnerNetClientSpawnPatch
 {
     public static void Postfix([HarmonyArgument(1)] int ownerId, [HarmonyArgument(2)] SpawnFlags flags)
     {
@@ -501,130 +492,6 @@ class InnerNetClientSpawnPatch
                         Utils.ShowLastResult(client.Character.PlayerId);
                     }
                 }, 1.3f, "DisplayLastResult");
-            }
-        }
-    }
-    public static void Old_Postfix([HarmonyArgument(1)] int ownerId, [HarmonyArgument(2)] SpawnFlags flags)
-    {
-        if (!AmongUsClient.Instance.AmHost || flags != SpawnFlags.IsClientCharacter) return;
-
-        ClientData client = Utils.GetClientById(ownerId);
-
-        Logger.Info($"Spawn player: ID {ownerId}: {client.PlayerName}", "InnerNetClientSpawn");
-
-        if (client == null || client.Character == null // client is null
-            || client.ColorId < 0 || Palette.PlayerColors.Length <= client.ColorId) // invalid client color
-        {
-            Logger.Warn("client is null or client have invalid color", "TrySyncAndSendMessage");
-        }
-        else
-        {
-            _ = new LateTask(() =>
-            {
-                OptionItem.SyncAllOptions(client.Id);
-            }, 3f, "Sync All Options For New Player");
-
-            _ = new LateTask(() =>
-            {
-                if (Main.OverrideWelcomeMsg != "") Utils.SendMessage(Main.OverrideWelcomeMsg, client.Character.PlayerId);
-                else TemplateManager.SendTemplate("welcome", client.Character.PlayerId, true);
-            }, 3f, "Welcome Message");
-
-            _ = new LateTask(() =>
-            {
-                if (client == null || client.Character == null)
-                {
-                    Logger.Warn("client is null", "Spawn.RPCRequestRetryVersionCheck");
-                    return;
-                }
-
-                // BHR custom RPCs are not supported by vanilla clients/servers. Sending this
-                // version-check RPC through an official Among Us server can trigger its
-                // anti-cheat and disconnect the joining client/host with Reason:Hacking.
-                // Unknown clients are not probed with BHR-only RPCs. A BHR client
-                // initiates the handshake and addresses its request to the host.
-                Logger.Info($"Waiting for client {client.Id} to initiate its BHR version handshake.", "RPC Request Retry Version Check");
-            }, 3f, "RPC Request Retry Version Check");
-
-            if (GameStates.IsOnlineGame)
-            {
-                _ = new LateTask(() =>
-                {
-                    if (GameStates.IsLobby && client.Character != null && LobbyBehaviour.Instance != null && GameStates.IsVanillaServer)
-                    {
-                        // Only for vanilla
-                        if (!client.Character.IsModded())
-                        {
-                            LegacyRpcSenders.SendSyncLobbyTimerVanilla(LobbyBehaviour.Instance.NetId, (int)GameStartManagerPatch.timer, false, client.Id);
-                        }
-                        // Non-host modded client
-                        else if (client.Character.IsNonHostModdedClient())
-                        {
-                            LegacyRpcSenders.SendSyncLobbyTimerModded(PlayerControl.LocalPlayer.NetId, (int)GameStartManagerPatch.timer);
-                        }
-                    }
-                }, 3.1f, "Send RPC or Sync Lobby Timer");
-            }
-
-            if (Options.GradientTagsOpt.GetBool())
-            {
-                _ = new LateTask(() =>
-                {
-                    Utils.SendMessage(GetString("Warning.GradientTags"), client.Character.PlayerId);
-                }, 3.3f, "GradientWarning");
-            }
-        }
-
-        Main.GuessNumber[client.Character.PlayerId] = [-1, 7];
-
-        if (Main.OverrideWelcomeMsg == "" && Main.PlayerStates.Count != 0 && Main.clientIdList.Contains(client.Id))
-        {
-            if (GameStates.IsNormalGame)
-            {
-                if (Options.AutoDisplayKillLog.GetBool() && Main.PlayerStates.Count != 0 && Main.clientIdList.Contains(client.Id))
-                {
-                    _ = new LateTask(() =>
-                    {
-                        if (!AmongUsClient.Instance.IsGameStarted && client.Character != null)
-                        {
-                            Main.IsChatCommand = true;
-                            Utils.ShowKillLog(client.Character.PlayerId);
-                        }
-                    }, 3f, "DisplayKillLog");
-                }
-                if (Options.AutoDisplayLastRoles.GetBool())
-                {
-                    _ = new LateTask(() =>
-                    {
-                        if (!AmongUsClient.Instance.IsGameStarted && client.Character != null)
-                        {
-                            Main.IsChatCommand = true;
-                            Utils.SendMessage("\n", client.Character.PlayerId, Main.LastSummaryMessage);
-                        }
-                    }, 3.1f, "DisplayLastRoles");
-                }
-                if (Options.AutoDisplayLastResult.GetBool())
-                {
-                    _ = new LateTask(() =>
-                    {
-                        if (!AmongUsClient.Instance.IsGameStarted && client.Character != null)
-                        {
-                            Main.IsChatCommand = true;
-                            Utils.ShowLastResult(client.Character.PlayerId);
-                        }
-                    }, 3.2f, "DisplayLastResult");
-                }
-                if (PlayerControl.LocalPlayer.FriendCode.GetDevUser().IsUp && Options.EnableSetRolesCommand.GetBool())
-                {
-                    _ = new LateTask(() =>
-                    {
-                        if (!AmongUsClient.Instance.IsGameStarted && client.Character != null)
-                        {
-                            Main.IsChatCommand = true;
-                            //Utils.SendMessage($"{GetString("Message.YTPlanNotice")} {PlayerControl.LocalPlayer.FriendCode.GetDevUser().UpName}", client.Character.PlayerId);
-                        }
-                    }, 3.3f, "DisplayUpWarnning");
-                }
             }
         }
     }

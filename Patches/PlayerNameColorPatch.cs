@@ -2,11 +2,11 @@ using UnityEngine;
 
 namespace BHR;
 
-class PlayerNameColorPatch
+internal static class PlayerNameColorPatch
 {
     [HarmonyPatch(typeof(PlayerNameColor), nameof(PlayerNameColor.Get))]
     [HarmonyPatch([typeof(NetworkedPlayerInfo)])]
-    public class GetPatch()
+    public static class GetPatch
     {
         public static bool Prefix(ref Color __result)
         {

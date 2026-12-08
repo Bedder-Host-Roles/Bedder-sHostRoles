@@ -8,11 +8,11 @@ using UnityEngine;
 namespace BHR;
 
 // Thanks: https://github.com/tukasa0001/TownOfHost/blob/main/Patches/RandomSpawnPatch.cs
-class RandomSpawn
+internal static class RandomSpawn
 {
     [HarmonyPatch(typeof(CustomNetworkTransform), nameof(CustomNetworkTransform.SnapTo))]
     [HarmonyPatch([typeof(Vector2), typeof(ushort)])]
-    public class SnapToPatch
+    public static class SnapToPatch
     {
         public static void Prefix(CustomNetworkTransform __instance, [HarmonyArgument(1)] ushort minSid)
         {
@@ -22,7 +22,7 @@ class RandomSpawn
         }
     }
     [HarmonyPatch(typeof(CustomNetworkTransform), nameof(CustomNetworkTransform.HandleRpc))]
-    public class CustomNetworkTransformHandleRpcPatch
+    public static class CustomNetworkTransformHandleRpcPatch
     {
         public static bool Prefix(CustomNetworkTransform __instance, [HarmonyArgument(0)] byte callId, [HarmonyArgument(1)] MessageReader reader)
         {
@@ -244,10 +244,10 @@ class RandomSpawn
             var locations = Positions.ToArray();
             if (first) return locations[0].Value;
 
-            var location = locations.ToArray().OrderBy(_ => Guid.NewGuid()).Take(1).FirstOrDefault();
+            var location = locations.OrderBy(_ => Guid.NewGuid()).Take(1).FirstOrDefault();
 
             if (GameStates.AirshipIsActive && !AirshipAdditionalSpawn.GetBool())
-                location = locations.ToArray()[0..6].OrderBy(_ => Guid.NewGuid()).Take(1).FirstOrDefault();
+                location = locations.Take(6).OrderBy(_ => Guid.NewGuid()).Take(1).FirstOrDefault();
 
             return location.Value;
         }
@@ -317,7 +317,7 @@ class RandomSpawn
 
     public class DleksSpawnMap : SpawnMap
     {
-        public static Dictionary<string, Vector2> TempPositions = new SkeldSpawnMap().Positions
+        public static Dictionary<string, Vector2> TempPositions {get; set;} = new SkeldSpawnMap().Positions
             .ToDictionary(e => e.Key, e => new Vector2(-e.Value.x, e.Value.y));
 
         public override Dictionary<string, Vector2> Positions { get; } = TempPositions;
