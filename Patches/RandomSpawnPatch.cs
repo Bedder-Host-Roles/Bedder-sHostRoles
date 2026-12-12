@@ -150,7 +150,11 @@ internal static class RandomSpawn
                 player.RpcResetAbilityCooldown();
             }
 
-            if (IsRandomSpawn())
+            // Dead players/ghost roles must never be sent through the random-spawn
+            // pipeline. A ghost can still receive the spawn RPCs during an Airship
+            // round, and randomizing its position can materialize a corpse inside
+            // the playable bounds (notably after a black-screen repair).
+            if (IsRandomSpawn() && player.IsAlive() && !player.GetCustomRole().IsGhostRole())
             {
                 new AirshipSpawnMap().RandomTeleport(player);
             }
@@ -163,6 +167,32 @@ internal static class RandomSpawn
     }
     public static bool IsRandomSpawn() => RandomSpawnMode.GetBool();
     public static bool CanSpawnInFirstRound() => SpawnInFirstRound.GetBool();
+
+    public static void SpawnFirstRoundPlayers()
+    {
+        if (!AmongUsClient.Instance.AmHost || !IsRandomSpawn() || !CanSpawnInFirstRound()) return;
+
+        var mapName = Utils.GetActiveMapName();
+        SpawnMap spawnMap = mapName switch
+        {
+            MapNames.Skeld => new SkeldSpawnMap(),
+            MapNames.MiraHQ => new MiraHQSpawnMap(),
+            MapNames.Polus => new PolusSpawnMap(),
+            MapNames.Dleks => new DleksSpawnMap(),
+            MapNames.Fungle => new FungleSpawnMap(),
+            MapNames.Airship => null, // Airship has its own spawn pipeline.
+            _ => null,
+        };
+
+        if (spawnMap == null) return;
+
+        foreach (var player in Main.EnumeratePlayerControls())
+        {
+            if (player == null || player.Data == null || player.Data.Disconnected) continue;
+            if (!player.IsAlive() || player.GetCustomRole().IsGhostRole()) continue;
+            spawnMap.RandomTeleport(player);
+        }
+    }
 
     [Obfuscation(Exclude = true)]
     private enum RandomSpawnOpt
@@ -200,6 +230,9 @@ internal static class RandomSpawn
         public abstract Dictionary<string, Vector2> Positions { get; }
         public virtual void RandomTeleport(PlayerControl player)
         {
+            if (player == null || player.Data == null || player.Data.Disconnected || !player.IsAlive() || player.GetCustomRole().IsGhostRole())
+                return;
+
             Teleport(player, true);
         }
         public virtual void FirstTeleport(PlayerControl player)
@@ -317,7 +350,7 @@ internal static class RandomSpawn
 
     public class DleksSpawnMap : SpawnMap
     {
-        public static Dictionary<string, Vector2> TempPositions {get; set;} = new SkeldSpawnMap().Positions
+        public static Dictionary<string, Vector2> TempPositions { get; set; } = new SkeldSpawnMap().Positions
             .ToDictionary(e => e.Key, e => new Vector2(-e.Value.x, e.Value.y));
 
         public override Dictionary<string, Vector2> Positions { get; } = TempPositions;

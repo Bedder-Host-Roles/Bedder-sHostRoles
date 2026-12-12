@@ -3,6 +3,7 @@
   "RoleSelected": "Role selected: {0} => {1}",
   "PunchingBagChargeCooldown": "Punching Bag charge cooldown",
   "LanguageID": "0",
+  "Clip Buffer Length": "Clip Buffer Length",
   "HostText": "Host",
   "HostColor": "#902efd",
   "IconColor": "#4bf4ff",

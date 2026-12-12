@@ -1495,9 +1495,13 @@ public static class ExtendedPlayerControl
     }
 
     public static bool KnowDeathReason(this PlayerControl seer, PlayerControl target)
-        => CanKnowDeathReason(Options.EveryoneCanSeeDeathReason.GetBool(), seer.Is(CustomRoles.Doctor),
-            seer.Is(CustomRoles.Autopsy), !seer.IsAlive(), Options.GhostCanSeeDeathReason.GetBool(), target.IsAlive(),
-            target.Is(CustomRoles.Gravestone));
+    {
+        bool isAutopsy = seer.Is(CustomRoles.Autopsy);
+        return CanKnowDeathReason(Options.EveryoneCanSeeDeathReason.GetBool(), seer.Is(CustomRoles.Doctor),
+            isAutopsy, !seer.IsAlive(), Options.GhostCanSeeDeathReason.GetBool(), target.IsAlive(),
+            target.Is(CustomRoles.Gravestone))
+            && (!isAutopsy || CanRevealDeathInfo(target.PlayerId));
+    }
 
     public static bool CanKnowDeathReason(bool everyoneCanSee, bool isDoctor, bool isAutopsy, bool isGhost,
         bool ghostsCanSee, bool isTargetAlive, bool isGravestone)
@@ -1505,10 +1509,21 @@ public static class ExtendedPlayerControl
         return !isTargetAlive && (everyoneCanSee || isDoctor || isAutopsy || isGhost && ghostsCanSee || isGravestone);
     }
 
-    public static bool KnowDeadTeam(this PlayerControl seer, PlayerControl target)
-        => CanKnowDeadTeam(seer.Is(CustomRoles.Necroview), target.IsAlive());
+    // A player who dies during an active meeting has not yet "passed" a meeting.
+    // Keep death-derived information hidden until the next meeting starts, while
+    // preserving the normal behavior for players who were already dead when the
+    // current meeting began.
+    public static bool CanRevealDeathInfo(byte targetPlayerId)
+        => !GameStates.IsMeeting || Main.DeadPassedMeetingPlayers.Contains(targetPlayerId);
 
-    public static bool CanKnowDeadTeam(bool isNecroview, bool isTargetAlive) => isNecroview && !isTargetAlive;
+    public static bool KnowDeadTeam(this PlayerControl seer, PlayerControl target)
+        => CanKnowDeadTeam(seer.Is(CustomRoles.Necroview), target.IsAlive(), CanRevealDeathInfo(target.PlayerId));
+
+    public static bool CanKnowDeadTeam(bool isNecroview, bool isTargetAlive)
+        => CanKnowDeadTeam(isNecroview, isTargetAlive, true);
+
+    public static bool CanKnowDeadTeam(bool isNecroview, bool isTargetAlive, bool canRevealDeathInfo)
+        => isNecroview && !isTargetAlive && canRevealDeathInfo;
 
     public static bool KnowLivingTeam(this PlayerControl seer, PlayerControl target)
         => CanKnowLivingTeam(seer.Is(CustomRoles.Visionary), target.IsAlive());

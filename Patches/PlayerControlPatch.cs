@@ -73,7 +73,7 @@ internal static class CheckProtectPatch
 [HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.CheckMurder))]
 public static class CheckMurderPatch
 {
-    public static Dictionary<byte, float> TimeSinceLastKill {get; set;} = [];
+    public static Dictionary<byte, float> TimeSinceLastKill { get; set; } = [];
     public static void Update(byte playerId)
     {
         if (TimeSinceLastKill.ContainsKey(playerId))
@@ -110,9 +110,6 @@ public static class CheckMurderPatch
             killer.RpcMurderPlayer(target, didSucceed: false);
             return false;
         }
-
-        killer.ResetKillCooldown();
-        Logger.Info($"Kill Cooldown Resets", "CheckMurder");
 
         // Replacement process when the actual killer and the KILLER are different
         if (Sniper.SnipeIsActive(__instance.PlayerId))
@@ -517,6 +514,11 @@ internal static class MurderPlayerPatch
         if (Witness.AllMurderTresspass.ContainsKey(killer.PlayerId))
             Witness.AllMurderTresspass[killer.PlayerId].SetMurder(null);
 
+        // A successful kill starts a fresh cooldown based on the killer's
+        // current role/sub-role configuration. SetKillTimer alone can retain a
+        // stale role cooldown after a kill, so rebuild the configured cooldown
+        // before starting the timer.
+        killer.ResetKillCooldown();
         killer.SetKillTimer();
 
         if (!killer.Is(CustomRoles.Trickster))
@@ -745,8 +747,8 @@ internal static class ShapeshiftPatch
 [HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.ReportDeadBody))]
 internal static class ReportDeadBodyPatch
 {
-    public static Dictionary<byte, bool> CanReport {get; set;} = [];
-    public static Dictionary<byte, List<NetworkedPlayerInfo>> WaitReport {get; set;} = [];
+    public static Dictionary<byte, bool> CanReport { get; set; } = [];
+    public static Dictionary<byte, List<NetworkedPlayerInfo>> WaitReport { get; set; } = [];
     public static bool Prefix(PlayerControl __instance, [HarmonyArgument(0)] NetworkedPlayerInfo target)
     {
         if (GameStates.IsMeeting || GameStates.IsHideNSeek) return false;

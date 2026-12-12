@@ -9,10 +9,10 @@ namespace BHR.Roles.Core.AssignManager;
 
 public class RoleAssign
 {
-    public static Dictionary<byte, CustomRoles> SetRoles {get; set;} = [];
-    public static Dictionary<byte, CustomRoles> RoleResult {get; set;} = [];
-    public static Dictionary<byte, CustomRoles> PrevRoleResult {get; set;} = [];
-    public static Dictionary<byte, int> PrevRolePreventAttempts {get; set;} = [];
+    public static Dictionary<byte, CustomRoles> SetRoles { get; set; } = [];
+    public static Dictionary<byte, CustomRoles> RoleResult { get; set; } = [];
+    public static Dictionary<byte, CustomRoles> PrevRoleResult { get; set; } = [];
+    public static Dictionary<byte, int> PrevRolePreventAttempts { get; set; } = [];
     public const int PREVENT_REPEAT_STR = 2;
     public static CustomRoles[] AllRoles => [.. RoleResult.Values];
 
@@ -486,11 +486,11 @@ public class RoleAssign
     private static bool AssignNeutralRoles(RoleAssignmentState state)
     {
         if (!AssignNeutralNonKillingRoles(state)) return false;
-       
+
         if (state.SpawnNK && !AssignNeutralKillingRoles(state)) return false;
-        
+
         if (state.SpawnNA && !AssignNeutralApocalypseRoles(state)) return false;
-        
+
         return true;
     }
 
@@ -823,6 +823,9 @@ public class RoleAssign
         }
 
         Dictionary<RoleAssignType, List<RoleAssignInfo>> Roles = BuildRoleOptions();
+        // The assignment helpers read from RoleAssignmentState.Roles. Keep the
+        // freshly built option table on the state instead of only in this local.
+        roleAssignmentState.Roles = Roles;
 
         foreach (var id in SetRoles.Keys.Where(id => Utils.GetPlayerById(id) == null).ToArray()) SetRoles.Remove(id);
 
@@ -985,13 +988,13 @@ public class RoleAssign
 
         roleAssignmentState.PlayerCount = AllPlayers.Count;
 
-        
 
-        if (AssignImpostorRoles(roleAssignmentState) && 
+
+        if (AssignImpostorRoles(roleAssignmentState) &&
             AssignNeutralRoles(roleAssignmentState) &&
             roleAssignmentState.SpawnCoven && !AssignCovenRoles(roleAssignmentState))
-                    AssignCrewmateRoles(roleAssignmentState);
-        
+            AssignCrewmateRoles(roleAssignmentState);
+
         if (roleAssignmentState.ImpostorRoleCounts.Any()) Logger.Info(string.Join(", ", roleAssignmentState.ImpostorRoleCounts.Select(x => $"{x.Role} - {x.AssignedCount}/{x.MaxCount} ({x.SpawnChance}%)")), "ImpRoleResult");
         if (roleAssignmentState.NonNKRoleCounts.Any()) Logger.Info(string.Join(", ", roleAssignmentState.NonNKRoleCounts.Select(x => $"{x.Role} - {x.AssignedCount}/{x.MaxCount} ({x.SpawnChance}%)")), "NNKRoleResult");
         if (roleAssignmentState.NKRoleCounts.Any()) Logger.Info(string.Join(", ", roleAssignmentState.NKRoleCounts.Select(x => $"{x.Role} - {x.AssignedCount}/{x.MaxCount} ({x.SpawnChance}%)")), "NKRoleResult");
@@ -1065,15 +1068,15 @@ public class RoleAssign
         return;
     }
 
-    public static int AddScientistNum {get; set;}
-    public static int AddEngineerNum {get; set;}
-    public static int AddShapeshifterNum {get; set;}
-    public static int AddNoisemakerNum {get; set;}
-    public static int AddPhantomNum {get; set;}
-    public static int AddTrackerNum {get; set;}
-    public static int AddDetectiveNum {get; set;}
-    public static int AddViperNum {get; set;}
-    public static int AddJudgeNum {get; set;}
+    public static int AddScientistNum { get; set; }
+    public static int AddEngineerNum { get; set; }
+    public static int AddShapeshifterNum { get; set; }
+    public static int AddNoisemakerNum { get; set; }
+    public static int AddPhantomNum { get; set; }
+    public static int AddTrackerNum { get; set; }
+    public static int AddDetectiveNum { get; set; }
+    public static int AddViperNum { get; set; }
+    public static int AddJudgeNum { get; set; }
 
     public static void CalculateVanillaRoleCount()
     {

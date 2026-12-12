@@ -24,8 +24,8 @@ namespace BHR;
 [HarmonyPatch(typeof(MeetingHud), nameof(MeetingHud.CheckForEndVoting))]
 internal static class CheckForEndVotingPatch
 {
-    public static string TempExileMsg {get; set;}
-    public static NetworkedPlayerInfo TempExiledPlayer {get; set;}
+    public static string TempExileMsg { get; set; }
+    public static NetworkedPlayerInfo TempExiledPlayer { get; set; }
     public static bool Prefix(MeetingHud __instance)
     {
         if (!AmongUsClient.Instance.AmHost) return true;
@@ -797,7 +797,7 @@ internal static class CastVotePatch
         {
             Logger.Info("Solo Coven, Necronomicon votes are disabled.", "CastVotePatch");
         }
-        else if (suspectPlayerId == 253 && voterCanVoteForNecro)
+        else if (suspectPlayerId == 253 && voterCanVoteForNecro && !CovenManager.necroVotes.ContainsKey(voter.PlayerId))
         {
             if (!voter.GetRoleClass().HasVoted)
             {
@@ -807,9 +807,14 @@ internal static class CastVotePatch
                 return false;
             }
         }
-        else if (voterCanVoteForNecro && CovenManager.CanReceiveNecronomicon(target) && !voter.GetRoleClass().HasVoted)
+        else if (voterCanVoteForNecro
+            && CovenManager.CanReceiveNecronomicon(target)
+            && !voter.GetRoleClass().HasVoted
+            && !CovenManager.necroVotes.ContainsKey(voter.PlayerId))
         {
-            voter.GetRoleClass().HasVoted = true;
+            // Necronomicon selection is a separate Coven ability and must not
+            // consume the player's ordinary meeting vote. Record the selection,
+            // clear the visual vote, and leave HasVoted available for the real vote.
             CovenManager.necroVotes[voter.PlayerId] = target.PlayerId;
             SendMessage(string.Format(GetString("NecronomiconVote"), target.GetRealName()), voter.PlayerId);
             ClearVoteForVoter(__instance, voter);
@@ -997,7 +1002,7 @@ static class ExtendedMeetingHud
 [HarmonyPatch(typeof(MeetingHud), nameof(MeetingHud.Start))]
 internal static class MeetingHudStartPatch
 {
-    public static List<(string, byte, string)> msgToSend {get; set;} = [];
+    public static List<(string, byte, string)> msgToSend { get; set; } = [];
     private static readonly Dictionary<byte, string> IllusionRoleTexts = [];
     private static readonly Dictionary<byte, string> RevealedTaskTexts = [];
     public static void AddMsg(string text, byte sendTo = 255, string title = "")
@@ -1240,11 +1245,28 @@ internal static class MeetingHudStartPatch
             }
         }
 
-        GuessManager.textTemplate = UnityEngine.Object.Instantiate(__instance.playerStates[0].NameText);
+        // The meeting can briefly expose an empty/incomplete playerStates array
+        // while the vanilla meeting HUD is still being populated.
+        if (__instance.playerStates == null || __instance.playerStates.Count == 0)
+        {
+            Logger.Warn("Meeting HUD has no player vote areas yet; skipping custom meeting labels.", "MeetingHudLayout");
+            return;
+        }
+
+        var firstVoteArea = __instance.playerStates.FirstOrDefault(x => x != null && x.NameText != null);
+        if (firstVoteArea == null)
+        {
+            Logger.Warn("Meeting HUD has no valid player name text; skipping custom meeting labels.", "MeetingHudLayout");
+            return;
+        }
+
+        GuessManager.textTemplate = UnityEngine.Object.Instantiate(firstVoteArea.NameText);
         GuessManager.textTemplate.enabled = false;
 
         foreach (var pva in __instance.playerStates)
         {
+            if (pva == null || pva.transform == null || pva.NameText == null) continue;
+
             var player = PlayerControl.LocalPlayer;
             var target = ((byte)pva.PlayerId).GetPlayer();
             if (target == null || player == null) continue;
@@ -1273,19 +1295,31 @@ internal static class MeetingHudStartPatch
             deathReasonText.enableWordWrapping = false;
 
             // Thanks BAU (By D1GQ)
-            var PlayerLevel = pva.transform.Find("PlayerLevel");
-            var LevelDisplay = UnityEngine.Object.Instantiate(PlayerLevel, pva.transform);
-            LevelDisplay.localPosition = new Vector3(-1.21f, -0.15f, PlayerLevel.transform.localPosition.z);
-            LevelDisplay.transform.SetSiblingIndex(pva.transform.Find("PlayerLevel").GetSiblingIndex() + 1);
-            LevelDisplay.gameObject.name = "PlayerId";
-            LevelDisplay.GetComponent<SpriteRenderer>().color = Palette.Purple;
-            var IdLabel = LevelDisplay.transform.Find("LevelLabel");
-            var IdNumber = LevelDisplay.transform.Find("LevelNumber");
-            UnityEngine.Object.Destroy(IdLabel.GetComponent<TextTranslatorTMP>());
-            IdLabel.GetComponent<TextMeshPro>().text = "ID";
-            IdNumber.GetComponent<TextMeshPro>().text = ((byte)pva.PlayerId).ToString();
-            IdLabel.name = "IdLabel";
-            IdNumber.name = "IdNumber";
+            // PlayerLevel is not guaranteed to exist on every client/build.
+            // Do not let an optional BHR decoration break the whole meeting HUD.
+            var playerLevel = pva.transform.Find("PlayerLevel");
+            if (playerLevel != null)
+            {
+                var levelDisplay = UnityEngine.Object.Instantiate(playerLevel, pva.transform);
+                levelDisplay.localPosition = new Vector3(-1.21f, -0.15f, playerLevel.localPosition.z);
+                levelDisplay.SetSiblingIndex(playerLevel.GetSiblingIndex() + 1);
+                levelDisplay.gameObject.name = "PlayerId";
+                var levelSprite = levelDisplay.GetComponent<SpriteRenderer>();
+                if (levelSprite != null) levelSprite.color = Palette.Purple;
+                var idLabel = levelDisplay.Find("LevelLabel");
+                var idNumber = levelDisplay.Find("LevelNumber");
+                if (idLabel != null && idNumber != null)
+                {
+                    var translator = idLabel.GetComponent<TextTranslatorTMP>();
+                    if (translator != null) UnityEngine.Object.Destroy(translator);
+                    var idLabelText = idLabel.GetComponent<TextMeshPro>();
+                    var idNumberText = idNumber.GetComponent<TextMeshPro>();
+                    if (idLabelText != null) idLabelText.text = "ID";
+                    if (idNumberText != null) idNumberText.text = ((byte)pva.PlayerId).ToString();
+                    idLabel.name = "IdLabel";
+                    idNumber.name = "IdNumber";
+                }
+            }
 
             RefreshMeetingRoleText(player, target, roleTextMeeting, deathReasonText);
         }
@@ -1384,9 +1418,6 @@ internal static class MeetingHudStartPatch
             }
 
             RefreshMeetingName(pva, seer, target);
-            pva.ColorBlindName.transform.localPosition -= new Vector3(1.35f, 0f, 0f);
-
-
             pva.PlayerId = target.PlayerId;
         }
 
@@ -1505,7 +1536,18 @@ internal static class MeetingHudUpdatePatch
     private static int bufferTime = 10;
     private static float nextPlayerInfoUpdate;
     private static void ClearShootButton(MeetingHud __instance, bool forceAll = false)
-     => __instance.playerStates.ToList().ForEach(x => { if ((forceAll || (!Main.PlayerStates.TryGetValue(x.PlayerId, out var ps) || ps.IsDead)) && x.transform.FindChild("ShootButton") != null) UnityEngine.Object.Destroy(x.transform.FindChild("ShootButton").gameObject); });
+    {
+        if (__instance == null || __instance.playerStates == null) return;
+
+        foreach (var area in __instance.playerStates)
+        {
+            if (area == null || area.transform == null) continue;
+            if (!forceAll && Main.PlayerStates.TryGetValue(area.PlayerId, out var state) && !state.IsDead) continue;
+
+            var shootButton = area.transform.FindChild("ShootButton");
+            if (shootButton != null) UnityEngine.Object.Destroy(shootButton.gameObject);
+        }
+    }
 
     // Force call RpcClose here
     public static bool Prefix(MeetingHud __instance)

@@ -7,7 +7,7 @@ public class Mimic : IAddon
     private const int Id = 23100;
     public AddonTypes Type => AddonTypes.Impostor;
 
-    private static OptionItem CanSeeDeadRolesOpt {get; set;}
+    private static OptionItem CanSeeDeadRolesOpt { get; set; }
     public void SetupCustomOption()
     {
         SetupAdtRoleOptions(Id, CustomRoles.Mimic, canSetNum: true, tab: TabGroup.Addons);
@@ -19,5 +19,10 @@ public class Mimic : IAddon
     { }
     public void Remove(byte playerId)
     { }
-    public static bool CanSeeDeadRoles(PlayerControl seer, PlayerControl target) => seer.Is(CustomRoles.Mimic) && CanSeeDeadRolesOpt.GetBool() && Main.VisibleTasksCount && !target.IsAlive();
+    public static bool CanSeeDeadRoles(PlayerControl seer, PlayerControl target)
+        => seer.Is(CustomRoles.Mimic)
+            && CanSeeDeadRolesOpt.GetBool()
+            && Main.VisibleTasksCount
+            && !target.IsAlive()
+            && ExtendedPlayerControl.CanRevealDeathInfo(target.PlayerId);
 }

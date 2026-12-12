@@ -19,15 +19,65 @@ using BHR.GameModes;
 
 namespace BHR;
 
+// Holds the local player in place from the beginning of map startup until the
+// vanilla role splash has completed (or the custom intro's fade has completed).
+internal static class IntroMovementLockPatch
+{
+    internal static bool MovementLocked { get; private set; }
+    internal static bool CustomIntroRunning { get; set; }
+
+    internal static void LockMovement()
+    {
+        MovementLocked = true;
+        var player = PlayerControl.LocalPlayer;
+        if (player != null)
+            player.moveable = false;
+    }
+
+    internal static void ReleaseMovementLock()
+    {
+        MovementLocked = false;
+        var player = PlayerControl.LocalPlayer;
+        if (player != null && player.Data != null && !player.Data.IsDead && !GameStates.IsEnded)
+            player.moveable = true;
+    }
+
+    [HarmonyPatch(typeof(ShipStatus), nameof(ShipStatus.Start))]
+    private static class ShipStatusStartPrefix
+    {
+        public static void Prefix()
+        {
+            LockMovement();
+            CustomIntroRunning = false;
+        }
+    }
+
+    [HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.FixedUpdate))]
+    private static class PlayerFixedUpdatePrefix
+    {
+        public static void Prefix(PlayerControl __instance)
+        {
+            if (MovementLocked && __instance != null && __instance.AmOwner)
+                __instance.moveable = false;
+        }
+    }
+}
+
 [HarmonyPatch(typeof(HudManager), nameof(HudManager.CoShowIntro))]
 internal static class CoShowIntroPatch
 {
     public static bool Prefix(HudManager __instance, ref Il2CppSystem.Collections.IEnumerator __result)
     {
+        // Lock movement as soon as the intro coroutine is requested. This also covers
+        // vanilla-region games, where BHR deliberately lets the vanilla intro run.
+        IntroMovementLockPatch.LockMovement();
+
         // Clients (and non-modded hosts) fall through to the vanilla intro below, so set the state here
         GameStates.InGame = true;
 
         if (!AmongUsClient.Instance.AmHost || !GameStates.IsModHost || GameStates.IsHideNSeek) return true;
+
+        IntroMovementLockPatch.CustomIntroRunning = true;
 
         _ = new LateTask(() =>
         {
@@ -102,6 +152,10 @@ internal static class CoShowIntroPatch
             __instance.CrewmatesKilled.gameObject.SetActive(GameManager.Instance.ShowCrewmatesKilled());
             GameManager.Instance.StartGame();
 
+            // The custom intro owns the lock until the fade and spawn sequence have completed.
+            IntroMovementLockPatch.CustomIntroRunning = false;
+            IntroMovementLockPatch.ReleaseMovementLock();
+
             RPC.OnDoRpcVersionCheck();
         }
 
@@ -144,6 +198,33 @@ internal static class CoShowIntroPatch
             yield return introCutscene.ShowTeam(show, 3f);
             yield return introCutscene.ShowRole();
 
+            // Do the first-round random spawn only after the role splash has finished.
+            // Running it from ShowRole can interrupt the intro/role animation.
+            if (AmongUsClient.Instance.AmHost && RandomSpawn.IsRandomSpawn() && RandomSpawn.CanSpawnInFirstRound())
+            {
+                var mapName = Utils.GetActiveMapName();
+                RandomSpawn.SpawnMap spawnMap = mapName switch
+                {
+                    MapNames.Skeld => new RandomSpawn.SkeldSpawnMap(),
+                    MapNames.MiraHQ => new RandomSpawn.MiraHQSpawnMap(),
+                    MapNames.Polus => new RandomSpawn.PolusSpawnMap(),
+                    MapNames.Dleks => new RandomSpawn.DleksSpawnMap(),
+                    MapNames.Fungle => new RandomSpawn.FungleSpawnMap(),
+                    _ => null,
+                };
+
+                if (spawnMap != null)
+                {
+                    foreach (var player in Main.EnumeratePlayerControls())
+                    {
+                        if (player == null || player.Data == null || player.Data.Disconnected) continue;
+                        if (!player.IsAlive() || player.GetCustomRole().IsGhostRole()) continue;
+
+                        spawnMap.RandomTeleport(player);
+                    }
+                }
+            }
+
             ShipStatus.Instance.StartSFX();
             UnityEngine.Object.Destroy(introCutscene.gameObject);
         }
@@ -158,7 +239,7 @@ internal static class CoShowIntroPatch
 
 public static class SetUpRoleTextPatch
 {
-    public static bool IsInIntro {get; set;} = false;
+    public static bool IsInIntro { get; set; } = false;
 
 #if !ANDROID
     public static void Prefix(IntroCutscene._ShowRole_d__41 __instance, ref bool __result)
@@ -173,11 +254,18 @@ public static class SetUpRoleTextPatch
 
             Logger.Info("IntroCutscene.ShowRole.2.5s", "IntroCutScene.ShowRole");
 
-            ShowHostMeetingPatch.HostControl = AmongUsClient.Instance.GetHost().Character;
-            ShowHostMeetingPatch.HostName = AmongUsClient.Instance.GetHost().Character.CurrentOutfit.PlayerName;
-            ShowHostMeetingPatch.HostColor = AmongUsClient.Instance.GetHost().Character.CurrentOutfit.ColorId;
-
             if (!GameStates.IsModHost) return;
+
+            var host = AmongUsClient.Instance.GetHost()?.Character;
+            if (host == null || host.CurrentOutfit == null)
+            {
+                Logger.Warn("Host character/outfit is not ready during role intro.", "IntroCutScene.CoShowRole");
+                return;
+            }
+
+            ShowHostMeetingPatch.HostControl = host;
+            ShowHostMeetingPatch.HostName = host.CurrentOutfit.PlayerName;
+            ShowHostMeetingPatch.HostColor = host.CurrentOutfit.ColorId;
             if (AmongUsClient.Instance.AmHost)
             {
                 // After showing team for non-modded clients update player names.
@@ -195,22 +283,6 @@ public static class SetUpRoleTextPatch
 
                 GameData.Instance.RecomputeTaskCounts();
                 TaskState.InitialTotalTasks = GameData.Instance.TotalTasks;
-            }
-
-            var mapName = Utils.GetActiveMapName();
-            Logger.Msg($"{mapName}", "Map");
-            if (AmongUsClient.Instance.AmHost && RandomSpawn.IsRandomSpawn() && RandomSpawn.CanSpawnInFirstRound())
-            {
-                RandomSpawn.SpawnMap spawnMap = mapName switch
-                {
-                    MapNames.Skeld => new RandomSpawn.SkeldSpawnMap(),
-                    MapNames.MiraHQ => new RandomSpawn.MiraHQSpawnMap(),
-                    MapNames.Polus => new RandomSpawn.PolusSpawnMap(),
-                    MapNames.Dleks => new RandomSpawn.DleksSpawnMap(),
-                    MapNames.Fungle => new RandomSpawn.FungleSpawnMap(),
-                    _ => null,
-                };
-                if (spawnMap != null) Main.EnumeratePlayerControls().Do(spawnMap.RandomTeleport);
             }
 
             _ = new LateTask(() =>
@@ -700,7 +772,7 @@ internal static class BeginCrewmatePatch
             case CustomRoles.Twister:
                 PlayerControl.LocalPlayer.Data.Role.IntroSound = RoleManager.Instance.AllRoles.ToArray().FirstOrDefault((role) => role.Role == RoleTypes.Shapeshifter)?.UseSound;
                 break;
-            
+
             case CustomRoles.Judge:
             case CustomRoles.JudgeBHR:
             case CustomRoles.Prosecutor:
@@ -928,7 +1000,7 @@ internal static class BeginImpostorPatch
 [HarmonyPatch(typeof(IntroCutscene), nameof(IntroCutscene.OnDestroy))]
 internal static class IntroCutsceneDestroyPatch
 {
-    public static long IntroDestroyTS {get; set;}
+    public static long IntroDestroyTS { get; set; }
     public static void Prefix()
     {
         if (AmongUsClient.Instance.AmHost && !AmongUsClient.Instance.IsGameOver)
@@ -1087,6 +1159,11 @@ internal static class IntroCutsceneDestroyPatch
         }
         catch { }
 
+        // Vanilla intro reaches OnDestroy after its role splash. The custom intro releases
+        // its lock itself, after the post-intro fade, so do not unlock it here.
+        if (!IntroMovementLockPatch.CustomIntroRunning)
+            IntroMovementLockPatch.ReleaseMovementLock();
+
         Logger.Info("OnDestroy", "IntroCutscene");
     }
 }
@@ -1099,6 +1176,9 @@ public class IntroCutsceneDestroyPatch
         if (__instance.__1__state != 1) return;
         
         Logger.Info("IntroCutscene destroyed for Starlight", "IntroCutscene");
+
+        if (!IntroMovementLockPatch.CustomIntroRunning)
+            IntroMovementLockPatch.ReleaseMovementLock();
 
         if (AmongUsClient.Instance.AmHost && !AmongUsClient.Instance.IsGameOver)
         {
