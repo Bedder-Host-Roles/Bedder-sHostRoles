@@ -59,15 +59,15 @@ public class Main : BasePlugin
 
     public const string PluginGuid = "com.batmenzdw.bedderhostroles";
     public const string PluginGuid4 = "90759289-1d0d-494b-b36c-839f93ae0df1"; // for matchmaking token
-    public const string PluginVersion = "2026.1203.103.06002"; // YEAR.MMDD.VERSION.CANARYDEV
-    public const string PluginDisplayVersion = "1.0.3 beta 6 dev 2";
+    public const string PluginVersion = "2026.1213.103.06000"; // YEAR.MMDD.VERSION.CANARYDEV
+    public const string PluginDisplayVersion = "1.0.3 beta 6";
     public static readonly List<(int year, int month, int day, int revision)> SupportedVersionAU =
     [
         (2026, 9, 29, 0) // 2026.9.29 & 19.0.0
     ];
 
     // Change this to change alpha/beta/full release
-    public static readonly Release RELEASE = Release.ALPHA;
+    public static readonly Release RELEASE = Release.BETA;
 
 #pragma warning disable IDE1006 // Naming Styles
     public static bool devRelease => RELEASE == Release.ALPHA; // Latest: 
@@ -353,6 +353,23 @@ public class Main : BasePlugin
         Coroutines.StopAllCoroutines();
     }
 
+    private static void ReadRoleColors(string jsonData)
+    {
+        Dictionary<string, string> jsonDict = JsonSerializer.Deserialize<Dictionary<string, string>>(jsonData);
+        foreach (var kvp in jsonDict)
+        {
+            if (Enum.TryParse(kvp.Key, out CustomRoles role))
+            {
+                roleColors[role] = kvp.Value;
+            }
+            else
+            {
+                // Handle invalid or unrecognized enum keys
+                BHR.Logger.Error($"Invalid enum key: {kvp.Key}", "Reading Role Colors");
+            }
+        }
+    }
+
     public static void LoadRoleColors()
     {
         try
@@ -367,19 +384,7 @@ public class Main : BasePlugin
                     using StreamReader reader = new(stream);
 
                     string jsonData = reader.ReadToEnd();
-                    Dictionary<string, string> jsonDict = JsonSerializer.Deserialize<Dictionary<string, string>>(jsonData);
-                    foreach (var kvp in jsonDict)
-                    {
-                        if (Enum.TryParse(kvp.Key, out CustomRoles role))
-                        {
-                            roleColors[role] = kvp.Value;
-                        }
-                        else
-                        {
-                            // Handle invalid or unrecognized enum keys
-                            BHR.Logger.Error($"Invalid enum key: {kvp.Key}", "Reading Role Colors");
-                        }
-                    }
+                    ReadRoleColors(jsonData);
                 }
                 else
                 {
@@ -472,6 +477,34 @@ public class Main : BasePlugin
             Utils.ThrowException(err);
         }
     }
+
+    private static void ReadCustomTranslations(string path)
+    {
+        List<string> roleList = [];
+        using (StreamReader reader = new(path, Encoding.GetEncoding("UTF-8")))
+        {
+            string line;
+            while ((line = reader.ReadLine()) != null)
+            {
+                // Split the line by ':' to get the first part
+                string[] parts = line.Split(':');
+
+                // Check if there is at least one part before ':'
+                if (parts.Length >= 1)
+                {
+                    // Trim any leading or trailing spaces and add it to the list
+                    string role = parts[0].Trim();
+                    roleList.Add(role);
+                }
+            }
+        }
+        var sb = new StringBuilder();
+        roleColors.Keys.Where(x => !roleList.Contains(x.ToString())).Do(x => sb.Append($"{x}:\n"));
+        using FileStream fileStream = new(path, FileMode.Append, FileAccess.Write);
+        using StreamWriter writer = new(fileStream);
+        writer.WriteLine(sb.ToString());
+    }
+
     static void UpdateCustomTranslation()
     {
         string path = Path.Combine(LANGUAGE_FOLDER_NAME, "RoleColor.dat");
@@ -480,30 +513,7 @@ public class Main : BasePlugin
             BHR.Logger.Info("Updating Custom Role Colors", "UpdateRoleColors");
             try
             {
-                List<string> roleList = [];
-                using (StreamReader reader = new(path, Encoding.GetEncoding("UTF-8")))
-                {
-                    string line;
-                    while ((line = reader.ReadLine()) != null)
-                    {
-                        // Split the line by ':' to get the first part
-                        string[] parts = line.Split(':');
-
-                        // Check if there is at least one part before ':'
-                        if (parts.Length >= 1)
-                        {
-                            // Trim any leading or trailing spaces and add it to the list
-                            string role = parts[0].Trim();
-                            roleList.Add(role);
-                        }
-                    }
-                }
-                var sb = new StringBuilder();
-                roleColors.Keys.Where(x => !roleList.Contains(x.ToString())).Do(x => sb.Append($"{x}:\n"));
-                using FileStream fileStream = new(path, FileMode.Append, FileAccess.Write);
-                using StreamWriter writer = new(fileStream);
-                writer.WriteLine(sb.ToString());
-
+                ReadCustomTranslations(path);
             }
             catch (Exception e)
             {
