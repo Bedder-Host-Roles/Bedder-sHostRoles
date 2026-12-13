@@ -23,8 +23,8 @@ namespace BHR;
 // vanilla role splash has completed (or the custom intro's fade has completed).
 internal static class IntroMovementLockPatch
 {
-    internal static bool MovementLocked { get; private set; }
-    internal static bool CustomIntroRunning { get; set; }
+    internal static bool MovementLocked {get; private set;}
+    internal static bool CustomIntroRunning {get;set;}
 
     internal static void LockMovement()
     {
@@ -239,7 +239,7 @@ internal static class CoShowIntroPatch
 
 public static class SetUpRoleTextPatch
 {
-    public static bool IsInIntro { get; set; } = false;
+    public static bool IsInIntro {get;set;} = false;
 
 #if !ANDROID
     public static void Prefix(IntroCutscene._ShowRole_d__41 __instance, ref bool __result)
@@ -1000,7 +1000,7 @@ internal static class BeginImpostorPatch
 [HarmonyPatch(typeof(IntroCutscene), nameof(IntroCutscene.OnDestroy))]
 internal static class IntroCutsceneDestroyPatch
 {
-    public static long IntroDestroyTS { get; set; }
+    public static long IntroDestroyTS {get;set;}
     public static void Prefix()
     {
         if (AmongUsClient.Instance.AmHost && !AmongUsClient.Instance.IsGameOver)

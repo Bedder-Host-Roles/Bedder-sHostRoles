@@ -12,7 +12,7 @@ namespace BHR.Patches;
 [HarmonyPatch(typeof(OptionSaver), nameof(OptionSaver.Load))]
 internal static class ClipRecorderOptionsPatch
 {
-    internal static IntegerOptionItem ClipBufferLength { get; private set; }
+    internal static IntegerOptionItem ClipBufferLength {get; private set;}
 
     [HarmonyPrefix]
     private static void Prefix()

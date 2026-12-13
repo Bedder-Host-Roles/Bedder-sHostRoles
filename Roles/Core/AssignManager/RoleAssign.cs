@@ -9,10 +9,10 @@ namespace BHR.Roles.Core.AssignManager;
 
 public class RoleAssign
 {
-    public static Dictionary<byte, CustomRoles> SetRoles { get; set; } = [];
-    public static Dictionary<byte, CustomRoles> RoleResult { get; set; } = [];
-    public static Dictionary<byte, CustomRoles> PrevRoleResult { get; set; } = [];
-    public static Dictionary<byte, int> PrevRolePreventAttempts { get; set; } = [];
+    public static Dictionary<byte, CustomRoles> SetRoles {get;set;} = [];
+    public static Dictionary<byte, CustomRoles> RoleResult {get;set;} = [];
+    public static Dictionary<byte, CustomRoles> PrevRoleResult {get;set;} = [];
+    public static Dictionary<byte, int> PrevRolePreventAttempts {get;set;} = [];
     public const int PREVENT_REPEAT_STR = 2;
     public static CustomRoles[] AllRoles => [.. RoleResult.Values];
 
@@ -1068,15 +1068,15 @@ public class RoleAssign
         return;
     }
 
-    public static int AddScientistNum { get; set; }
-    public static int AddEngineerNum { get; set; }
-    public static int AddShapeshifterNum { get; set; }
-    public static int AddNoisemakerNum { get; set; }
-    public static int AddPhantomNum { get; set; }
-    public static int AddTrackerNum { get; set; }
-    public static int AddDetectiveNum { get; set; }
-    public static int AddViperNum { get; set; }
-    public static int AddJudgeNum { get; set; }
+    public static int AddScientistNum {get;set;}
+    public static int AddEngineerNum {get;set;}
+    public static int AddShapeshifterNum {get;set;}
+    public static int AddNoisemakerNum {get;set;}
+    public static int AddPhantomNum {get;set;}
+    public static int AddTrackerNum {get;set;}
+    public static int AddDetectiveNum {get;set;}
+    public static int AddViperNum {get;set;}
+    public static int AddJudgeNum {get;set;}
 
     public static void CalculateVanillaRoleCount()
     {

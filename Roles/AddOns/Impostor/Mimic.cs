@@ -7,7 +7,7 @@ public class Mimic : IAddon
     private const int Id = 23100;
     public AddonTypes Type => AddonTypes.Impostor;
 
-    private static OptionItem CanSeeDeadRolesOpt { get; set; }
+    private static OptionItem CanSeeDeadRolesOpt {get;set;}
     public void SetupCustomOption()
     {
         SetupAdtRoleOptions(Id, CustomRoles.Mimic, canSetNum: true, tab: TabGroup.Addons);

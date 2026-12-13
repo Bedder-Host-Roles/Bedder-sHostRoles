@@ -24,8 +24,8 @@ namespace BHR;
 [HarmonyPatch(typeof(MeetingHud), nameof(MeetingHud.CheckForEndVoting))]
 internal static class CheckForEndVotingPatch
 {
-    public static string TempExileMsg { get; set; }
-    public static NetworkedPlayerInfo TempExiledPlayer { get; set; }
+    public static string TempExileMsg {get;set;}
+    public static NetworkedPlayerInfo TempExiledPlayer {get;set;}
     public static bool Prefix(MeetingHud __instance)
     {
         if (!AmongUsClient.Instance.AmHost) return true;
@@ -1002,7 +1002,7 @@ static class ExtendedMeetingHud
 [HarmonyPatch(typeof(MeetingHud), nameof(MeetingHud.Start))]
 internal static class MeetingHudStartPatch
 {
-    public static List<(string, byte, string)> msgToSend { get; set; } = [];
+    public static List<(string, byte, string)> msgToSend {get;set;} = new List<(string, byte, string)>();
     private static readonly Dictionary<byte, string> IllusionRoleTexts = [];
     private static readonly Dictionary<byte, string> RevealedTaskTexts = [];
     public static void AddMsg(string text, byte sendTo = 255, string title = "")
