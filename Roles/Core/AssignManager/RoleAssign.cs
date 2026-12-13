@@ -29,6 +29,16 @@ public class RoleAssign
         None
     }
 
+    public sealed class RoleSelectionLimits
+    {
+        public int PlayerCount { get; init; }
+        public int ImpostorCount { get; init; }
+        public int NeutralKillingCount { get; init; }
+        public int NeutralApocalypseCount { get; init; }
+        public int NonKillingNeutralCount { get; init; }
+        public int CovenCount { get; init; }
+    }
+
     public class RoleAssignInfo(CustomRoles role, int spawnChance, int maxCount, int assignedCount = 0)
     {
         public CustomRoles Role { get => role; set => role = value; }
@@ -691,16 +701,21 @@ public class RoleAssign
         return roles.Values.FirstOrDefault(x => x.Any(y => y.Role == role))?.FirstOrDefault(x => x.Role == role);
     }
 
-    private static bool AssignSpecialGameModeRoles()
+    public static bool TryGetSpecialGameModeRole(CustomGameMode gameMode, out CustomRoles assignedRole)
     {
-        CustomRoles assignedRole = Options.CurrentGameMode switch
+        assignedRole = gameMode switch
         {
             CustomGameMode.FFA => CustomRoles.Killer,
             CustomGameMode.SpeedRun => CustomRoles.Runner,
             _ => CustomRoles.NotAssigned
         };
 
-        if (assignedRole == CustomRoles.NotAssigned) return false;
+        return assignedRole != CustomRoles.NotAssigned;
+    }
+
+    private static bool AssignSpecialGameModeRoles()
+    {
+        if (!TryGetSpecialGameModeRole(Options.CurrentGameMode, out CustomRoles assignedRole)) return false;
 
         foreach (PlayerControl pc in Main.EnumeratePlayerControls())
         {
@@ -720,6 +735,51 @@ public class RoleAssign
         }
 
         return true;
+    }
+
+    public static Dictionary<RoleAssignType, List<RoleAssignInfo>> SelectRoleOptions(
+        Dictionary<RoleAssignType, List<RoleAssignInfo>> roleOptions,
+        RoleSelectionLimits limits,
+        IRandom random)
+    {
+        Dictionary<RoleAssignType, List<RoleAssignInfo>> selected = [];
+
+        RoleAssignType[] assignTypes =
+        [
+            RoleAssignType.Impostor,
+            RoleAssignType.NeutralKilling,
+            RoleAssignType.NonKillingNeutral,
+            RoleAssignType.NeutralApocalypse,
+            RoleAssignType.Coven,
+            RoleAssignType.Crewmate
+        ];
+
+        foreach (RoleAssignType type in assignTypes)
+        {
+            selected[type] = roleOptions.TryGetValue(type, out var options)
+                ? options.Select(x => x.Copy()).ToList()
+                : [];
+        }
+
+        foreach (RoleAssignType type in assignTypes)
+        {
+            int maximumCount = type switch
+            {
+                RoleAssignType.Impostor => limits.ImpostorCount,
+                RoleAssignType.NeutralKilling => limits.NeutralKillingCount,
+                RoleAssignType.NeutralApocalypse => limits.NeutralApocalypseCount,
+                RoleAssignType.NonKillingNeutral => limits.NonKillingNeutralCount,
+                RoleAssignType.Coven => limits.CovenCount,
+                RoleAssignType.Crewmate => limits.PlayerCount,
+                _ => 0
+            };
+
+            var alwaysRoles = selected[type].Where(x => x.SpawnChance == 100).ToList();
+            selected[type] = [.. selected[type].Shuffle(random).Take(maximumCount), .. alwaysRoles];
+            selected[type] = selected[type].DistinctBy(x => x.Role).ToList();
+        }
+
+        return selected;
     }
 
     private static Dictionary<RoleAssignType, List<RoleAssignInfo>> BuildRoleOptions()
@@ -838,37 +898,18 @@ public class RoleAssign
         Logger.Info(string.Join(", ", Roles[RoleAssignType.Crewmate].Select(x => $"{x.Role}: {x.SpawnChance}% - {x.MaxCount}")), "CrewRoles");
         Logger.Msg("=====================================================", "AllActiveRoles");
 
-        IEnumerable<RoleAssignInfo> TempAlwaysImpRoles = Roles[RoleAssignType.Impostor].Where(x => x.SpawnChance == 100);
-        IEnumerable<RoleAssignInfo> TempAlwaysNKRoles = Roles[RoleAssignType.NeutralKilling].Where(x => x.SpawnChance == 100);
-        IEnumerable<RoleAssignInfo> TempAlwaysNARoles = Roles[RoleAssignType.NeutralApocalypse].Where(x => x.SpawnChance == 100);
-        IEnumerable<RoleAssignInfo> TempAlwaysNNKRoles = Roles[RoleAssignType.NonKillingNeutral].Where(x => x.SpawnChance == 100);
-        IEnumerable<RoleAssignInfo> TempAlwaysCovenRoles = Roles[RoleAssignType.Coven].Where(x => x.SpawnChance == 100);
-        IEnumerable<RoleAssignInfo> TempAlwaysCrewRoles = Roles[RoleAssignType.Crewmate].Where(x => x.SpawnChance == 100);
-
-        // DistinctBy - Removes duplicate roles if there are any
-        // Shuffle - Shuffles all roles in the list into a randomized order
-        // Take - Takes the first x roles of the list ... x is the maximum number of roles we could need of that team
-
-        Roles[RoleAssignType.Impostor] = [.. Roles[RoleAssignType.Impostor].Shuffle(rd).Shuffle(rd).Take(roleAssignmentState.MaxImpostorCount)];
-        Roles[RoleAssignType.NeutralKilling] = [.. Roles[RoleAssignType.NeutralKilling].Shuffle(rd).Shuffle(rd).Take(roleAssignmentState.MaxNeutralKillingCount)];
-        Roles[RoleAssignType.NeutralApocalypse] = [.. Roles[RoleAssignType.NeutralApocalypse].Shuffle(rd).Shuffle(rd).Take(roleAssignmentState.MaxNeutralApocalypseCount)];
-        Roles[RoleAssignType.NonKillingNeutral] = [.. Roles[RoleAssignType.NonKillingNeutral].Shuffle(rd).Shuffle(rd).Take(roleAssignmentState.MaxNonNeutralKillingCount)];
-        Roles[RoleAssignType.Coven] = [.. Roles[RoleAssignType.Coven].Shuffle(rd).Shuffle(rd).Take(roleAssignmentState.MaxCovenCount)];
-        Roles[RoleAssignType.Crewmate] = [.. Roles[RoleAssignType.Crewmate].Shuffle(rd).Shuffle(rd).Take(roleAssignmentState.PlayerCount)];
-
-        Roles[RoleAssignType.Impostor].AddRange(TempAlwaysImpRoles);
-        Roles[RoleAssignType.NeutralKilling].AddRange(TempAlwaysNKRoles);
-        Roles[RoleAssignType.NeutralApocalypse].AddRange(TempAlwaysNARoles);
-        Roles[RoleAssignType.NonKillingNeutral].AddRange(TempAlwaysNNKRoles);
-        Roles[RoleAssignType.Coven].AddRange(TempAlwaysCovenRoles);
-        Roles[RoleAssignType.Crewmate].AddRange(TempAlwaysCrewRoles);
-
-        Roles[RoleAssignType.Impostor] = Roles[RoleAssignType.Impostor].DistinctBy(x => x.Role).ToList();
-        Roles[RoleAssignType.NeutralKilling] = Roles[RoleAssignType.NeutralKilling].DistinctBy(x => x.Role).ToList();
-        Roles[RoleAssignType.NeutralApocalypse] = Roles[RoleAssignType.NeutralApocalypse].DistinctBy(x => x.Role).ToList();
-        Roles[RoleAssignType.NonKillingNeutral] = Roles[RoleAssignType.NonKillingNeutral].DistinctBy(x => x.Role).ToList();
-        Roles[RoleAssignType.Coven] = Roles[RoleAssignType.Coven].DistinctBy(x => x.Role).ToList();
-        Roles[RoleAssignType.Crewmate] = Roles[RoleAssignType.Crewmate].DistinctBy(x => x.Role).ToList();
+        Roles = SelectRoleOptions(
+            Roles,
+            new RoleSelectionLimits
+            {
+                PlayerCount = roleAssignmentState.PlayerCount,
+                ImpostorCount = roleAssignmentState.MaxImpostorCount,
+                NeutralKillingCount = roleAssignmentState.MaxNeutralKillingCount,
+                NeutralApocalypseCount = roleAssignmentState.MaxNeutralApocalypseCount,
+                NonKillingNeutralCount = roleAssignmentState.MaxNonNeutralKillingCount,
+                CovenCount = roleAssignmentState.MaxCovenCount
+            },
+            rd);
 
         Logger.Msg("======================================================", "SelectedRoles");
         Logger.Info(string.Join(", ", Roles[RoleAssignType.Impostor].Select(x => x.Role.ToString())), "Selected-Impostor-Roles");
