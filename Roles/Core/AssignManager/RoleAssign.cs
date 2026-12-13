@@ -814,7 +814,6 @@ public class RoleAssign
         GetCovenCounts(Options.CovenRolesMaxPlayer.GetInt(), Options.CovenRolesMinPlayer.GetInt(), roleAssignmentState);
         GetImpCounts(Options.ImpRolesMaxPlayer.GetInt(), Options.ImpRolesMinPlayer.GetInt(), roleAssignmentState);
 
-        List<CustomRoles> FinalRolesList = [];
         Dictionary<CustomRoles, int> PreventPrevRolesAttempts = [];
 
         foreach (var role in PrevRoleResult.Values)
@@ -945,7 +944,7 @@ public class RoleAssign
                 roleAssignmentState.ReadyNonNeutralKillingCount++;
             }
 
-            Logger.Warn($"Pre-Set Role Assigned: {pc.GetRealName()} => {item.Value}", "RoleAssign");
+            Logger.Warn($"Pre-Set Role Assigned: {pc.GetRealName()} => {item.Value}", nameof(RoleAssign));
         }
 
         List<RoleAssignType> KillingFactions = [];
@@ -988,8 +987,6 @@ public class RoleAssign
 
         roleAssignmentState.PlayerCount = AllPlayers.Count;
 
-
-
         if (AssignImpostorRoles(roleAssignmentState) &&
             AssignNeutralRoles(roleAssignmentState) &&
             roleAssignmentState.SpawnCoven && !AssignCovenRoles(roleAssignmentState))
@@ -1004,40 +1001,40 @@ public class RoleAssign
 
         if (!Options.DisableHiddenRoles.GetBool())
         {
-            while (Sunnyboy.CheckSpawn() && FinalRolesList.Remove(CustomRoles.Jester)) FinalRolesList.Add(CustomRoles.Sunnyboy);
-            while (Bard.CheckSpawn() && FinalRolesList.Remove(CustomRoles.Arrogance)) FinalRolesList.Add(CustomRoles.Bard);
-            while (Requiter.CheckSpawn() && FinalRolesList.Remove(CustomRoles.Knight)) FinalRolesList.Add(CustomRoles.Requiter);
+            while (Sunnyboy.CheckSpawn() && roleAssignmentState.FinalRolesList.Remove(CustomRoles.Jester)) roleAssignmentState.FinalRolesList.Add(CustomRoles.Sunnyboy);
+            while (Bard.CheckSpawn() && roleAssignmentState.FinalRolesList.Remove(CustomRoles.Arrogance)) roleAssignmentState.FinalRolesList.Add(CustomRoles.Bard);
+            while (Requiter.CheckSpawn() && roleAssignmentState.FinalRolesList.Remove(CustomRoles.Knight)) roleAssignmentState.FinalRolesList.Add(CustomRoles.Requiter);
         }
 
-        if (Romantic.HasEnabled && FinalRolesList.Contains(CustomRoles.Romantic) && FinalRolesList.Contains(CustomRoles.Lovers))
+        if (Romantic.HasEnabled && roleAssignmentState.FinalRolesList.Contains(CustomRoles.Romantic) && roleAssignmentState.FinalRolesList.Contains(CustomRoles.Lovers))
         {
-            FinalRolesList.Remove(CustomRoles.Lovers);
+            roleAssignmentState.FinalRolesList.Remove(CustomRoles.Lovers);
         }
 
         // if roles are very few, add vanilla сrewmate roles
-        if (AllPlayers.Count > FinalRolesList.Count)
+        if (AllPlayers.Count > roleAssignmentState.FinalRolesList.Count)
         {
-            while (FinalRolesList.Count < AllPlayers.Count)
+            while (roleAssignmentState.FinalRolesList.Count < AllPlayers.Count)
             {
-                FinalRolesList.Add(CustomRoles.CrewmateBHR);
+                roleAssignmentState.FinalRolesList.Add(CustomRoles.CrewmateBHR);
             }
         }
 
-        Logger.Info(string.Join(", ", FinalRolesList.Select(x => x.ToString())), "RoleResults");
+        Logger.Info(string.Join(", ", roleAssignmentState.FinalRolesList.Select(x => x.ToString())), "RoleResults");
 
-        while (AllPlayers.Any() && FinalRolesList.Any())
+        while (AllPlayers.Any() && roleAssignmentState.FinalRolesList.Any())
         {
             // Shuffle all players list
             if (AllPlayers.Count > 2)
                 AllPlayers = [.. AllPlayers.Shuffle(rd).Shuffle(rd)];
 
             // Shuffle final roles list
-            if (FinalRolesList.Count > 2)
-                FinalRolesList = [.. FinalRolesList.Shuffle(rd).Shuffle(rd)];
+            if (roleAssignmentState.FinalRolesList.Count > 2)
+                roleAssignmentState.FinalRolesList = [.. roleAssignmentState.FinalRolesList.Shuffle(rd).Shuffle(rd)];
 
             // Select random role and player from list
             var randomPlayer = AllPlayers.RandomElement();
-            var assignedRole = FinalRolesList.RandomElement();
+            var assignedRole = roleAssignmentState.FinalRolesList.RandomElement();
 
             var id = randomPlayer.PlayerId;
 
@@ -1054,17 +1051,17 @@ public class RoleAssign
 
             // Assign random role for random player
             RoleResult[id] = assignedRole;
-            Logger.Info($"Player: {randomPlayer.GetRealName()} => {assignedRole}", "RoleAssign");
+            Logger.Info($"Player: {randomPlayer.GetRealName()} => {assignedRole}", nameof(RoleAssign));
 
             // Remove random role and player from list
             AllPlayers.Remove(randomPlayer);
-            FinalRolesList.Remove(assignedRole);
+            roleAssignmentState.FinalRolesList.Remove(assignedRole);
         }
 
         if (AllPlayers.Any())
-            Logger.Warn("Role assignment warirng: There are players who have not been assigned a role", "RoleAssign");
-        if (FinalRolesList.Any())
-            Logger.Warn("Team assignment warirng: There is an unassigned team", "RoleAssign");
+            Logger.Warn("Role assignment warirng: There are players who have not been assigned a role", nameof(RoleAssign));
+        if (roleAssignmentState.FinalRolesList.Any())
+            Logger.Warn("Team assignment warning: There is an unassigned team", nameof(RoleAssign));
         return;
     }
 
