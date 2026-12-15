@@ -21,7 +21,7 @@ namespace BHR;
 [HarmonyPatch(typeof(AmongUsClient), nameof(AmongUsClient.OnGameJoined))]
 internal static class OnGameJoinedPatch
 {
-    public static bool JoiningGame {get; set;}
+    public static bool JoiningGame { get; set; }
 
     public static void Postfix(AmongUsClient __instance)
     {
@@ -165,7 +165,7 @@ internal static class OnGameJoinedPatch
                         Logger.Info($"{host.PlayerName.RemoveHtmlTags()}(ClientID:{host.Id}/FriendCode:{host.FriendCode}/HashPuid:{host.GetHashedPuid()}/Platform:{host.PlatformData.Platform}) is the host", "Session: OnGameJoined Retry");
                     }
                     catch { }
-                    
+
                 }, 1.5f, "Retry Log Local Client");
             }
         }, 0.7f, "OnGameJoinedPatch");
@@ -333,7 +333,7 @@ public static class OnPlayerJoinedPatch
 [HarmonyPatch(typeof(AmongUsClient), nameof(AmongUsClient.OnPlayerLeft))]
 internal static class OnPlayerLeftPatch
 {
-    public static byte LeftPlayerId {get; set;} = byte.MaxValue;
+    public static byte LeftPlayerId { get; set; } = byte.MaxValue;
     public static void Postfix(AmongUsClient __instance, [HarmonyArgument(0)] ClientData data, [HarmonyArgument(1)] DisconnectReasons reason)
     {
         try
@@ -371,7 +371,7 @@ internal static class OnPlayerLeftPatch
             {
                 Main.SayStartTimes.Remove(__instance.ClientId);
                 Main.SayBanwordsTimes.Remove(__instance.ClientId);
-                Main.PlayerVersions.Remove(data?.Character?.PlayerId ?? byte.MaxValue);
+                Main.PlayerVersions.Remove(__instance.ClientId);
 
                 if (data != null && data.Character != null)
                 {

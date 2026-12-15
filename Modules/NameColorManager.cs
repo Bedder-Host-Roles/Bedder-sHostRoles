@@ -14,12 +14,22 @@ public static class NameColorManager
 {
     public static string ApplyNameColorData(this string name, PlayerControl seer, PlayerControl target, bool isMeeting)
     {
-        if (name.IsNullOrWhiteSpace()) name = "Player";
+        if (name.IsNullOrWhiteSpace())
+        {
+            if (target != null && Main.AllPlayerNames.TryGetValue(target.PlayerId, out var cachedName) && !cachedName.IsNullOrWhiteSpace())
+                name = cachedName;
+            else if (target != null && !target.name.IsNullOrWhiteSpace())
+                name = target.name;
+            else if (target?.Data?.DefaultOutfit != null && !target.Data.DefaultOutfit.PlayerName.IsNullOrWhiteSpace())
+                name = target.Data.DefaultOutfit.PlayerName;
+            else
+                name = "Player";
+        }
         if (!AmongUsClient.Instance.IsGameStarted) return name;
 
-        if (!TryGetData(seer, target, out var colorCode) &&KnowTargetRoleColor(seer, target, isMeeting, out var color))
+        if (!TryGetData(seer, target, out var colorCode) && KnowTargetRoleColor(seer, target, isMeeting, out var color))
             colorCode = color == "" ? target.GetRoleColorCode() : color;
-        
+
         string openTag = "", closeTag = "";
         if (colorCode != "")
         {
@@ -57,7 +67,7 @@ public static class NameColorManager
         if (Main.PlayerStates[seer.PlayerId].IsNecromancer && target.Is(Custom_Team.Coven) && !Main.PlayerStates[seer.PlayerId].IsRandomizer && !Main.PlayerStates[target.PlayerId].IsRandomizer) color = Main.roleColors[CustomRoles.Coven];
         if (Main.PlayerStates[target.PlayerId].IsNecromancer && seer.Is(Custom_Team.Coven) && !Main.PlayerStates[seer.PlayerId].IsRandomizer && !Main.PlayerStates[target.PlayerId].IsRandomizer) color = Main.roleColors[CustomRoles.Coven];
         if (seer.Is(Custom_Team.Coven) && target.Is(CustomRoles.Enchanted) && !Main.PlayerStates[seer.PlayerId].IsRandomizer) color = Main.roleColors[CustomRoles.Enchanted];
-        if (Main.PlayerStates[seer.PlayerId].IsNecromancer && target.Is(CustomRoles.Enchanted) && !Main.PlayerStates[seer.PlayerId].IsRandomizer ) color = Main.roleColors[CustomRoles.Enchanted];
+        if (Main.PlayerStates[seer.PlayerId].IsNecromancer && target.Is(CustomRoles.Enchanted) && !Main.PlayerStates[seer.PlayerId].IsRandomizer) color = Main.roleColors[CustomRoles.Enchanted];
         if (Main.PlayerStates[target.PlayerId].IsNecromancer && seer.Is(CustomRoles.Enchanted) && !Main.PlayerStates[seer.PlayerId].IsRandomizer) color = Main.roleColors[CustomRoles.Enchanted];
 
         // Cultist
@@ -113,7 +123,8 @@ public static class NameColorManager
             || (seer.CheckImpCanSeeAllies(CheckAsSeer: true) && target.Is(CustomRoles.Madmate) && Madmate.ImpKnowWhosMadmate.GetBool())
             || (seer.Is(CustomRoles.Madmate) && target.Is(CustomRoles.Madmate) && Madmate.MadmateKnowWhosMadmate.GetBool() && !Main.PlayerStates[seer.PlayerId].IsNecromancer && !Main.PlayerStates[target.PlayerId].IsNecromancer)
             || Workaholic.OthersKnowWorka(target)
-            || (target.Is(CustomRoles.Gravestone) && Main.PlayerStates[target.Data.PlayerId].IsDead)
+            || (target.Is(CustomRoles.Gravestone) && Main.PlayerStates[target.Data.PlayerId].IsDead
+                && ExtendedPlayerControl.CanRevealDeathInfo(target.PlayerId))
             || Mare.KnowTargetRoleColor(target, isMeeting)
             || DeadKnowRole(seer);
     }

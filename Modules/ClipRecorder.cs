@@ -21,8 +21,10 @@ namespace BHR.Modules;
 /// </summary>
 public static class ClipRecorder
 {
-    private const int CaptureFps = 15;
-    private const int JpegQuality = 72;
+    private const int DefaultCaptureFps = 30;
+    private const int MinCaptureFps = 30;
+    private const int MaxCaptureFps = 60;
+    private const int JpegQuality = 55;
 
     private static readonly object Sync = new();
     private static readonly Queue<BufferedFrame> Frames = new();
@@ -35,7 +37,8 @@ public static class ClipRecorder
         "BHR Clips");
 
     private static int _nextFrameId;
-    private static float _captureAccumulator;
+    private static double _nextCaptureTime;
+    private static int _scheduledCaptureFps;
     private static bool _saveInProgress;
     private static Task _writerTask;
 
@@ -43,6 +46,15 @@ public static class ClipRecorder
     private readonly record struct WriteJob(string Path, byte[] Data);
 
     public static int BufferSeconds => ClipRecorderOptionsPatch.ClipBufferLength?.GetInt() ?? 30;
+
+    public static int CaptureFps
+    {
+        get
+        {
+            int configured = ClipRecorderOptionsPatch.ClipFps?.GetInt() ?? DefaultCaptureFps;
+            return Math.Clamp(configured, MinCaptureFps, MaxCaptureFps);
+        }
+    }
 
     public static void Tick()
     {
@@ -58,11 +70,22 @@ public static class ClipRecorder
         if (!Options.IsLoaded || !GameStates.IsInGame)
             return;
 
-        _captureAccumulator += Time.unscaledDeltaTime;
-        if (_captureAccumulator < 1f / CaptureFps)
+        int captureFps = CaptureFps;
+        double now = Time.realtimeSinceStartupAsDouble;
+
+        // Dedicated recorder clock. This never changes the game's target FPS or
+        // vSync. If the game hitches, skip missed capture slots rather than
+        // trying to perform several expensive captures in one frame.
+        if (_scheduledCaptureFps != captureFps || _nextCaptureTime <= 0d)
+        {
+            _scheduledCaptureFps = captureFps;
+            _nextCaptureTime = now;
+        }
+
+        if (now < _nextCaptureTime)
             return;
 
-        _captureAccumulator -= 1f / CaptureFps;
+        _nextCaptureTime = now + (1d / captureFps);
         CaptureFrame();
         TrimBuffer();
     }

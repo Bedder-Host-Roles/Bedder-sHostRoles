@@ -12,7 +12,8 @@ namespace BHR.Patches;
 [HarmonyPatch(typeof(OptionSaver), nameof(OptionSaver.Load))]
 internal static class ClipRecorderOptionsPatch
 {
-    internal static IntegerOptionItem ClipBufferLength {get; private set;}
+    internal static IntegerOptionItem ClipBufferLength { get; private set; }
+    internal static IntegerOptionItem ClipFps { get; private set; }
 
     [HarmonyPrefix]
     private static void Prefix()
@@ -28,6 +29,16 @@ internal static class ClipRecorderOptionsPatch
                 false)
             .SetGameMode(CustomGameMode.Standard)
             .SetValueFormat(OptionFormat.Seconds)
+            .SetHidden(OperatingSystem.IsAndroid()) as IntegerOptionItem;
+
+        ClipFps = IntegerOptionItem.Create(
+                60911,
+                "Clip FPS",
+                new(30, 60, 5),
+                30,
+                TabGroup.ModSettings,
+                false)
+            .SetGameMode(CustomGameMode.Standard)
             .SetHidden(OperatingSystem.IsAndroid()) as IntegerOptionItem;
     }
 }

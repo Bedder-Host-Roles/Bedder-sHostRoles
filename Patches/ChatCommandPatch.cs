@@ -57,7 +57,7 @@ public class Command(string commandKey, string arguments, string description, Co
     }
 
     public static readonly Dictionary<string, Command> AllCommands = [];
-    public static HashSet<string> AllAliases {get; private set;} = [];
+    public static HashSet<string> AllAliases { get; private set; } = [];
 
     public string CommandKey => commandKey;
     public readonly HashSet<string> CommandForms = [];
@@ -405,7 +405,7 @@ internal static class ChatCommands
 
         if (string.IsNullOrWhiteSpace(text))
             return false;
-        
+
         return true;
     }
 
@@ -430,6 +430,17 @@ internal static class ChatCommands
             canceled = true;
         }
         var cancelVal = string.Empty;
+
+        // Commands are authoritative on the host. Forward the original text unchanged
+        // from modded clients so every command follows the same host-side permission
+        // and state checks, including /cmd-prefixed commands.
+        if (!AmongUsClient.Instance.AmHost && text.StartsWith('/'))
+        {
+            ChatManager.SendMessage(PlayerControl.LocalPlayer, originalText);
+            __instance.freeChatField.textArea.Clear();
+            __instance.freeChatField.textArea.SetText(string.Empty);
+            return false;
+        }
 
         if (!HandleCommand(text, originalText, cmdPrefix))
         {
@@ -527,7 +538,7 @@ internal static class ChatCommands
 
         var commandEntered = false;
 
-        if (text.StartsWith('/') && !player.IsModded() && (!GameStates.IsMeeting || MeetingHud.Instance.state is not MeetingHud.MeetingStates.Results and not MeetingHud.MeetingStates.Proceeding))
+        if (text.StartsWith('/') && (!GameStates.IsMeeting || MeetingHud.Instance.state is not MeetingHud.MeetingStates.Results and not MeetingHud.MeetingStates.Proceeding))
         {
             foreach ((string key, Command command) in Command.AllCommands)
             {
@@ -1415,7 +1426,7 @@ internal static class ChatCommands
         if (subArgs == "" || !int.TryParse(subArgs, out int arg))
         {
             if (subArgs == "skip")
-               arg = 253;      
+                arg = 253;
             else
                 return;
         }
@@ -2619,7 +2630,7 @@ internal static class ChatCommands
 static class ChatUpdatePatch
 {
     public static readonly List<(string Text, byte SendTo, string Title, long SendTimeStamp)> LastMessages = [];
-    public static bool DoBlockChat {get; set;} = false;
+    public static bool DoBlockChat { get; set; } = false;
     // public static ChatController Instance;
 
     public static void Postfix(ChatController __instance)

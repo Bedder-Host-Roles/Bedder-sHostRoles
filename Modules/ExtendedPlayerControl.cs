@@ -1239,20 +1239,40 @@ public static class ExtendedPlayerControl
 
     public static string GetRealName(this PlayerControl player, bool isMeeting = false, bool clientData = false)
     {
-        if (clientData || player == null)
+        if (player == null) return string.Empty;
+
+        if (clientData)
         {
             var client = player.GetClient();
-
             if (client != null)
             {
-                if (Main.AllClientRealNames.TryGetValue(client.Id, out var realname))
-                {
+                if (Main.AllClientRealNames.TryGetValue(client.Id, out var realname) && !realname.IsNullOrWhiteSpace())
                     return realname;
-                }
-                return player.GetClient().PlayerName;
+                if (!client.PlayerName.IsNullOrWhiteSpace())
+                    return client.PlayerName;
             }
         }
-        return isMeeting || player == null ? player?.Data?.PlayerName : player?.name;
+
+        if (isMeeting)
+        {
+            var meetingName = player.Data?.PlayerName;
+            if (!meetingName.IsNullOrWhiteSpace()) return meetingName;
+
+            if (Main.AllPlayerNames.TryGetValue(player.PlayerId, out var cachedName) && !cachedName.IsNullOrWhiteSpace())
+                return cachedName;
+
+            if (!player.name.IsNullOrWhiteSpace()) return player.name;
+
+            if (player.Data?.DefaultOutfit != null && !player.Data.DefaultOutfit.PlayerName.IsNullOrWhiteSpace())
+                return player.Data.DefaultOutfit.PlayerName;
+
+            var client = player.GetClient();
+            if (client != null && !client.PlayerName.IsNullOrWhiteSpace()) return client.PlayerName;
+
+            return "Player";
+        }
+
+        return player.name;
     }
     private static readonly Dictionary<byte, bool> KillButtonCache = [];
     public static bool CanUseKillButton(this PlayerControl pc)
@@ -1500,7 +1520,8 @@ public static class ExtendedPlayerControl
         return CanKnowDeathReason(Options.EveryoneCanSeeDeathReason.GetBool(), seer.Is(CustomRoles.Doctor),
             isAutopsy, !seer.IsAlive(), Options.GhostCanSeeDeathReason.GetBool(), target.IsAlive(),
             target.Is(CustomRoles.Gravestone))
-            && (!isAutopsy || CanRevealDeathInfo(target.PlayerId));
+            && (!isAutopsy || CanRevealDeathInfo(target.PlayerId))
+            && (!target.Is(CustomRoles.Gravestone) || CanRevealDeathInfo(target.PlayerId));
     }
 
     public static bool CanKnowDeathReason(bool everyoneCanSee, bool isDoctor, bool isAutopsy, bool isGhost,
