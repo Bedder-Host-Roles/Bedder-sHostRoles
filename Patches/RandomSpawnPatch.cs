@@ -350,7 +350,7 @@ internal static class RandomSpawn
 
     public class DleksSpawnMap : SpawnMap
     {
-        public static Dictionary<string, Vector2> TempPositions { get; set; } = new SkeldSpawnMap().Positions
+        public static Dictionary<string, Vector2> TempPositions {get;set;} = new SkeldSpawnMap().Positions
             .ToDictionary(e => e.Key, e => new Vector2(-e.Value.x, e.Value.y));
 
         public override Dictionary<string, Vector2> Positions { get; } = TempPositions;
