@@ -100,63 +100,63 @@ public class Main : BasePlugin
 
     public Harmony Harmony { get; } = new Harmony(PluginGuid);
     public static Version Version { get; } = Version.Parse(PluginVersion);
-    public static BepInEx.Logging.ManualLogSource Logger { get; set; }
-    public static bool HasArgumentException { get; set; } = false;
-    public static string ExceptionMessage { get; set; }
-    public static bool ExceptionMessageIsShown { get; set; } = false;
-    public static string CredentialsText { get; set; }
-    public Coroutines Coroutines { get; set; }
-    public Dispatcher Dispatcher { get; set; }
+    public static BepInEx.Logging.ManualLogSource Logger {get;set;}
+    public static bool HasArgumentException {get;set;} = false;
+    public static string ExceptionMessage {get;set;}
+    public static bool ExceptionMessageIsShown {get;set;} = false;
+    public static string CredentialsText {get;set;}
+    public Coroutines Coroutines {get;set;}
+    public Dispatcher Dispatcher {get;set;}
     public static NormalGameOptionsV12 NormalOptions => GameOptionsManager.Instance.currentNormalGameOptions;
     public static HideNSeekGameOptionsV12 HideNSeekOptions => GameOptionsManager.Instance.currentHideNSeekGameOptions;
     //Client Options
-    public static ConfigEntry<string> HideName { get; private set; }
-    public static ConfigEntry<string> HideColor { get; private set; }
-    public static ConfigEntry<int> MessageWait { get; private set; }
+    public static ConfigEntry<string> HideName {get;private set;}
+    public static ConfigEntry<string> HideColor {get;private set;}
+    public static ConfigEntry<int> MessageWait {get;private set;}
 
-    public static ConfigEntry<bool> UnlockFPS { get; private set; }
-    public static ConfigEntry<bool> ShowFPS { get; private set; }
-    public static ConfigEntry<bool> EnableGM { get; private set; }
-    public static ConfigEntry<bool> AutoStart { get; private set; }
-    public static ConfigEntry<bool> DarkTheme { get; private set; }
-    public static ConfigEntry<bool> DisableLobbyMusic { get; private set; }
-    public static ConfigEntry<bool> ShowTextOverlay { get; private set; }
-    public static ConfigEntry<bool> ShowModdedClientText { get; private set; }
-    public static ConfigEntry<bool> HorseMode { get; private set; }
-    public static ConfigEntry<bool> LongMode { get; private set; }
-    public static ConfigEntry<bool> EnableCommandHelper { get; private set; }
-    public static ConfigEntry<bool> ForceOwnLanguage { get; private set; }
-    public static ConfigEntry<bool> ForceOwnLanguageRoleName { get; private set; }
-    public static ConfigEntry<bool> EnableCustomButton { get; private set; }
-    public static ConfigEntry<bool> EnableCustomSoundEffect { get; private set; }
-    public static ConfigEntry<bool> EnableCustomDecorations { get; private set; }
-    public static ConfigEntry<bool> SwitchVanilla { get; private set; }
+    public static ConfigEntry<bool> UnlockFPS {get;private set;}
+    public static ConfigEntry<bool> ShowFPS {get;private set;}
+    public static ConfigEntry<bool> EnableGM {get;private set;}
+    public static ConfigEntry<bool> AutoStart {get;private set;}
+    public static ConfigEntry<bool> DarkTheme {get;private set;}
+    public static ConfigEntry<bool> DisableLobbyMusic {get;private set;}
+    public static ConfigEntry<bool> ShowTextOverlay {get; private set;}
+    public static ConfigEntry<bool> ShowModdedClientText {get;private set;}
+    public static ConfigEntry<bool> HorseMode {get;private set;}
+    public static ConfigEntry<bool> LongMode {get;private set;}
+    public static ConfigEntry<bool> EnableCommandHelper {get; private set; }
+    public static ConfigEntry<bool> ForceOwnLanguage {get;private set;}
+    public static ConfigEntry<bool> ForceOwnLanguageRoleName {get;private set;}
+    public static ConfigEntry<bool> EnableCustomButton {get;private set;}
+    public static ConfigEntry<bool> EnableCustomSoundEffect {get;private set;}
+    public static ConfigEntry<bool> EnableCustomDecorations {get;private set;}
+    public static ConfigEntry<bool> SwitchVanilla {get;private set;}
 
     // Debug
-    public static ConfigEntry<bool> VersionCheat { get; private set; }
-    public static bool IsHostVersionCheating { get; set; } = false;
-    public static ConfigEntry<bool> GodMode { get; private set; }
-    public static ConfigEntry<bool> AutoRehost { get; private set; }
+    public static ConfigEntry<bool> VersionCheat {get;private set;}
+    public static bool IsHostVersionCheating {get;set;} = false;
+    public static ConfigEntry<bool> GodMode {get;private set;}
+    public static ConfigEntry<bool> AutoRehost {get;private set;}
 
-    public static Dictionary<int, PlayerVersion> PlayerVersions { get; set; } = [];
-    public static BAUPlayersData BAUPlayers { get; set; } = new();
+    public static Dictionary<int, PlayerVersion> PlayerVersions {get;set;} = [];
+    public static BAUPlayersData BAUPlayers {get;set;} = new();
     //Preset Name Options
-    public static ConfigEntry<string> Preset1 { get; private set; }
-    public static ConfigEntry<string> Preset2 { get; private set; }
-    public static ConfigEntry<string> Preset3 { get; private set; }
-    public static ConfigEntry<string> Preset4 { get; private set; }
-    public static ConfigEntry<string> Preset5 { get; private set; }
+    public static ConfigEntry<string> Preset1 {get;private set;}
+    public static ConfigEntry<string> Preset2 {get;private set;}
+    public static ConfigEntry<string> Preset3 {get;private set;}
+    public static ConfigEntry<string> Preset4 {get;private set;}
+    public static ConfigEntry<string> Preset5 {get;private set;}
     //Other Configs
-    public static ConfigEntry<string> WebhookURL { get; private set; }
-    public static ConfigEntry<string> BetaBuildURL { get; private set; }
-    public static ConfigEntry<float> LastKillCooldown { get; private set; }
-    public static ConfigEntry<float> LastShapeshifterCooldown { get; private set; }
-    public static ConfigEntry<float> LastGuardianAngelCooldown { get; private set; }
-    public static ConfigEntry<float> PlayerSpawnTimeOutCooldown { get; private set; }
+    public static ConfigEntry<string> WebhookURL {get;private set;}
+    public static ConfigEntry<string> BetaBuildURL {get;private set;}
+    public static ConfigEntry<float> LastKillCooldown {get;private set;}
+    public static ConfigEntry<float> LastShapeshifterCooldown {get;private set;}
+    public static ConfigEntry<float> LastGuardianAngelCooldown {get;private set;}
+    public static ConfigEntry<float> PlayerSpawnTimeOutCooldown {get;private set;}
 
-    public static OptionBackupData RealOptionsData { get; set; }
+    public static OptionBackupData RealOptionsData {get;set;}
 
-    public static Dictionary<byte, PlayerState> PlayerStates { get; set; } = [];
+    public static Dictionary<byte, PlayerState> PlayerStates {get;set;} = [];
     public static readonly Dictionary<byte, string> AllPlayerNames = [];
     public static readonly Dictionary<int, string> AllClientRealNames = [];
     public static readonly Dictionary<byte, CustomRoles> AllPlayerCustomRoles = [];
@@ -171,21 +171,21 @@ public class Main : BasePlugin
     public static readonly string DataPath = OperatingSystem.IsAndroid() ? Application.persistentDataPath : ".";
 
     // Cache
-    public static Type[] AllTypes { get; } = Assembly.GetExecutingAssembly().GetTypes();
-    public static CustomRoles[] CustomRoleValues { get; } = Enum.GetValues<CustomRoles>();
+    public static Type[] AllTypes {get;} = Assembly.GetExecutingAssembly().GetTypes();
+    public static CustomRoles[] CustomRoleValues {get;} = Enum.GetValues<CustomRoles>();
 
     public static bool IsFixedCooldown => CustomRoles.Vampire.IsEnable() || CustomRoles.Poisoner.IsEnable();
-    public static float RefixCooldownDelay { get; set; } = 0f;
-    public static NetworkedPlayerInfo LastVotedPlayerInfo { get; set; }
-    public static string LastVotedPlayer { get; set; }
+    public static float RefixCooldownDelay {get;set;} = 0f;
+    public static NetworkedPlayerInfo LastVotedPlayerInfo {get;set;}
+    public static string LastVotedPlayer {get;set;}
     public static readonly HashSet<byte> winnerList = [];
     public static readonly HashSet<string> winnerNameList = [];
     public static readonly HashSet<int> clientIdList = [];
     public static readonly Dictionary<string, int> PlayerQuitTimes = [];
-    public static bool IsChatCommand { get; set; } = false;
-    public static bool MeetingIsStarted { get; set; } = false;
-    public static string LastSummaryMessage { get; set; }
-    public static bool CurrentServerIsVanilla { get; set; } = false;
+    public static bool IsChatCommand {get;set;} = false;
+    public static bool MeetingIsStarted {get;set;} = false;
+    public static string LastSummaryMessage {get;set;}
+    public static bool CurrentServerIsVanilla {get;set;} = false;
 
     public static readonly HashSet<byte> DesyncPlayerList = [];
     public static readonly HashSet<byte> MurderedThisRound = [];
@@ -206,20 +206,20 @@ public class Main : BasePlugin
     public static readonly HashSet<byte> UnShapeShifter = [];
     public static readonly HashSet<byte> DeadPassedMeetingPlayers = [];
 
-    public static bool GameIsLoaded { get; set; } = false;
+    public static bool GameIsLoaded {get;set;} = false;
 
-    public static bool DoBlockNameChange { get; set; } = false;
-    public static int updateTime { get; set; }
+    public static bool DoBlockNameChange {get;set;} = false;
+    public static int updateTime {get;set;}
     public const float MinSpeed = 0.0001f;
-    public static int AliveImpostorCount { get; set; }
-    public static bool VisibleTasksCount { get; set; } = false;
-    public static bool AssignRolesIsStarted { get; set; } = false;
-    public static string HostRealName { get; set; } = "";
-    public static bool IntroDestroyed { get; set; } = false;
-    public static int DiscussionTime { get; set; }
-    public static int VotingTime { get; set; }
-    public static float DefaultCrewmateVision { get; set; }
-    public static float DefaultImpostorVision { get; set; }
+    public static int AliveImpostorCount {get;set;}
+    public static bool VisibleTasksCount {get;set;} = false;
+    public static bool AssignRolesIsStarted {get;set;} = false;
+    public static string HostRealName {get;set;} = "";
+    public static bool IntroDestroyed {get;set;} = false;
+    public static int DiscussionTime {get;set;}
+    public static int VotingTime {get;set;}
+    public static float DefaultCrewmateVision {get;set;}
+    public static float DefaultImpostorVision {get;set;}
     public static readonly bool IsInitialRelease = DateTime.Now.Month == 9 && DateTime.Now.Day is 5;
     public static bool IsAprilFools
     {
@@ -231,14 +231,13 @@ public class Main : BasePlugin
             return utcNow >= t && utcNow <= t2;
         }
     }
-    public static bool ResetOptions { get; set; } = true;
-    public static string FirstDied { get; set; } = ""; //Store with hash puid so things can pass through different round
-    public static string FirstDiedPrevious { get; set; } = "";
-    public static int MadmateNum { get; set; } = 0;
-    public static int MeetingsPassed { get; set; } = 0;
-    public static long LastMeetingEnded { get; set; } = Utils.GetTimeStamp();
-    public static bool Daybreak { get; set; }
-
+    public static bool ResetOptions {get;set;} = true;
+    public static string FirstDied {get;set;} = ""; //Store with hash puid so things can pass through different round
+    public static string FirstDiedPrevious {get;set;} = "";
+    public static int MadmateNum {get;set;} = 0;
+    public static int MeetingsPassed {get;set;} = 0;
+    public static long LastMeetingEnded {get;set;} = Utils.GetTimeStamp();
+    public static bool Daybreak {get;set;}
     public static IReadOnlyList<PlayerControl> AllPlayerControls => [.. EnumeratePlayerControls()];
     public static IReadOnlyList<PlayerControl> AllAlivePlayerControls => [.. EnumerateAlivePlayerControls()];
 
@@ -260,11 +259,11 @@ public class Main : BasePlugin
                         && !Pelican.IsEaten(pc.PlayerId));
     }
 
-    public static Main Instance { get; private set; }
+    public static Main Instance {get;private set;}
 
-    public static string OverrideWelcomeMsg { get; set; } = "";
-    public static int HostClientId { get; set; }
-    public static Dictionary<byte, List<int>> GuessNumber { get; set; } = [];
+    public static string OverrideWelcomeMsg {get;set;} = "";
+    public static int HostClientId {get;set;}
+    public static Dictionary<byte, List<int>> GuessNumber {get;set;} = [];
 
     public static readonly List<string> TName_Snacks_CN = ["冰激凌", "奶茶", "巧克力", "蛋糕", "甜甜圈", "可乐", "柠檬水", "冰糖葫芦", "果冻", "糖果", "牛奶", "抹茶", "烧仙草", "菠萝包", "布丁", "椰子冻", "曲奇", "红豆土司", "三彩团子", "艾草团子", "泡芙", "可丽饼", "桃酥", "麻薯", "鸡蛋仔", "马卡龙", "雪梅娘", "炒酸奶", "蛋挞", "松饼", "西米露", "奶冻", "奶酥", "可颂", "奶糖"];
     public static readonly List<string> TName_Snacks_EN = ["Ice cream", "Milk tea", "Chocolate", "Cake", "Donut", "Coke", "Lemonade", "Candied haws", "Jelly", "Candy", "Milk", "Matcha", "Burning Grass Jelly", "Pineapple Bun", "Pudding", "Coconut Jelly", "Cookies", "Red Bean Toast", "Three Color Dumplings", "Wormwood Dumplings", "Puffs", "Can be Crepe", "Peach Crisp", "Mochi", "Egg Waffle", "Macaron", "Snow Plum Niang", "Fried Yogurt", "Egg Tart", "Muffin", "Sago Dew", "panna cotta", "soufflé", "croissant", "toffee"];

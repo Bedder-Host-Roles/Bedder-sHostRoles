@@ -351,10 +351,10 @@ public static class ClipRecorder
                 RedirectStandardError = true,
                 Arguments =
                     $"-y -loglevel error -f concat -safe 0 " +
-                    $"-i "{ concatFile }" " +
-                    $"-vf "fps = { CaptureFps }" " +
+                    $"-i \"{concatFile}\" " +
+                    $"-vf \"fps={CaptureFps}\" " +
                     $"-c:v libx264 -preset veryfast -crf 23 " +
-                    $"-pix_fmt yuv420p -movflags +faststart "{ output }""
+                    $"-pix_fmt yuv420p -movflags +faststart \"{output}\""
             };
 
             using Process process = Process.Start(psi);
