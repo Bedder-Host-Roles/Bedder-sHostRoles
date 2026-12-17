@@ -79,9 +79,10 @@ public static class MainMenuManagerPatch
         }
 
 #if !ANDROID
-        // FPS
-        Application.targetFrameRate = Main.UnlockFPS.Value ? 165 : 60;
-        // In Starlight there is a official patch for this.
+        // Keep the gameplay render loop independent of the clip recorder.
+        // A target of -1 lets Unity use the platform/display rate.
+        Application.targetFrameRate = -1;
+        QualitySettings.vSyncCount = 0;
 #else
         Main.UnlockFPS.Value = false;
 #endif
@@ -114,7 +115,8 @@ public static class MainMenuManagerPatch
         var spriteRenderer = splashArt.AddComponent<SpriteRenderer>();
         string folder = "BHR.Resources.Background.";
         IRandom rand = IRandom.Instance;
-        /*if (rand.Next(0, 100) < 30)*/ folder += "PrevArtWinner";
+        /*if (rand.Next(0, 100) < 30)*/
+        folder += "PrevArtWinner";
         // else folder += "CurrentArtWinner";
         var assembly = System.Reflection.Assembly.GetExecutingAssembly();
         string[] fileNames = assembly.GetManifestResourceNames().Where(resourceName => resourceName.StartsWith(folder) && resourceName.EndsWith(".png")).ToArray();

@@ -23,8 +23,8 @@ namespace BHR;
 // vanilla role splash has completed (or the custom intro's fade has completed).
 internal static class IntroMovementLockPatch
 {
-    internal static bool MovementLocked {get; private set;}
-    internal static bool CustomIntroRunning {get;set;}
+    internal static bool MovementLocked { get; private set; }
+    internal static bool CustomIntroRunning { get; set; }
 
     internal static void LockMovement()
     {
@@ -68,15 +68,13 @@ internal static class CoShowIntroPatch
 {
     public static bool Prefix(HudManager __instance, ref Il2CppSystem.Collections.IEnumerator __result)
     {
-        // Lock movement as soon as the intro coroutine is requested. This also covers
-        // vanilla-region games, where BHR deliberately lets the vanilla intro run.
-        IntroMovementLockPatch.LockMovement();
-
-        // Clients (and non-modded hosts) fall through to the vanilla intro below, so set the state here
+        // Never alter the vanilla intro path for vanilla/non-mod hosts. In particular,
+        // do not leave the local movement lock active on clients using the normal intro.
         GameStates.InGame = true;
 
         if (!AmongUsClient.Instance.AmHost || !GameStates.IsModHost || GameStates.IsHideNSeek) return true;
 
+        IntroMovementLockPatch.LockMovement();
         IntroMovementLockPatch.CustomIntroRunning = true;
 
         _ = new LateTask(() =>
@@ -195,35 +193,13 @@ internal static class CoShowIntroPatch
                 introCutscene.ImpostorText.text = introCutscene.ImpostorText.text.Replace("[]", "</color>");
             }
 
-            yield return introCutscene.ShowTeam(show, 3f);
+            // Shorten the team splash by 2 seconds so the role splash appears earlier.
+            // This does not affect the clip recorder or the game frame rate.
+            yield return introCutscene.ShowTeam(show, 1f);
             yield return introCutscene.ShowRole();
 
-            // Do the first-round random spawn only after the role splash has finished.
-            // Running it from ShowRole can interrupt the intro/role animation.
-            if (AmongUsClient.Instance.AmHost && RandomSpawn.IsRandomSpawn() && RandomSpawn.CanSpawnInFirstRound())
-            {
-                var mapName = Utils.GetActiveMapName();
-                RandomSpawn.SpawnMap spawnMap = mapName switch
-                {
-                    MapNames.Skeld => new RandomSpawn.SkeldSpawnMap(),
-                    MapNames.MiraHQ => new RandomSpawn.MiraHQSpawnMap(),
-                    MapNames.Polus => new RandomSpawn.PolusSpawnMap(),
-                    MapNames.Dleks => new RandomSpawn.DleksSpawnMap(),
-                    MapNames.Fungle => new RandomSpawn.FungleSpawnMap(),
-                    _ => null,
-                };
-
-                if (spawnMap != null)
-                {
-                    foreach (var player in Main.EnumeratePlayerControls())
-                    {
-                        if (player == null || player.Data == null || player.Data.Disconnected) continue;
-                        if (!player.IsAlive() || player.GetCustomRole().IsGhostRole()) continue;
-
-                        spawnMap.RandomTeleport(player);
-                    }
-                }
-            }
+            // Only spawn after the role splash has completely finished.
+            RandomSpawn.SpawnFirstRoundPlayers();
 
             ShipStatus.Instance.StartSFX();
             UnityEngine.Object.Destroy(introCutscene.gameObject);
@@ -239,7 +215,7 @@ internal static class CoShowIntroPatch
 
 public static class SetUpRoleTextPatch
 {
-    public static bool IsInIntro {get;set;} = false;
+    public static bool IsInIntro { get; set; } = false;
 
 #if !ANDROID
     public static void Prefix(IntroCutscene._ShowRole_d__41 __instance, ref bool __result)
@@ -1000,7 +976,7 @@ internal static class BeginImpostorPatch
 [HarmonyPatch(typeof(IntroCutscene), nameof(IntroCutscene.OnDestroy))]
 internal static class IntroCutsceneDestroyPatch
 {
-    public static long IntroDestroyTS {get;set;}
+    public static long IntroDestroyTS { get; set; }
     public static void Prefix()
     {
         if (AmongUsClient.Instance.AmHost && !AmongUsClient.Instance.IsGameOver)

@@ -53,7 +53,10 @@ public static class OptionsMenuBehaviourStartPatch
             UnlockFPS = ClientOptionItem.Create("UnlockFPS", Main.UnlockFPS, __instance, UnlockFPSButtonToggle);
             static void UnlockFPSButtonToggle()
             {
-                Application.targetFrameRate = Main.UnlockFPS.Value ? 165 : 60;
+                // Do not throttle the render loop. The clip recorder has its own
+                // capture clock and must never control Application.targetFrameRate.
+                Application.targetFrameRate = -1;
+                QualitySettings.vSyncCount = 0;
                 Logger.SendInGame(string.Format(Translator.GetString("FPSSetTo"), Application.targetFrameRate));
             }
         }

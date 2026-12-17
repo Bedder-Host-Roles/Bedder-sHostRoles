@@ -21,8 +21,10 @@ namespace BHR.Modules;
 /// </summary>
 public static class ClipRecorder
 {
-    private const int CaptureFps = 15;
-    private const int JpegQuality = 72;
+    private const int DefaultCaptureFps = 30;
+    private const int MinCaptureFps = 30;
+    private const int MaxCaptureFps = 60;
+    private const int JpegQuality = 55;
 
     private static readonly object Sync = new();
     private static readonly Queue<BufferedFrame> Frames = new();
@@ -35,14 +37,25 @@ public static class ClipRecorder
         "BHR Clips");
 
     private static int _nextFrameId;
-    private static float _captureAccumulator;
+    private static double _nextCaptureTime;
+    private static int _scheduledCaptureFps;
     private static bool _saveInProgress;
     private static Task _writerTask;
+    private static bool _captureWarningShown;
 
     private readonly record struct BufferedFrame(string Path, float Time);
     private readonly record struct WriteJob(string Path, byte[] Data);
 
     public static int BufferSeconds => ClipRecorderOptionsPatch.ClipBufferLength?.GetInt() ?? 30;
+
+    public static int CaptureFps
+    {
+        get
+        {
+            int configured = ClipRecorderOptionsPatch.ClipFps?.GetInt() ?? DefaultCaptureFps;
+            return Math.Clamp(configured, MinCaptureFps, MaxCaptureFps);
+        }
+    }
 
     public static void Tick()
     {
@@ -50,20 +63,57 @@ public static class ClipRecorder
 
         DrainPendingWrites();
 
+        if (!Options.IsLoaded || !GameStates.IsInGame)
+            return;
+
+        // Full-screen CaptureScreenshotAsTexture is a synchronous GPU readback.
+        // Running it every gameplay frame can stall the Unity render thread, so
+        // the recorder is explicitly opt-in. The default is OFF for gameplay FPS.
+        if (!(ClipRecorderOptionsPatch.ClipRecorderEnabled?.GetBool() ?? false))
+        {
+            _nextCaptureTime = 0d;
+            _scheduledCaptureFps = 0;
+            return;
+        }
+
         if (Input.GetKeyDown(KeyCode.F5))
         {
             SaveClip();
         }
 
-        if (!Options.IsLoaded || !GameStates.IsInGame)
+        int captureFps = CaptureFps;
+        double now = Time.realtimeSinceStartupAsDouble;
+
+        // Dedicated recorder clock. This never changes the game's target FPS or
+        // vSync. If the game hitches, skip missed capture slots rather than
+        // trying to perform several expensive captures in one frame.
+        if (_scheduledCaptureFps != captureFps || _nextCaptureTime <= 0d)
+        {
+            _scheduledCaptureFps = captureFps;
+            _nextCaptureTime = now;
+        }
+
+        if (now < _nextCaptureTime)
             return;
 
-        _captureAccumulator += Time.unscaledDeltaTime;
-        if (_captureAccumulator < 1f / CaptureFps)
-            return;
+        _nextCaptureTime = now + (1d / captureFps);
 
-        _captureAccumulator -= 1f / CaptureFps;
+        double captureStarted = Time.realtimeSinceStartupAsDouble;
         CaptureFrame();
+        double captureDuration = Time.realtimeSinceStartupAsDouble - captureStarted;
+
+        // If a capture itself stalls for a noticeable amount of time, back off
+        // instead of immediately scheduling another expensive GPU readback.
+        if (captureDuration > 0.100d)
+        {
+            _nextCaptureTime = Time.realtimeSinceStartupAsDouble + 0.500d;
+            if (!_captureWarningShown)
+            {
+                _captureWarningShown = true;
+                Logger.Warn($"Clip capture stalled the game thread for {captureDuration * 1000d:0} ms; backing off recording.", "ClipRecorder");
+            }
+        }
+
         TrimBuffer();
     }
 
@@ -129,6 +179,9 @@ public static class ClipRecorder
     private static void SaveClip()
     {
         if (!Options.IsLoaded || !GameStates.IsInGame)
+            return;
+
+        if (!(ClipRecorderOptionsPatch.ClipRecorderEnabled?.GetBool() ?? false))
             return;
 
         lock (Sync)
