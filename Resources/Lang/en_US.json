@@ -1,4 +1,6 @@
 {
+  "Enable Clip Recorder": "Enable Clip Recorder",
+  "Clip FPS": "Clip FPS",
   "InGame": "In Game",
   "RoleSelected": "Role selected: {0} => {1}",
   "PunchingBagChargeCooldown": "Punching Bag charge cooldown",
