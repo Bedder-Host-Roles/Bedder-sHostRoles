@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Linq;
@@ -249,25 +248,6 @@ public static class ClipRecorder
                     PinnedFrames.Add(path);
             }
 
-            string ffmpeg = FindFfmpeg();
-            if (ffmpeg == null)
-            {
-                Logger.Warn(
-                    "ffmpeg was not found. Put ffmpeg.exe in BepInEx/plugins/BHR or add ffmpeg to PATH.",
-                    "ClipRecorder");
-                Logger.SendInGame("Clip not saved: ffmpeg.exe was not found.");
-
-                lock (Sync)
-                {
-                    foreach (string path in framePaths)
-                        PinnedFrames.Remove(path);
-
-                    _saveInProgress = false;
-                }
-
-                return;
-            }
-
             if (framePaths.Count < CaptureFps)
             {
                 lock (Sync)
@@ -293,10 +273,10 @@ public static class ClipRecorder
 
             string concatFile = Path.Combine(
                 TempDirectory,
-                $"clip_{stamp}.txt");
+                $"clip_{stamp}.ffconcat");
 
             _ = Task.Run(() =>
-                EncodeClip(ffmpeg, framePaths, concatFile, output));
+                EncodeClip(framePaths, concatFile, output));
 
             Logger.SendInGame("Saving clip to Desktop/BHR Clips...");
         }
@@ -310,7 +290,6 @@ public static class ClipRecorder
     }
 
     private static void EncodeClip(
-        string ffmpeg,
         List<string> framePaths,
         string concatFile,
         string output)
@@ -325,49 +304,35 @@ public static class ClipRecorder
                 throw new InvalidOperationException(
                     "Not enough recorded frames were available for the clip.");
 
+            // FFmpeg's concat demuxer is still used, but entirely in-process.
+            // There is no ffmpeg.exe and no child process involved.
             using (var writer = new StreamWriter(
                        concatFile,
                        false,
                        new UTF8Encoding(false)))
             {
+                writer.WriteLine("ffconcat version 1.0");
+
                 foreach (string path in existing)
                 {
                     writer.WriteLine(
-                        $"file '{EscapeConcatPath(Path.GetFullPath(path))}'");
+                        $"file '{EscapeConcatPath(Path.GetFileName(path))}'");
                     writer.WriteLine(
                         $"duration {1d / CaptureFps:0.000000}");
                 }
 
                 writer.WriteLine(
-                    $"file '{EscapeConcatPath(Path.GetFullPath(existing[^1]))}'");
+                    $"file '{EscapeConcatPath(Path.GetFileName(existing[^1]))}'");
             }
 
-            ProcessStartInfo psi = new()
-            {
-                FileName = ffmpeg,
-                UseShellExecute = false,
-                CreateNoWindow = true,
-                RedirectStandardOutput = false,
-                RedirectStandardError = true,
-                Arguments =
-                    $"-y -loglevel error -f concat -safe 0 " +
-                    $"-i \"{concatFile}\" " +
-                    $"-vf \"fps={CaptureFps}\" " +
-                    $"-c:v libx264 -preset veryfast -crf 23 " +
-                    $"-pix_fmt yuv420p -movflags +faststart \"{output}\""
-            };
+            FFmpegClipEncoder.Encode(
+                concatFile,
+                output,
+                CaptureFps);
 
-            using Process process = Process.Start(psi);
-            if (process == null)
+            if (!File.Exists(output))
                 throw new InvalidOperationException(
-                    "Unable to start ffmpeg.");
-
-            string stderr = process.StandardError.ReadToEnd();
-            process.WaitForExit();
-
-            if (process.ExitCode != 0 || !File.Exists(output))
-                throw new InvalidOperationException(
-                    $"ffmpeg failed with exit code {process.ExitCode}: {stderr}");
+                    "FFmpeg did not create the output clip.");
 
             Logger.Info($"Clip saved: {output}", "ClipRecorder");
         }
@@ -389,28 +354,6 @@ public static class ClipRecorder
 
             TrimBuffer();
         }
-    }
-
-    private static string FindFfmpeg()
-    {
-        string[] candidates =
-        [
-            Path.Combine(Paths.PluginPath, "BHR", "ffmpeg.exe"),
-            Path.Combine(Paths.PluginPath, "ffmpeg.exe"),
-            Path.Combine(Main.DataPath, "BHR-DATA", "ffmpeg.exe"),
-            "ffmpeg"
-        ];
-
-        foreach (string candidate in candidates)
-        {
-            if (candidate.Equals("ffmpeg", StringComparison.OrdinalIgnoreCase))
-                return candidate;
-
-            if (File.Exists(candidate))
-                return candidate;
-        }
-
-        return null;
     }
 
     private static string EscapeConcatPath(string path)
