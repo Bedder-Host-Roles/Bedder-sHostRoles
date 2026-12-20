@@ -1239,6 +1239,8 @@ public static class ExtendedPlayerControl
 
     public static string GetRealName(this PlayerControl player, bool isMeeting = false, bool clientData = false)
     {
+        if (player == null) return string.Empty;
+
         if (clientData || player == null)
         {
             var client = player.GetClient();
@@ -1252,7 +1254,14 @@ public static class ExtendedPlayerControl
                 return player.GetClient().PlayerName;
             }
         }
-        return isMeeting || player == null ? player?.Data?.PlayerName : player?.name;
+
+        if (isMeeting && Main.AllPlayerNames.TryGetValue(player.PlayerId, out var meetingName)
+            && !string.IsNullOrEmpty(meetingName))
+        {
+            return meetingName;
+        }
+
+        return isMeeting ? player.Data?.PlayerName : player.name;
     }
     private static readonly Dictionary<byte, bool> KillButtonCache = [];
     public static bool CanUseKillButton(this PlayerControl pc)
@@ -1935,6 +1944,9 @@ public static class ExtendedPlayerControl
                 // vanilla role HUD without creating a death or corpse.
                 pc.RpcSetRoleDesync(roleType, targetClientId);
                 pc.SetKillCooldown(Main.AllPlayerKillCooldown.TryGetValue(pc.PlayerId, out var cd) ? Math.Max(cd, 0.1f) : 20f);
+                pc.moveable = true;
+                if (pc.AmOwner)
+                    DestroyableSingleton<HudManager>.Instance.PlayerCam.SnapToTarget();
                 pc.Notify(GetString("BlackScreenFixCompleteNotify"));
                 Logger.Info($"[BHR-BS-FIX] No-corpse role/HUD recovery sent to {playerName}.", nameof(FixBlackScreen));
             }, 1f + (AmongUsClient.Instance.Ping / 1000f));
@@ -2083,6 +2095,9 @@ public static class ExtendedPlayerControl
                     repair.EndRpc();
                 }
                 pc.SetKillCooldown(cooldown);
+                pc.moveable = true;
+                if (pc.AmOwner)
+                    DestroyableSingleton<HudManager>.Instance.PlayerCam.SnapToTarget();
                 pc.Notify(GetString("BlackScreenFixCompleteNotify"));
             }
 

@@ -423,7 +423,10 @@ internal static class ChatCommands
         string originalText = text;
 
         bool cmdPrefix = text.StartsWith("/cmd ");
-        if (cmdPrefix)
+        bool forwardCommand = !AmongUsClient.Instance.AmHost
+            && text.StartsWith('/');
+
+        if (cmdPrefix && !forwardCommand)
         {
             text = text[5..];
             if (!text.StartsWith('/')) text = "/" + text;
@@ -431,7 +434,7 @@ internal static class ChatCommands
         }
         var cancelVal = string.Empty;
 
-        if (!HandleCommand(text, originalText, cmdPrefix))
+        if (!forwardCommand && !HandleCommand(text, originalText, cmdPrefix))
         {
             Main.IsChatCommand = false;
             canceled = true;
@@ -527,7 +530,7 @@ internal static class ChatCommands
 
         var commandEntered = false;
 
-        if (text.StartsWith('/') && !player.IsModded() && (!GameStates.IsMeeting || MeetingHud.Instance.state is not MeetingHud.MeetingStates.Results and not MeetingHud.MeetingStates.Proceeding))
+        if (text.StartsWith('/') && (!GameStates.IsMeeting || MeetingHud.Instance.state is not MeetingHud.MeetingStates.Results and not MeetingHud.MeetingStates.Proceeding))
         {
             foreach ((string key, Command command) in Command.AllCommands)
             {

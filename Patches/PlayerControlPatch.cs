@@ -761,9 +761,14 @@ internal static class ReportDeadBodyPatch
         if (Options.DisableMeeting.GetBool()) return false;
         if (Options.CurrentGameMode != CustomGameMode.Standard) return false;
 
-        if (!CanReport[__instance.PlayerId])
+        if (!CanReport.TryGetValue(__instance.PlayerId, out var canReport) || !canReport)
         {
-            WaitReport[__instance.PlayerId].Add(target);
+            if (!WaitReport.TryGetValue(__instance.PlayerId, out var waitingReports))
+            {
+                waitingReports = [];
+                WaitReport[__instance.PlayerId] = waitingReports;
+            }
+            waitingReports.Add(target);
             Logger.Warn($"{__instance.GetNameWithRole().RemoveHtmlTags()} : Reporting is prohibited and will wait until it becomes possible", "ReportDeadBody");
             return false;
         }
@@ -878,8 +883,13 @@ internal static class ReportDeadBodyPatch
                 Logger.Info($"player called meeting with {__instance.RemainingEmergencies} buttons left", "ReportDeadBody");
                 if (__instance.RemainingEmergencies <= 0)
                 {
-                    Logger.Info("The button has been canceled because the maximum number of available buttons has been exceeded", "ReportDeadBody");
-                    return false;
+                    if (!(__instance.IsHost() && MeetingStates.FirstMeeting))
+                    {
+                        Logger.Info("The button has been canceled because the maximum number of available buttons has been exceeded", "ReportDeadBody");
+                        return false;
+                    }
+
+                    Logger.Info("Allowing the modded host to call the first meeting despite an uninitialized emergency count", "ReportDeadBody");
                 }
                 else __instance.RemainingEmergencies--;
             }
@@ -1040,9 +1050,14 @@ internal static class FixedUpdateInNormalGamePatch
         byte id = __instance.PlayerId;
 
         if (GameStates.IsHideNSeek) return;
-        if (!GameStates.IsModHost) return;
+        if (!GameStates.IsModHost && !AmongUsClient.Instance.AmHost) return;
 
-        if (AmongUsClient.Instance.AmHost && GameStates.IsInTask && ReportDeadBodyPatch.CanReport[id] && ReportDeadBodyPatch.WaitReport[id].Count > 0)
+        if (AmongUsClient.Instance.AmHost
+            && GameStates.IsInTask
+            && ReportDeadBodyPatch.CanReport.TryGetValue(id, out var canReport)
+            && canReport
+            && ReportDeadBodyPatch.WaitReport.TryGetValue(id, out var waitingReports)
+            && waitingReports.Count > 0)
         {
             if (Glitch.HasEnabled && Glitch.OnCheckFixedUpdateReport(id))
             {
@@ -1050,8 +1065,8 @@ internal static class FixedUpdateInNormalGamePatch
             }
             else
             {
-                var info = ReportDeadBodyPatch.WaitReport[id][0];
-                ReportDeadBodyPatch.WaitReport[id].Clear();
+                var info = waitingReports[0];
+                waitingReports.Clear();
                 Logger.Info($"{__instance.GetNameWithRole().RemoveHtmlTags()}: The report will be processed now that it is available for reporting", "ReportDeadbody");
                 __instance.ReportDeadBody(info);
             }

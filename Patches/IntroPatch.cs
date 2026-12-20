@@ -72,7 +72,7 @@ internal static class CoShowIntroPatch
         // do not leave the local movement lock active on clients using the normal intro.
         GameStates.InGame = true;
 
-        if (!AmongUsClient.Instance.AmHost || !GameStates.IsModHost || GameStates.IsHideNSeek) return true;
+        if (!AmongUsClient.Instance.AmHost || GameStates.IsHideNSeek) return true;
 
         IntroMovementLockPatch.LockMovement();
         IntroMovementLockPatch.CustomIntroRunning = true;
@@ -230,18 +230,15 @@ public static class SetUpRoleTextPatch
 
             Logger.Info("IntroCutscene.ShowRole.2.5s", "IntroCutScene.ShowRole");
 
-            if (!GameStates.IsModHost) return;
+            if (!GameStates.IsModHost && !AmongUsClient.Instance.AmHost) return;
 
             var host = AmongUsClient.Instance.GetHost()?.Character;
-            if (host == null || host.CurrentOutfit == null)
+            if (host != null && host.CurrentOutfit != null)
             {
-                Logger.Warn("Host character/outfit is not ready during role intro.", "IntroCutScene.CoShowRole");
-                return;
+                ShowHostMeetingPatch.HostControl = host;
+                ShowHostMeetingPatch.HostName = host.CurrentOutfit.PlayerName;
+                ShowHostMeetingPatch.HostColor = host.CurrentOutfit.ColorId;
             }
-
-            ShowHostMeetingPatch.HostControl = host;
-            ShowHostMeetingPatch.HostName = host.CurrentOutfit.PlayerName;
-            ShowHostMeetingPatch.HostColor = host.CurrentOutfit.ColorId;
             if (AmongUsClient.Instance.AmHost)
             {
                 // After showing team for non-modded clients update player names.

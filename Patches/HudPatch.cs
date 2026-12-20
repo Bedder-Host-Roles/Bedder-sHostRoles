@@ -131,7 +131,7 @@ internal static class TaskPanelBehaviourPatch
 {
     public static void Postfix(TaskPanelBehaviour __instance)
     {
-        if (!GameStates.IsModHost) return;
+        if (!GameStates.IsModHost && !AmongUsClient.Instance.AmHost) return;
         if (GameStates.IsLobby) return;
 
         if (GameStates.IsHideNSeek)

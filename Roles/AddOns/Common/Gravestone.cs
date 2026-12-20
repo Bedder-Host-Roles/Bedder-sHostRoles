@@ -18,6 +18,9 @@ public class Gravestone : IAddon
     { }
     public void Remove(byte playerId)
     { }
-    public static bool EveryoneKnowRole(PlayerControl player) => player.Is(CustomRoles.Gravestone) && !player.IsAlive();
+    public static bool EveryoneKnowRole(PlayerControl player)
+        => player != null
+            && player.Is(CustomRoles.Gravestone)
+            && Main.DeadPassedMeetingPlayers.Contains(player.PlayerId);
 }
 
