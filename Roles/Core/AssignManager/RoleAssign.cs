@@ -52,7 +52,7 @@ public class RoleAssign
         }
     }
 
-    private sealed class RoleAssignmentState
+    public sealed class RoleAssignmentState
     {
         public IRandom rd = IRandom.Instance;
         public Dictionary<RoleAssignType, List<RoleAssignInfo>> Roles = [];
@@ -857,6 +857,19 @@ public class RoleAssign
         return RoleAssignType.Crewmate;
     }
 
+    public static bool AssignCoreRoleGroups(RoleAssignmentState state)
+    {
+        if (AssignImpostorRoles(state) &&
+            AssignNeutralRoles(state) &&
+            (!state.SpawnCoven || AssignCovenRoles(state)))
+        {
+            AssignCrewmateRoles(state);
+            return true;
+        }
+
+        return false;
+    }
+
     public static void StartSelect()
     {
         if (AssignSpecialGameModeRoles()) return;
@@ -1028,10 +1041,7 @@ public class RoleAssign
 
         roleAssignmentState.PlayerCount = AllPlayers.Count;
 
-        if (AssignImpostorRoles(roleAssignmentState) &&
-            AssignNeutralRoles(roleAssignmentState) &&
-            roleAssignmentState.SpawnCoven && !AssignCovenRoles(roleAssignmentState))
-            AssignCrewmateRoles(roleAssignmentState);
+        AssignCoreRoleGroups(roleAssignmentState);
 
         if (roleAssignmentState.ImpostorRoleCounts.Any()) Logger.Info(string.Join(", ", roleAssignmentState.ImpostorRoleCounts.Select(x => $"{x.Role} - {x.AssignedCount}/{x.MaxCount} ({x.SpawnChance}%)")), "ImpRoleResult");
         if (roleAssignmentState.NonNKRoleCounts.Any()) Logger.Info(string.Join(", ", roleAssignmentState.NonNKRoleCounts.Select(x => $"{x.Role} - {x.AssignedCount}/{x.MaxCount} ({x.SpawnChance}%)")), "NNKRoleResult");

@@ -1174,6 +1174,7 @@ internal static class MeetingHudStartPatch
     public static void Postfix(MeetingHud __instance)
     {
         SoundManager.Instance.ChangeAmbienceVolume(0f);
+        if (!InitializeGuessTextTemplate(__instance)) return;
         if (!GameStates.IsModHost) return;
 
         // MeetingHud can retain a stale AmDead flag. Rebuild the displayed
@@ -1244,24 +1245,6 @@ internal static class MeetingHudStartPatch
                     "MeetingHudAliveState");
             }
         }
-
-        // The meeting can briefly expose an empty/incomplete playerStates array
-        // while the vanilla meeting HUD is still being populated.
-        if (__instance.playerStates == null || __instance.playerStates.Count == 0)
-        {
-            Logger.Warn("Meeting HUD has no player vote areas yet; skipping custom meeting labels.", "MeetingHudLayout");
-            return;
-        }
-
-        var firstVoteArea = __instance.playerStates.FirstOrDefault(x => x != null && x.NameText != null);
-        if (firstVoteArea == null)
-        {
-            Logger.Warn("Meeting HUD has no valid player name text; skipping custom meeting labels.", "MeetingHudLayout");
-            return;
-        }
-
-        GuessManager.textTemplate = UnityEngine.Object.Instantiate(firstVoteArea.NameText);
-        GuessManager.textTemplate.enabled = false;
 
         foreach (var pva in __instance.playerStates)
         {
@@ -1421,6 +1404,29 @@ internal static class MeetingHudStartPatch
             pva.PlayerId = target.PlayerId;
         }
 
+    }
+
+    private static bool InitializeGuessTextTemplate(MeetingHud meeting)
+    {
+        // The Guesser UI also uses this template on vanilla servers, where the
+        // host is not marked as a mod host because custom RPC version checks are
+        // unavailable.
+        if (meeting.playerStates == null || meeting.playerStates.Count == 0)
+        {
+            Logger.Warn("Meeting HUD has no player vote areas yet; skipping custom meeting labels.", "MeetingHudLayout");
+            return false;
+        }
+
+        var firstVoteArea = meeting.playerStates.FirstOrDefault(x => x != null && x.NameText != null);
+        if (firstVoteArea == null)
+        {
+            Logger.Warn("Meeting HUD has no valid player name text; skipping custom meeting labels.", "MeetingHudLayout");
+            return false;
+        }
+
+        GuessManager.textTemplate = UnityEngine.Object.Instantiate(firstVoteArea.NameText);
+        GuessManager.textTemplate.enabled = false;
+        return true;
     }
 
     private static void RefreshMeetingName(PlayerVoteArea pva, PlayerControl seer, PlayerControl target)
