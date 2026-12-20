@@ -578,8 +578,8 @@ public static class GuessManager
                 (localPlayer.Is(CustomRoles.NiceGuesser) && !Options.CrewmatesCanGuess.GetBool()) ||
                 (localPlayer.GetCustomRole().IsNK() && Options.NeutralKillersCanGuess.GetBool()) ||
                 (localPlayer.GetCustomRole().IsNA() && Options.NeutralApocalypseCanGuess.GetBool()) ||
-                (localPlayer.GetCustomRole().IsNonNK() && Options.PassiveNeutralsCanGuess.GetBool()) || 
-                (localPlayer.GetCustomRole().IsCoven() && Options.CovenCanGuess.GetBool()) || (localPlayer.Is(CustomRoles.Doomsayer) && !Options.PassiveNeutralsCanGuess.GetBool() && !Doomsayer.CheckCantGuess) || 
+                (localPlayer.GetCustomRole().IsNonNK() && Options.PassiveNeutralsCanGuess.GetBool()) ||
+                (localPlayer.GetCustomRole().IsCoven() && Options.CovenCanGuess.GetBool()) || (localPlayer.Is(CustomRoles.Doomsayer) && !Options.PassiveNeutralsCanGuess.GetBool() && !Doomsayer.CheckCantGuess) ||
                 localPlayer.Is(CustomRoles.Guesser);
         }
 
@@ -595,7 +595,7 @@ public static class GuessManager
             {
                 if (PlayerControl.LocalPlayer.IsAlive() && PlayerControl.LocalPlayer.Is(CustomRoles.EvilGuesser))
                     CreateGuesserButton(__instance);
-                
+
                 if (PlayerControl.LocalPlayer.IsAlive() && PlayerControl.LocalPlayer.Is(CustomRoles.NiceGuesser))
                     CreateGuesserButton(__instance);
 
@@ -613,8 +613,9 @@ public static class GuessManager
         {
             var pc = Utils.GetPlayerById(pva.PlayerId);
             if (pc == null || !pc.IsAlive()) continue;
-            GameObject template = pva.Buttons.transform.Find("CancelButton").gameObject;
-            GameObject targetBox = UnityEngine.Object.Instantiate(template, pva.transform);
+            var cancelButton = pva.Buttons?.transform?.Find("CancelButton");
+            if (cancelButton == null) continue;
+            GameObject targetBox = UnityEngine.Object.Instantiate(cancelButton.gameObject, pva.transform);
             targetBox.name = "ShootButton";
             targetBox.transform.localPosition = new Vector3(-0.95f, 0.03f, -1.31f);
             SpriteRenderer renderer = targetBox.GetComponent<SpriteRenderer>();
@@ -626,13 +627,13 @@ public static class GuessManager
     }
 
     public const int MaxOneScreenRole = 40;
-    public static int Page {get; set;}
-    public static PassiveButton ExitButton {get; set;}
-    public static GameObject guesserUI {get; set;}
+    public static int Page { get; set; }
+    public static PassiveButton ExitButton { get; set; }
+    public static GameObject guesserUI { get; set; }
     private static Dictionary<Custom_Team, List<Transform>> RoleButtons;
     private static Dictionary<Custom_Team, SpriteRenderer> RoleSelectButtons;
     private static List<SpriteRenderer> PageButtons;
-    public static Custom_Team currentTeamType {get; set;}
+    public static Custom_Team currentTeamType { get; set; }
     static void GuesserSelectRole(Custom_Team Role, bool SetPage = true)
     {
         currentTeamType = Role;
@@ -656,7 +657,7 @@ public static class GuessManager
         }
     }
 
-    public static TextMeshPro textTemplate {get; set;}
+    public static TextMeshPro textTemplate { get; set; }
     static void GuesserOnClick(byte playerId, MeetingHud __instance)
     {
         var pc = Utils.GetPlayerById(playerId);
@@ -674,10 +675,17 @@ public static class GuessManager
             RoleButtons = [];
             RoleSelectButtons = [];
             PageButtons = [];
-            __instance.playerStates.ToList().ForEach(x => x.gameObject.SetActive(false));
 
             if (__instance.playerStates == null || __instance.playerStates.Count == 0)
+            {
+                Logger.Warn("Guesser UI: meeting HUD has no player vote areas.", "Guesser UI");
                 return;
+            }
+
+            __instance.playerStates.ToList().ForEach(x =>
+            {
+                if (x != null) x.gameObject.SetActive(false);
+            });
 
             var phoneUi = GameObject.Find("PhoneUI")?.transform;
             Transform container;
@@ -697,9 +705,65 @@ public static class GuessManager
             guesserUI = container.gameObject;
 
             List<int> info = [0, 0, 0, 0, 0];
-            var buttonTemplate = __instance.playerStates[0].transform.FindChild("votePlayerBase");
-            var maskTemplate = __instance.playerStates[0].transform.FindChild("MaskArea");
-            var smallButtonTemplate = __instance.playerStates[0].Buttons.transform.Find("CancelButton");
+
+            // Vanilla and modded MeetingHud builds do not always expose the same
+            // template objects. Resolve templates from any valid player vote area
+            // instead of assuming playerStates[0] has every child.
+            var firstVoteArea = __instance.playerStates
+                .FirstOrDefault(x => x != null && x.transform != null);
+            if (firstVoteArea == null)
+            {
+                Logger.Warn("Guesser UI: no valid player vote area was available.", "Guesser UI");
+                guesserUI = null;
+                UnityEngine.Object.Destroy(container.gameObject);
+                return;
+            }
+
+            var buttonTemplate = __instance.playerStates
+                .Select(x => x?.transform?.FindChild("votePlayerBase"))
+                .FirstOrDefault(x => x != null);
+            var maskTemplate = __instance.playerStates
+                .Select(x => x?.transform?.FindChild("MaskArea"))
+                .FirstOrDefault(x => x != null);
+            var smallButtonTemplate = __instance.playerStates
+                .Select(x => x?.Buttons?.transform?.Find("CancelButton"))
+                .FirstOrDefault(x => x != null);
+
+            // If votePlayerBase is absent on this vanilla HUD, the CancelButton
+            // is still a valid PassiveButton template and supports our UI use.
+            buttonTemplate ??= smallButtonTemplate;
+            if (smallButtonTemplate == null || buttonTemplate == null)
+            {
+                Logger.Warn("Guesser UI: meeting button templates were not available.", "Guesser UI");
+                guesserUI = null;
+                UnityEngine.Object.Destroy(container.gameObject);
+                return;
+            }
+
+            // MeetingHudPatch normally creates this template. Recreate it locally
+            // when the meeting HUD was initialized before that patch ran, which is
+            // especially important on official/vanilla regions.
+            if (textTemplate == null || textTemplate.gameObject == null)
+            {
+                var nameTemplate = __instance.playerStates
+                    .Select(x => x?.NameText)
+                    .FirstOrDefault(x => x != null);
+                if (nameTemplate != null)
+                {
+                    textTemplate = UnityEngine.Object.Instantiate(nameTemplate);
+                    textTemplate.enabled = false;
+                    textTemplate.gameObject.name = "BHR_GuesserTextTemplate";
+                }
+            }
+
+            if (textTemplate == null || textTemplate.gameObject == null)
+            {
+                Logger.Warn("Guesser UI: no TextMeshPro meeting template was available.", "Guesser UI");
+                guesserUI = null;
+                UnityEngine.Object.Destroy(container.gameObject);
+                return;
+            }
+
             textTemplate.enabled = true;
             if (textTemplate.transform.FindChild("RoleTextMeeting") != null) UnityEngine.Object.Destroy(textTemplate.transform.FindChild("RoleTextMeeting").gameObject);
             if (textTemplate.transform.FindChild("DeathReasonTextMeeting") != null) UnityEngine.Object.Destroy(textTemplate.transform.FindChild("DeathReasonTextMeeting").gameObject);
@@ -707,10 +771,14 @@ public static class GuessManager
             Transform exitButtonParent = new GameObject().transform;
             exitButtonParent.SetParent(container);
             Transform exitButton = UnityEngine.Object.Instantiate(buttonTemplate, exitButtonParent);
-            exitButton.FindChild("ControllerHighlight").gameObject.SetActive(false);
-            Transform exitButtonMask = UnityEngine.Object.Instantiate(maskTemplate, exitButtonParent);
-            exitButtonMask.transform.localScale = new Vector3(2.88f, 0.8f, 1f);
-            exitButtonMask.transform.localPosition = new Vector3(0f, 0f, 1f);
+            var exitHighlight = exitButton.FindChild("ControllerHighlight");
+            if (exitHighlight != null) exitHighlight.gameObject.SetActive(false);
+            if (maskTemplate != null)
+            {
+                Transform exitButtonMask = UnityEngine.Object.Instantiate(maskTemplate, exitButtonParent);
+                exitButtonMask.transform.localScale = new Vector3(2.88f, 0.8f, 1f);
+                exitButtonMask.transform.localPosition = new Vector3(0f, 0f, 1f);
+            }
             exitButton.gameObject.GetComponent<SpriteRenderer>().sprite = smallButtonTemplate.GetComponent<SpriteRenderer>().sprite;
             exitButtonParent.transform.localPosition = new Vector3(3.88f, 2.12f, -200f);
             exitButtonParent.transform.localScale = new Vector3(0.22f, 0.9f, 1f);
@@ -776,7 +844,8 @@ public static class GuessManager
                 Transform TeambuttonParent = new GameObject().transform;
                 TeambuttonParent.SetParent(container);
                 Transform Teambutton = UnityEngine.Object.Instantiate(buttonTemplate, TeambuttonParent);
-                Teambutton.FindChild("ControllerHighlight").gameObject.SetActive(false);
+                var teamHighlight = Teambutton.FindChild("ControllerHighlight");
+                if (teamHighlight != null) teamHighlight.gameObject.SetActive(false);
                 // Transform TeambuttonMask = UnityEngine.Object.Instantiate(maskTemplate, TeambuttonParent);
                 TextMeshPro Teamlabel = UnityEngine.Object.Instantiate(textTemplate, Teambutton);
                 Teambutton.GetComponent<SpriteRenderer>().sprite = CustomButton.Get("GuessPlateKPD");
@@ -849,13 +918,13 @@ public static class GuessManager
             }
             static void CreatePage(bool IsNext, MeetingHud __instance, Transform container)
             {
-                var buttonTemplate = __instance.playerStates[0].transform.FindChild("votePlayerBase");
-                // var maskTemplate = __instance.playerStates[0].transform.FindChild("MaskArea");
-                // var smallButtonTemplate = __instance.playerStates[0].Buttons.transform.Find("CancelButton");
+                // Use the already-resolved meeting button template so page controls
+                // use the same vanilla-compatible fallback as the main Guesser UI.
                 Transform PagebuttonParent = new GameObject().transform;
                 PagebuttonParent.SetParent(container);
                 Transform Pagebutton = UnityEngine.Object.Instantiate(buttonTemplate, PagebuttonParent);
-                Pagebutton.FindChild("ControllerHighlight").gameObject.SetActive(false);
+                var pageHighlight = Pagebutton.FindChild("ControllerHighlight");
+                if (pageHighlight != null) pageHighlight.gameObject.SetActive(false);
                 // Transform PagebuttonMask = UnityEngine.Object.Instantiate(maskTemplate, PagebuttonParent);
                 TextMeshPro Pagelabel = UnityEngine.Object.Instantiate(textTemplate, Pagebutton);
                 Pagebutton.GetComponent<SpriteRenderer>().sprite = CustomButton.Get("GuessPlateKPD");
@@ -1007,7 +1076,8 @@ public static class GuessManager
                 Transform buttonParent = new GameObject().transform;
                 buttonParent.SetParent(container);
                 Transform button = UnityEngine.Object.Instantiate(buttonTemplate, buttonParent);
-                button.FindChild("ControllerHighlight").gameObject.SetActive(false);
+                var roleHighlight = button.FindChild("ControllerHighlight");
+                if (roleHighlight != null) roleHighlight.gameObject.SetActive(false);
                 // Transform buttonMask = UnityEngine.Object.Instantiate(maskTemplate, buttonParent);
                 TextMeshPro label = UnityEngine.Object.Instantiate(textTemplate, button);
                 button.GetComponent<SpriteRenderer>().sprite = CustomButton.Get("GuessPlate");

@@ -14,18 +14,18 @@ namespace BHR;
 public class PlayerState(byte playerId)
 {
     public readonly byte PlayerId = playerId;
-    public RoleBase RoleClass {get; set;} = new DefaultSetup();
-    public CustomRoles MainRole {get; set;} = CustomRoles.NotAssigned;
-    public List<CustomRoles> SubRoles {get; set;} = [];
+    public RoleBase RoleClass { get; set; } = new DefaultSetup();
+    public CustomRoles MainRole { get; set; } = CustomRoles.NotAssigned;
+    public List<CustomRoles> SubRoles { get; set; } = [];
 #pragma warning disable IDE1006 // Naming Styles
-    public CountTypes countTypes {get; set;} = CountTypes.OutOfGame;
+    public CountTypes countTypes { get; set; } = CountTypes.OutOfGame;
 #pragma warning restore IDE1006 // Naming Styles
     public bool IsDead { get; set; } = false;
     public bool Disconnected { get; set; } = false;
-    public CustomRoles RoleofKiller {get; set;} = CustomRoles.NotAssigned;
+    public CustomRoles RoleofKiller { get; set; } = CustomRoles.NotAssigned;
 #pragma warning disable IDE1006 // Naming Styles
     public DeathReason deathReason { get; set; } = DeathReason.etc;
-    public TaskState taskState {get; set;} = new();
+    public TaskState taskState { get; set; } = new();
 #pragma warning restore IDE1006
     public bool IsBlackOut { get; set; } = false;
     private bool _canUseMovingPlatform = true;
@@ -38,18 +38,18 @@ public class PlayerState(byte playerId)
             _canUseMovingPlatform = value;
         }
     }
-    public byte? StolenId {get; set;} = null;
+    public byte? StolenId { get; set; } = null;
     /// <summary>
     /// IsNecromancer or IsRandomizer
     /// </summary>
     public bool IsFalseRole => IsNecromancer || IsRandomizer;
     public bool IsNecromancer { get; set; } = false;
     public (DateTime, byte) RealKiller = (DateTime.MinValue, byte.MaxValue);
-    public List<(DateTime, CustomRoles)> MainRoleLogs {get; set;} = [];
-    public PlainShipRoom LastRoom {get; set;} = null;
+    public List<(DateTime, CustomRoles)> MainRoleLogs { get; set; } = [];
+    public PlainShipRoom LastRoom { get; set; } = null;
     public bool HasSpawned { get; set; } = false;
-    public Dictionary<byte, string> TargetColorData {get; set;} = [];
-    public NetworkedPlayerInfo.PlayerOutfit NormalOutfit {get; set;}
+    public Dictionary<byte, string> TargetColorData { get; set; } = [];
+    public NetworkedPlayerInfo.PlayerOutfit NormalOutfit { get; set; }
 
     public void SetMainRole(CustomRoles role)
     {
@@ -563,10 +563,10 @@ public class PlayerState(byte playerId)
 
 public class TaskState
 {
-    public static int InitialTotalTasks {get; set;}
-    public int AllTasksCount {get; set;}
-    public int CompletedTasksCount {get; set;}
-    public bool hasTasks {get; set;}
+    public static int InitialTotalTasks { get; set; }
+    public int AllTasksCount { get; set; }
+    public int CompletedTasksCount { get; set; }
+    public bool hasTasks { get; set; }
     public int RemainingTasksCount => AllTasksCount - CompletedTasksCount;
     public bool DoExpose => RemainingTasksCount <= Options.SnitchExposeTaskLeft && hasTasks;
     public bool IsTaskFinished => RemainingTasksCount <= 0 && hasTasks;
@@ -660,10 +660,15 @@ public class PlayerVersion(Version ver, string tag_str, string forkId)
 }
 public static class GameStates
 {
-    public static bool InGame {get; set;} = false;
-    public static bool AlreadyDied {get; set;} = false;
+    public static bool InGame { get; set; } = false;
+    public static bool AlreadyDied { get; set; } = false;
     /**********Check Game Status***********/
-    public static bool IsModHost => Main.PlayerVersions.ContainsKey(AmongUsClient.Instance.HostId);
+    // On official/vanilla regions the BHR version handshake is intentionally disabled,
+    // so the host will not appear in Main.PlayerVersions.  The local client is
+    // authoritative about being the modded host; remote clients still require the
+    // normal version handshake before they are treated as a modded host.
+    public static bool IsModHost => AmongUsClient.Instance != null &&
+        (AmongUsClient.Instance.AmHost || Main.PlayerVersions.ContainsKey(AmongUsClient.Instance.HostId));
     public static bool IsNormalGame => GameOptionsManager.Instance.CurrentGameOptions.GameMode is AmongUs.GameOptions.GameModes.Normal or AmongUs.GameOptions.GameModes.NormalFools;
     public static bool IsHideNSeek => GameOptionsManager.Instance.CurrentGameOptions.GameMode is AmongUs.GameOptions.GameModes.HideNSeek or AmongUs.GameOptions.GameModes.SeekFools;
     public static bool SkeldIsActive => (MapNames)GameOptionsManager.Instance.CurrentGameOptions.MapId == MapNames.Skeld;
@@ -772,11 +777,11 @@ public static class GameStates
 }
 public static class MeetingStates
 {
-    public static DeadBody[] DeadBodies {get; set;} = null;
-    public static NetworkedPlayerInfo ReportTarget {get; set;} = null;
+    public static DeadBody[] DeadBodies { get; set; } = null;
+    public static NetworkedPlayerInfo ReportTarget { get; set; } = null;
     public static bool IsEmergencyMeeting => ReportTarget == null;
     public static bool IsExistDeadBody => DeadBodies.Any();
-    public static bool MeetingCalled {get; set;} = false;
-    public static bool FirstMeeting {get; set;} = true;
+    public static bool MeetingCalled { get; set; } = false;
+    public static bool FirstMeeting { get; set; } = true;
 }
 

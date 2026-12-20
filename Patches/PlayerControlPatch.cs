@@ -73,7 +73,7 @@ internal static class CheckProtectPatch
 [HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.CheckMurder))]
 public static class CheckMurderPatch
 {
-    public static Dictionary<byte, float> TimeSinceLastKill {get;set;} = [];
+    public static Dictionary<byte, float> TimeSinceLastKill { get; set; } = [];
     public static void Update(byte playerId)
     {
         if (TimeSinceLastKill.ContainsKey(playerId))
@@ -747,8 +747,8 @@ internal static class ShapeshiftPatch
 [HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.ReportDeadBody))]
 internal static class ReportDeadBodyPatch
 {
-    public static Dictionary<byte, bool> CanReport {get;set;} = [];
-    public static Dictionary<byte, List<NetworkedPlayerInfo>> WaitReport {get;set;} = [];
+    public static Dictionary<byte, bool> CanReport { get; set; } = [];
+    public static Dictionary<byte, List<NetworkedPlayerInfo>> WaitReport { get; set; } = [];
     public static bool Prefix(PlayerControl __instance, [HarmonyArgument(0)] NetworkedPlayerInfo target)
     {
         if (GameStates.IsMeeting || GameStates.IsHideNSeek) return false;
@@ -761,14 +761,9 @@ internal static class ReportDeadBodyPatch
         if (Options.DisableMeeting.GetBool()) return false;
         if (Options.CurrentGameMode != CustomGameMode.Standard) return false;
 
-        if (!CanReport.TryGetValue(__instance.PlayerId, out var canReport) || !canReport)
+        if (!CanReport[__instance.PlayerId])
         {
-            if (!WaitReport.TryGetValue(__instance.PlayerId, out var waitingReports))
-            {
-                waitingReports = [];
-                WaitReport[__instance.PlayerId] = waitingReports;
-            }
-            waitingReports.Add(target);
+            WaitReport[__instance.PlayerId].Add(target);
             Logger.Warn($"{__instance.GetNameWithRole().RemoveHtmlTags()} : Reporting is prohibited and will wait until it becomes possible", "ReportDeadBody");
             return false;
         }
@@ -806,9 +801,22 @@ internal static class ReportDeadBodyPatch
                     Logger.Info("The button has been canceled because the sabotage is active", "ReportDeadBody");
                     return false;
                 }
-                if (!playerRoleClass.OnCheckStartMeeting(__instance) || (Necromancer.Killer == __instance && Necromancer.PreventKillerButtoning.GetBool()))
+                // The host must retain the ability to press the emergency button even
+                // when a role normally forbids meetings (for example KillingMachine).
+                // Keep invoking the role hook so it can perform any side effects, but do
+                // not let a role-specific false result prevent the host from opening a meeting.
+                bool roleAllowsMeeting = playerRoleClass.OnCheckStartMeeting(__instance);
+                if (!roleAllowsMeeting && !__instance.IsHost())
                 {
                     Logger.Info($"Player has role class: {playerRoleClass} - the start of the meeting has been cancelled", "ReportDeadBody");
+                    return false;
+                }
+                if (!roleAllowsMeeting)
+                    Logger.Info($"Host meeting override for role class: {playerRoleClass}", "ReportDeadBody");
+
+                if (Necromancer.Killer == __instance && Necromancer.PreventKillerButtoning.GetBool())
+                {
+                    Logger.Info("The host meeting was blocked by Necromancer.PreventKillerButtoning", "ReportDeadBody");
                     return false;
                 }
             }
@@ -883,13 +891,8 @@ internal static class ReportDeadBodyPatch
                 Logger.Info($"player called meeting with {__instance.RemainingEmergencies} buttons left", "ReportDeadBody");
                 if (__instance.RemainingEmergencies <= 0)
                 {
-                    if (!(__instance.IsHost() && MeetingStates.FirstMeeting))
-                    {
-                        Logger.Info("The button has been canceled because the maximum number of available buttons has been exceeded", "ReportDeadBody");
-                        return false;
-                    }
-
-                    Logger.Info("Allowing the modded host to call the first meeting despite an uninitialized emergency count", "ReportDeadBody");
+                    Logger.Info("The button has been canceled because the maximum number of available buttons has been exceeded", "ReportDeadBody");
+                    return false;
                 }
                 else __instance.RemainingEmergencies--;
             }
@@ -1050,14 +1053,9 @@ internal static class FixedUpdateInNormalGamePatch
         byte id = __instance.PlayerId;
 
         if (GameStates.IsHideNSeek) return;
-        if (!GameStates.IsModHost && !AmongUsClient.Instance.AmHost) return;
+        if (!GameStates.IsModHost) return;
 
-        if (AmongUsClient.Instance.AmHost
-            && GameStates.IsInTask
-            && ReportDeadBodyPatch.CanReport.TryGetValue(id, out var canReport)
-            && canReport
-            && ReportDeadBodyPatch.WaitReport.TryGetValue(id, out var waitingReports)
-            && waitingReports.Count > 0)
+        if (AmongUsClient.Instance.AmHost && GameStates.IsInTask && ReportDeadBodyPatch.CanReport[id] && ReportDeadBodyPatch.WaitReport[id].Count > 0)
         {
             if (Glitch.HasEnabled && Glitch.OnCheckFixedUpdateReport(id))
             {
@@ -1065,8 +1063,8 @@ internal static class FixedUpdateInNormalGamePatch
             }
             else
             {
-                var info = waitingReports[0];
-                waitingReports.Clear();
+                var info = ReportDeadBodyPatch.WaitReport[id][0];
+                ReportDeadBodyPatch.WaitReport[id].Clear();
                 Logger.Info($"{__instance.GetNameWithRole().RemoveHtmlTags()}: The report will be processed now that it is available for reporting", "ReportDeadbody");
                 __instance.ReportDeadBody(info);
             }
