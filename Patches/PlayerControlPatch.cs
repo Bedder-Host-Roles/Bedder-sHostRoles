@@ -73,7 +73,7 @@ internal static class CheckProtectPatch
 [HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.CheckMurder))]
 public static class CheckMurderPatch
 {
-    public static Dictionary<byte, float> TimeSinceLastKill { get; set; } = [];
+    public static Dictionary<byte, float> TimeSinceLastKill {get;set;} = [];
     public static void Update(byte playerId)
     {
         if (TimeSinceLastKill.ContainsKey(playerId))
@@ -747,8 +747,8 @@ internal static class ShapeshiftPatch
 [HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.ReportDeadBody))]
 internal static class ReportDeadBodyPatch
 {
-    public static Dictionary<byte, bool> CanReport { get; set; } = [];
-    public static Dictionary<byte, List<NetworkedPlayerInfo>> WaitReport { get; set; } = [];
+    public static Dictionary<byte, bool> CanReport {get;set;} = [];
+    public static Dictionary<byte, List<NetworkedPlayerInfo>> WaitReport {get;set;} = [];
     public static bool Prefix(PlayerControl __instance, [HarmonyArgument(0)] NetworkedPlayerInfo target)
     {
         if (GameStates.IsMeeting || GameStates.IsHideNSeek) return false;

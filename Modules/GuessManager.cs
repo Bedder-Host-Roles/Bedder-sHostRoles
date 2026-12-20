@@ -916,7 +916,7 @@ public static class GuessManager
                 }
                 GuesserSelectRole(currentTeamType, false);
             }
-            static void CreatePage(bool IsNext, MeetingHud __instance, Transform container)
+            void CreatePage(bool IsNext, MeetingHud __instance, Transform container)
             {
                 // Use the already-resolved meeting button template so page controls
                 // use the same vanilla-compatible fallback as the main Guesser UI.
