@@ -1261,7 +1261,7 @@ public static class Utils
         SendMessage(helpString.ToString(), ID);
     }
 
-    public static bool TempReviveHostRunning {get; set;}
+    public static bool TempReviveHostRunning {get;set;}
     private static Stopwatch TempReviveHostRevertStopwatch = new();
     private static Stopwatch TempReviveHostTimeSinceRevivalStopwatch = new();
     private static string[] CachedLetterOnlyHexColors = [];

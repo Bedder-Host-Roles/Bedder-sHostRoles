@@ -17,29 +17,29 @@ internal class Sheriff : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.CrewmateKilling;
     //==================================================================\\
 
-    private static OptionItem KillCooldown {get; set;}
-    private static OptionItem MisfireKillsTarget {get; set;}
-    public static OptionItem ShotLimitOpt {get; private set;}
-    public static OptionItem ShowShotLimit {get; private set;}
-    private static OptionItem CanKillAllAlive {get; set;}
-    private static OptionItem CanKillCoven {get; set;}
-    private static OptionItem MisfireOnAdmired {get; set;}
-    private static OptionItem CanKillNeutrals {get; set;}
-    private static OptionItem CanKillNeutralsMode {get; set;}
-    private static OptionItem CanKillMadmate {get; set;}
-    private static OptionItem CanKillCharmed {get; set;}
-    private static OptionItem CanKillLovers {get; set;}
-    private static OptionItem CanKillSidekicks {get; set;}
-    private static OptionItem CanKillEgoists {get; set;}
-    private static OptionItem CanKillInfected {get; set;}
-    private static OptionItem CanKillContagious {get; set;}
-    private static OptionItem CanKillEnchanted {get; set;}
-    private static OptionItem SidekickSheriffCanGoBerserk {get; set;}
-    private static OptionItem SetNonCrewCanKill {get; set;}
-    private static OptionItem NonCrewCanKillCrew {get; set;}
-    private static OptionItem NonCrewCanKillImp {get; set;}
-    private static OptionItem NonCrewCanKillNeutral {get; set;}
-    private static OptionItem NonCrewCanKillCoven {get; set;}
+    private static OptionItem KillCooldown {get;set;}
+    private static OptionItem MisfireKillsTarget {get;set;}
+    public static OptionItem ShotLimitOpt {get;private set;}
+    public static OptionItem ShowShotLimit {get;private set;}
+    private static OptionItem CanKillAllAlive {get;set;}
+    private static OptionItem CanKillCoven {get;set;}
+    private static OptionItem MisfireOnAdmired {get;set;}
+    private static OptionItem CanKillNeutrals {get;set;}
+    private static OptionItem CanKillNeutralsMode {get;set;}
+    private static OptionItem CanKillMadmate {get;set;}
+    private static OptionItem CanKillCharmed {get;set;}
+    private static OptionItem CanKillLovers {get;set;}
+    private static OptionItem CanKillSidekicks {get;set;}
+    private static OptionItem CanKillEgoists {get;set;}
+    private static OptionItem CanKillInfected {get;set;}
+    private static OptionItem CanKillContagious {get;set;}
+    private static OptionItem CanKillEnchanted {get;set;}
+    private static OptionItem SidekickSheriffCanGoBerserk {get;set;}
+    private static OptionItem SetNonCrewCanKill {get;set;}
+    private static OptionItem NonCrewCanKillCrew {get;set;}
+    private static OptionItem NonCrewCanKillImp {get;set;}
+    private static OptionItem NonCrewCanKillNeutral {get;set;}
+    private static OptionItem NonCrewCanKillCoven {get;set;}
 
     private float CurrentKillCooldown;
 

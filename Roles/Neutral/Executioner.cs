@@ -16,18 +16,17 @@ internal class Executioner : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.NeutralEvil;
     //==================================================================\\
 
-    private static OptionItem CanTargetImpostor {get; set;}
-    private static OptionItem CanTargetNeutralKiller {get; set;}
-    private static OptionItem CanTargetNeutralBenign {get; set;}
-    private static OptionItem CanTargetNeutralEvil {get; set;}
-    private static OptionItem CanTargetNeutralChaos {get; set;}
-    private static OptionItem CanTargetNeutralPariah {get; set;}
-    private static OptionItem CanTargetNeutralApocalypse {get; set;}
-    private static OptionItem CanTargetCoven {get; set;}
-    public static OptionItem KnowTargetRole {get; private set;}
-    private static OptionItem ChangeRolesAfterTargetKilled {get; set;}
-    private static OptionItem RevealExeTargetUponEjection {get; set;}
-
+    private static OptionItem CanTargetImpostor {get;set;}
+    private static OptionItem CanTargetNeutralKiller {get;set;}
+    private static OptionItem CanTargetNeutralBenign {get;set;}
+    private static OptionItem CanTargetNeutralEvil {get;set;}
+    private static OptionItem CanTargetNeutralChaos {get;set;}
+    private static OptionItem CanTargetNeutralPariah {get;set;}
+    private static OptionItem CanTargetNeutralApocalypse {get;set;}
+    private static OptionItem CanTargetCoven {get;set;}
+    public static OptionItem KnowTargetRole {get;private set;}
+    private static OptionItem ChangeRolesAfterTargetKilled {get;set;}
+    private static OptionItem RevealExeTargetUponEjection {get;set;}
     public static readonly HashSet<byte> TargetList = [];
     private byte TargetId;
 

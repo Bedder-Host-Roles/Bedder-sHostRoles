@@ -20,7 +20,7 @@ namespace BHR;
 public static class CustomRolesHelper
 {
     public static CustomRoles[] AllRoles {get;} = EnumHelper.GetAllValues<CustomRoles>();
-    public static Dictionary<CustomRoles, Type> DuplicatedRoles {get; set;} // currently only handles mini (good-mini and evil-mini)
+    public static Dictionary<CustomRoles, Type> DuplicatedRoles {get;set;} // currently only handles mini (good-mini and evil-mini)
     public static Custom_Team[] AllRoleTypes {get;} = EnumHelper.GetAllValues<Custom_Team>();
     public static CustomRoles GetVNRole(this CustomRoles role) // RoleBase: Impostor, Shapeshifter, Crewmate, Engineer, Scientist
     {
@@ -611,7 +611,7 @@ public static class CustomRolesHelper
     {
         // XOR conflict means the addon and role cannot coexist
         Options.AddonXorConflicts.TryGetValue(addon, out var conflicts);
-        return conflicts != null  && conflicts.Contains(role);
+        return conflicts != null && conflicts.Contains(role);
     }
 
     private static bool IsNonGuessableBait(PlayerControl pc, CustomRoles role) => role == CustomRoles.Bait && ((pc.Is(CustomRoles.Onbound) && Bait.BaitNotification.GetBool()) || (pc.Is(CustomRoles.Rebound) && Bait.BaitNotification.GetBool()));
@@ -633,7 +633,6 @@ public static class CustomRolesHelper
             return false;
         if ((pc.GetCustomRole().IsCrewmate() && !Guesser.CrewCanBeGuesser.GetBool()) || (pc.GetCustomRole().IsNeutral() && !Guesser.NeutralCanBeGuesser.GetBool()) || (pc.GetCustomRole().IsImpostor() && !Guesser.ImpCanBeGuesser.GetBool()) || (pc.GetCustomRole().IsCoven() && !Guesser.CovenCanBeGuesser.GetBool()))
             return false;
-        
         return true;
     }
 
