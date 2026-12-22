@@ -249,9 +249,31 @@ public static class RPCHandlerPatch
         return true;
     }
 
+    private static void PrimeLocalPlayerNames()
+    {
+        foreach (var pc in Main.EnumeratePlayerControls())
+        {
+            if (pc == null || pc.Data == null) continue;
+
+            var name = pc.Data.PlayerName;
+            if (!string.IsNullOrWhiteSpace(name) && !string.Equals(name, "Player", StringComparison.Ordinal))
+                Main.AllPlayerNames[pc.PlayerId] = name;
+
+            var client = pc.GetClient();
+            if (client != null && !string.IsNullOrWhiteSpace(client.PlayerName))
+                Main.AllClientRealNames[client.Id] = client.PlayerName;
+        }
+    }
+
     private static void HandleSyncCustomSettings(MessageReader reader)
     {
         if (AmongUsClient.Instance.AmHost) return;
+
+        // Receiving this BHR-only RPC is enough to identify the remote host as
+        // BHR even when the official-region version handshake is intentionally
+        // disabled. This lets local UI such as the Guesser controls initialize.
+        GameStates.MarkRemoteBhrHost();
+        PrimeLocalPlayerNames();
 
         var isSingle = reader.ReadBoolean();
 
@@ -272,18 +294,21 @@ public static class RPCHandlerPatch
         }
 
         List<OptionItem> listOptions = [];
-        List<OptionItem> allOptionsList = [.. OptionItem.FastOptions.OrderBy(kv => kv.Key).Select(kv => kv.Value)];
 
         var startAmount = reader.ReadPackedInt32();
         var lastAmount = reader.ReadPackedInt32();
 
+        // The host serializes OptionItem.AllOptions in registration order.
+        // FastOptions is keyed/sorted by option ID, which is not guaranteed to
+        // have the same order. Using it here silently applies settings to the
+        // wrong options (notably boolean options such as SeeEjectedRoles...).
         var countAllOptions = OptionItem.AllOptions.Count;
 
-        // Add Options
-        for (var option = startAmount; option < countAllOptions && option <= lastAmount; option++)
-        {
-            listOptions.Add(allOptionsList[option]);
-        }
+        startAmount = Math.Max(0, startAmount);
+        lastAmount = Math.Min(lastAmount, countAllOptions - 1);
+
+        for (var option = startAmount; option <= lastAmount; option++)
+            listOptions.Add(OptionItem.AllOptions[option]);
 
         var countOptions = listOptions.Count;
         Logger.Msg($"Handling StartAmount/LastAmount: {startAmount}/{lastAmount} :--: ListOptionsCount/AllOptions: {countOptions}/{countAllOptions}", "CustomRPC.SyncCustomSettings");
@@ -370,9 +395,11 @@ public static class RPCHandlerPatch
         }
         float Killcd = reader.ReadSingle();
         float speed = reader.ReadSingle();
+        float abilityUseLimit = reader.ReadSingle();
 
         Main.AllPlayerKillCooldown[paciefID] = Killcd;
         Main.AllPlayerSpeed[paciefID] = speed;
+        paciefID.SetAbilityUseLimit(abilityUseLimit, rpc: false, log: false);
     }
 
     public static void Postfix(PlayerControl __instance, [HarmonyArgument(0)] byte callId, [HarmonyArgument(1)] MessageReader reader)
@@ -614,6 +641,7 @@ public static class RPCHandlerPatch
                 }
                 break;
             case CustomRPC.SyncAllPlayerNames:
+                GameStates.MarkRemoteBhrHost();
                 Main.AllPlayerNames.Clear();
                 Main.AllClientRealNames.Clear();
                 int num = reader.ReadPackedInt32();
@@ -705,10 +733,16 @@ public static class RPCHandlerPatch
                 Main.FirstDiedPrevious = reader.ReadString();
                 break;
             case CustomRPC.SyncDeadPassedMeetingList:
+                GameStates.MarkRemoteBhrHost();
                 Main.DeadPassedMeetingPlayers.Clear();
                 var pnum = reader.ReadPackedInt32();
                 for (int i = 0; i < pnum; i++)
                     Main.DeadPassedMeetingPlayers.Add(reader.ReadByte());
+
+                Main.PlayersDiedInMeeting.Clear();
+                var meetingDeathCount = reader.ReadPackedInt32();
+                for (int i = 0; i < meetingDeathCount; i++)
+                    Main.PlayersDiedInMeeting.Add(reader.ReadByte());
                 break;
             case CustomRPC.Necronomicon:
                 CovenManager.ReceiveNecroRPC(reader);
@@ -842,8 +876,17 @@ internal static class RPC
         if (client == null || client.Character == null || !Main.PlayerVersions.ContainsKey(targetId)) return;
 
         int amount = OptionItem.AllOptions.Count;
-        int divideBy = amount / 10;
-        for (var i = 0; i <= 10; i++) SyncOptionsBetween(i * divideBy, (i + 1) * divideBy, targetId);
+        if (amount <= 0) return;
+
+        // Send deterministic, non-overlapping chunks. The old amount / 10
+        // calculation produced duplicate option 0 packets when fewer than ten
+        // options existed and also sent an unnecessary eleventh packet.
+        int chunkSize = Math.Max(1, (int)Math.Ceiling(amount / 10d));
+        for (int start = 0; start < amount; start += chunkSize)
+        {
+            int end = Math.Min(amount - 1, start + chunkSize - 1);
+            SyncOptionsBetween(start, end, targetId);
+        }
     }
 
     static void SyncOptionsBetween(int startAmount, int lastAmount, int targetId = -1)
@@ -859,8 +902,9 @@ internal static class RPC
         int amountAllOptions = OptionItem.AllOptions.Count;
 
         MessageWriter writer = AmongUsClient.Instance.StartRpcImmediately(PlayerControl.LocalPlayer.NetId, (byte)CustomRPC.SyncCustomSettings, SendOption.Reliable, targetId);
-        writer.Write(startAmount);
-        writer.Write(lastAmount);
+        writer.Write(false); // isSingle = false
+        writer.WritePacked(startAmount);
+        writer.WritePacked(lastAmount);
 
         List<OptionItem> listOptions = [];
 

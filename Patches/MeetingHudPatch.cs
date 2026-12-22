@@ -24,8 +24,8 @@ namespace BHR;
 [HarmonyPatch(typeof(MeetingHud), nameof(MeetingHud.CheckForEndVoting))]
 internal static class CheckForEndVotingPatch
 {
-    public static string TempExileMsg {get;set;}
-    public static NetworkedPlayerInfo TempExiledPlayer {get;set;}
+    public static string TempExileMsg { get; set; }
+    public static NetworkedPlayerInfo TempExiledPlayer { get; set; }
     public static bool Prefix(MeetingHud __instance)
     {
         if (!AmongUsClient.Instance.AmHost) return true;
@@ -835,7 +835,9 @@ internal static class CastVotePatch
             if (!voter.GetRoleClass().HasVoted && !Main.Daybreak && !voter.GetRoleClass().CheckVote(voter, target))
             {
                 Logger.Info($"Canceling {voter.GetRealName()}'s vote because of {voter.GetCustomRole()}", "CastVotePatch.RoleBase.CheckVote");
-                voter.GetRoleClass().HasVoted = true;
+                // The ability consumed this click, not the ordinary meeting vote.
+                // Leave HasVoted available so the player can cast a normal vote.
+                voter.GetRoleClass().HasVoted = false;
                 ClearVoteForVoter(__instance, voter);
 
                 // Attempts to set thumbsdown color to the same as playerrole to signify player ability used on (only for modded client)
@@ -1002,7 +1004,7 @@ static class ExtendedMeetingHud
 [HarmonyPatch(typeof(MeetingHud), nameof(MeetingHud.Start))]
 internal static class MeetingHudStartPatch
 {
-    public static List<(string, byte, string)> msgToSend {get;set;} = new List<(string, byte, string)>();
+    public static List<(string, byte, string)> msgToSend { get; set; } = new List<(string, byte, string)>();
     private static readonly Dictionary<byte, string> IllusionRoleTexts = [];
     private static readonly Dictionary<byte, string> RevealedTaskTexts = [];
     public static void AddMsg(string text, byte sendTo = 255, string title = "")

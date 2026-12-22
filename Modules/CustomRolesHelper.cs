@@ -19,9 +19,9 @@ namespace BHR;
 
 public static class CustomRolesHelper
 {
-    public static CustomRoles[] AllRoles {get;} = EnumHelper.GetAllValues<CustomRoles>();
-    public static Dictionary<CustomRoles, Type> DuplicatedRoles {get; set;} // currently only handles mini (good-mini and evil-mini)
-    public static Custom_Team[] AllRoleTypes {get;} = EnumHelper.GetAllValues<Custom_Team>();
+    public static CustomRoles[] AllRoles { get; } = EnumHelper.GetAllValues<CustomRoles>();
+    public static Dictionary<CustomRoles, Type> DuplicatedRoles { get; set; } // currently only handles mini (good-mini and evil-mini)
+    public static Custom_Team[] AllRoleTypes { get; } = EnumHelper.GetAllValues<Custom_Team>();
     public static CustomRoles GetVNRole(this CustomRoles role) // RoleBase: Impostor, Shapeshifter, Crewmate, Engineer, Scientist
     {
         // Vanilla roles
@@ -593,12 +593,12 @@ public static class CustomRolesHelper
     }
 
     private static bool IsAddonExcludedRole(PlayerControl pc) => pc.Is(CustomRoles.GM) || pc.Is(CustomRoles.LazyGuy);
-    
+
     private static bool CheckAddonCanBeSettings(CustomRoles role, PlayerControl pc)
     {
         if (Options.AddonCanBeSettings.TryGetValue(role, out var o) && ((!o.Imp.GetBool() && pc.GetCustomRole().IsImpostor()) || (!o.Neutral.GetBool() && pc.GetCustomRole().IsNeutral()) || (!o.Crew.GetBool() && pc.GetCustomRole().IsCrewmate()) || (!o.Coven.GetBool() && pc.GetCustomRole().IsCoven())))
             return false;
-        
+
         if (pc.Is(role)) return false;
 
         if ((pc.IsAnySubRole(x => x.IsSpeedRole()) || pc.GetCustomRole().IsSpeedRole()) && role.IsSpeedRole())
@@ -611,8 +611,11 @@ public static class CustomRolesHelper
     {
         // XOR conflict means the addon and role cannot coexist
         Options.AddonXorConflicts.TryGetValue(addon, out var conflicts);
-        return conflicts != null  && conflicts.Contains(role);
+        return conflicts != null && conflicts.Contains(role);
     }
+
+    public static bool AddonXorConflicts(CustomRoles first, CustomRoles second)
+        => first != second && (IsAddonXorConflict(first, second) || IsAddonXorConflict(second, first));
 
     private static bool IsNonGuessableBait(PlayerControl pc, CustomRoles role) => role == CustomRoles.Bait && ((pc.Is(CustomRoles.Onbound) && Bait.BaitNotification.GetBool()) || (pc.Is(CustomRoles.Rebound) && Bait.BaitNotification.GetBool()));
 
@@ -633,7 +636,7 @@ public static class CustomRolesHelper
             return false;
         if ((pc.GetCustomRole().IsCrewmate() && !Guesser.CrewCanBeGuesser.GetBool()) || (pc.GetCustomRole().IsNeutral() && !Guesser.NeutralCanBeGuesser.GetBool()) || (pc.GetCustomRole().IsImpostor() && !Guesser.ImpCanBeGuesser.GetBool()) || (pc.GetCustomRole().IsCoven() && !Guesser.CovenCanBeGuesser.GetBool()))
             return false;
-        
+
         return true;
     }
 
@@ -660,7 +663,7 @@ public static class CustomRolesHelper
             if (pc.GetCustomRole().IsCrewmate() && Options.CrewmatesCanGuess.GetBool())
                 return true;
         }
-        
+
         return false;
     }
 
@@ -668,7 +671,7 @@ public static class CustomRolesHelper
     {
         if (role != CustomRoles.Onbound && role != CustomRoles.Rebound)
             return false;
-        
+
         return Doctor.VisibleToEveryone(pc)
             || (pc.Is(CustomRoles.Bait) && Bait.BaitNotification.GetBool())
             || pc.Is(CustomRoles.Workaholic) && Workaholic.WorkaholicVisibleToEveryone.GetBool();
@@ -709,7 +712,7 @@ public static class CustomRolesHelper
             || (pc.Is(CustomRoles.Solsticer) && !Solsticer.SolsticerCanGuess.GetBool())
             || (pc.Is(CustomRoles.God) && !God.CanGuess.GetBool()))
             return false;
-        
+
         if (AlignmentCantBeDoubleShot(pc))
             return false;
 
@@ -720,7 +723,7 @@ public static class CustomRolesHelper
     {
         if (role != CustomRoles.Reach && role != CustomRoles.Overclocked)
             return true;
-        
+
         return pc.CanUseKillButton() || pc.Is(CustomRoles.Narc);
     }
 
@@ -835,7 +838,7 @@ public static class CustomRolesHelper
 
         if (!pc.GetCustomRole().IsImpostor() && !pc.GetCustomRole().IsCrewmate() && !pc.GetCustomRole().IsCoven())
             return false;
-        
+
         if ((pc.GetCustomRole().IsImpostor() && !Paranoia.CanBeImp.GetBool()) || (pc.GetCustomRole().IsCrewmate() && !Paranoia.CanBeCrew.GetBool()) || (pc.GetCustomRole().IsCoven() && !Paranoia.CanBeCov.GetBool()))
             return false;
         if (pc.GetCustomRole().IsNotKnightable() && Paranoia.DualVotes.GetBool())
@@ -904,7 +907,11 @@ public static class CustomRolesHelper
             if (Options.NoLimitAddonsNumMax.GetInt() == 0) return false;
         }
 
-        if (IsAddonXorConflict(role, pc.GetCustomRole()) ||
+        // Check conflicts against existing add-ons as well as the main role.
+        // Previously XOR conflicts only considered the main role, so two
+        // mutually-exclusive add-ons could coexist on the same player.
+        if (pc.GetCustomSubRoles().Any(existing => AddonXorConflicts(role, existing)) ||
+            IsAddonXorConflict(role, pc.GetCustomRole()) ||
             IsNonGuessableBait(pc, role) ||
             !CanBeGuesser(pc, role) ||
             !CanBeMundane(pc, role) ||
@@ -1468,6 +1475,6 @@ public enum RoleBucket
     CovenCommon, // Common = All except Power and Killing
     CovenRandom,
 
-    
+
     None
 }

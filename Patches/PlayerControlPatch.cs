@@ -73,7 +73,7 @@ internal static class CheckProtectPatch
 [HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.CheckMurder))]
 public static class CheckMurderPatch
 {
-    public static Dictionary<byte, float> TimeSinceLastKill {get;set;} = [];
+    public static Dictionary<byte, float> TimeSinceLastKill { get; set; } = [];
     public static void Update(byte playerId)
     {
         if (TimeSinceLastKill.ContainsKey(playerId))
@@ -747,8 +747,8 @@ internal static class ShapeshiftPatch
 [HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.ReportDeadBody))]
 internal static class ReportDeadBodyPatch
 {
-    public static Dictionary<byte, bool> CanReport {get;set;} = [];
-    public static Dictionary<byte, List<NetworkedPlayerInfo>> WaitReport {get;set;} = [];
+    public static Dictionary<byte, bool> CanReport { get; set; } = [];
+    public static Dictionary<byte, List<NetworkedPlayerInfo>> WaitReport { get; set; } = [];
     public static bool Prefix(PlayerControl __instance, [HarmonyArgument(0)] NetworkedPlayerInfo target)
     {
         if (GameStates.IsMeeting || GameStates.IsHideNSeek) return false;
@@ -931,6 +931,10 @@ internal static class ReportDeadBodyPatch
         {
             Main.MeetingIsStarted = true;
             Main.LastVotedPlayerInfo = null;
+            // This set represents deaths that happened during the active meeting.
+            // Previous-meeting deaths become eligible again as soon as the next
+            // meeting starts.
+            Main.PlayersDiedInMeeting.Clear();
             Witness.AllMurderTresspass.Clear();
             GuessManager.GuesserGuessed.Clear();
             Main.MurderedThisRound.Clear();
@@ -2172,9 +2176,19 @@ public static class PlayerControlDiePatch
         __instance.RpcRemovePet();
     }
 
-    public static void Postfix(PlayerControl __instance)
+    public static void Postfix(PlayerControl __instance, DeathReason reason)
     {
         if (!AmongUsClient.Instance.AmHost || __instance == null) return;
+
+        // Keep death-derived information hidden for players who die during the
+        // active meeting. This survives the transition to the results screen
+        // until the next meeting starts.
+        if (GameStates.IsMeeting && reason is not DeathReason.Exile
+            && Main.PlayerStates.TryGetValue(__instance.PlayerId, out var meetingDeathState)
+            && meetingDeathState.deathReason != PlayerState.DeathReason.Vote)
+        {
+            Main.PlayersDiedInMeeting.Add(__instance.PlayerId);
+        }
 
         __instance.RpcRemovePet();
 

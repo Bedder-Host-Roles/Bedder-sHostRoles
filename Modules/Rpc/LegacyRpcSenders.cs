@@ -171,7 +171,7 @@ public static class LegacyRpcSenders
         sender.SendMessage();
     }
 
-    public static void SendSyncGeneralOptions(uint netId, byte playerId, CustomRoles role, bool isDead, bool isDisconnected, PlayerState.DeathReason deathReason, float killCooldown, float speed)
+    public static void SendSyncGeneralOptions(uint netId, byte playerId, CustomRoles role, bool isDead, bool isDisconnected, PlayerState.DeathReason deathReason, float killCooldown, float speed, float abilityUseLimit)
     {
         var sender = StartCustom(nameof(CustomRPC.SyncGeneralOptions), netId, CustomRPC.SyncGeneralOptions);
         sender.stream.Write(playerId);
@@ -181,6 +181,7 @@ public static class LegacyRpcSenders
         sender.stream.WritePacked((int)deathReason);
         sender.stream.Write(killCooldown);
         sender.stream.Write(speed);
+        sender.stream.Write(abilityUseLimit);
         EndAndSend(sender);
     }
 

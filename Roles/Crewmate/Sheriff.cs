@@ -17,29 +17,29 @@ internal class Sheriff : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.CrewmateKilling;
     //==================================================================\\
 
-    private static OptionItem KillCooldown {get; set;}
-    private static OptionItem MisfireKillsTarget {get; set;}
-    public static OptionItem ShotLimitOpt {get; private set;}
-    public static OptionItem ShowShotLimit {get; private set;}
-    private static OptionItem CanKillAllAlive {get; set;}
-    private static OptionItem CanKillCoven {get; set;}
-    private static OptionItem MisfireOnAdmired {get; set;}
-    private static OptionItem CanKillNeutrals {get; set;}
-    private static OptionItem CanKillNeutralsMode {get; set;}
-    private static OptionItem CanKillMadmate {get; set;}
-    private static OptionItem CanKillCharmed {get; set;}
-    private static OptionItem CanKillLovers {get; set;}
-    private static OptionItem CanKillSidekicks {get; set;}
-    private static OptionItem CanKillEgoists {get; set;}
-    private static OptionItem CanKillInfected {get; set;}
-    private static OptionItem CanKillContagious {get; set;}
-    private static OptionItem CanKillEnchanted {get; set;}
-    private static OptionItem SidekickSheriffCanGoBerserk {get; set;}
-    private static OptionItem SetNonCrewCanKill {get; set;}
-    private static OptionItem NonCrewCanKillCrew {get; set;}
-    private static OptionItem NonCrewCanKillImp {get; set;}
-    private static OptionItem NonCrewCanKillNeutral {get; set;}
-    private static OptionItem NonCrewCanKillCoven {get; set;}
+    private static OptionItem KillCooldown { get; set; }
+    private static OptionItem MisfireKillsTarget { get; set; }
+    public static OptionItem ShotLimitOpt { get; private set; }
+    public static OptionItem ShowShotLimit { get; private set; }
+    private static OptionItem CanKillAllAlive { get; set; }
+    private static OptionItem CanKillCoven { get; set; }
+    private static OptionItem MisfireOnAdmired { get; set; }
+    private static OptionItem CanKillNeutrals { get; set; }
+    private static OptionItem CanKillNeutralsMode { get; set; }
+    private static OptionItem CanKillMadmate { get; set; }
+    private static OptionItem CanKillCharmed { get; set; }
+    private static OptionItem CanKillLovers { get; set; }
+    private static OptionItem CanKillSidekicks { get; set; }
+    private static OptionItem CanKillEgoists { get; set; }
+    private static OptionItem CanKillInfected { get; set; }
+    private static OptionItem CanKillContagious { get; set; }
+    private static OptionItem CanKillEnchanted { get; set; }
+    private static OptionItem SidekickSheriffCanGoBerserk { get; set; }
+    private static OptionItem SetNonCrewCanKill { get; set; }
+    private static OptionItem NonCrewCanKillCrew { get; set; }
+    private static OptionItem NonCrewCanKillImp { get; set; }
+    private static OptionItem NonCrewCanKillNeutral { get; set; }
+    private static OptionItem NonCrewCanKillCoven { get; set; }
 
     private float CurrentKillCooldown;
 
@@ -108,7 +108,10 @@ internal class Sheriff : RoleBase
 
     public override bool CanUseKillButton(PlayerControl pc) => IsUseKillButton(pc);
     public static bool IsUseKillButton(PlayerControl pc)
-        => CanKillAllAlive.GetBool() && pc.GetAbilityUseLimit() > 0;
+        => pc != null
+        && pc.IsAlive()
+        && (CanKillAllAlive.GetBool() || GameStates.AlreadyDied)
+        && pc.GetAbilityUseLimit() > 0;
 
     public override bool OnCheckMurderAsKiller(PlayerControl killer, PlayerControl target)
     {
@@ -132,8 +135,8 @@ internal class Sheriff : RoleBase
         return MisfireKillsTarget.GetBool();
     }
 
-    private static bool IsCanKillAddon(PlayerControl player) => 
-        (player.Is(CustomRoles.Madmate) && CanKillMadmate.GetBool()) || 
+    private static bool IsCanKillAddon(PlayerControl player) =>
+        (player.Is(CustomRoles.Madmate) && CanKillMadmate.GetBool()) ||
         (player.Is(CustomRoles.Charmed) && CanKillCharmed.GetBool()) ||
         (player.Is(CustomRoles.Lovers) && CanKillLovers.GetBool()) ||
         (player.Is(CustomRoles.Recruit) && CanKillSidekicks.GetBool()) ||
@@ -146,7 +149,7 @@ internal class Sheriff : RoleBase
     public static bool CanBeKilledBySheriff(PlayerControl player)
     {
         var cRole = player.GetCustomRole();
-        
+
         if (IsCanKillAddon(player)) return true;
         else if (player.Is(CustomRoles.Admired) && MisfireOnAdmired.GetBool()) return false;
         else if (player.Is(CustomRoles.Narc)) return false; //copycat sheriff can still kill narc so this exists

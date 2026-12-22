@@ -79,11 +79,28 @@ public static class ExtendedPlayerControl
 
     public static void CheckConflictedAddOnsFromList(this PlayerControl player, ref List<CustomRoles> addOnList)
     {
-        foreach (var removeAddOns in GetConflictedAddOns(addOnList,
-                     addon => CustomRolesHelper.CheckAddonConfilct(addon, player, checkLimitAddons: false)))
+        var accepted = new List<CustomRoles>();
+
+        foreach (var addon in addOnList.ToArray())
         {
-            Logger.Msg($"{removeAddOns} have conflict, remove from list", $"{player.GetCustomRole()}");
-            addOnList.Remove(removeAddOns);
+            if (!CustomRolesHelper.CheckAddonConfilct(addon, player, checkLimitAddons: false))
+            {
+                Logger.Msg($"{addon} have conflict, remove from list", $"{player.GetCustomRole()}");
+                addOnList.Remove(addon);
+                continue;
+            }
+
+            bool conflictsWithSelected = accepted.Any(existing =>
+                CustomRolesHelper.AddonXorConflicts(existing, addon));
+
+            if (conflictsWithSelected)
+            {
+                Logger.Msg($"{addon} conflicts with an earlier addon, remove from list", $"{player.GetCustomRole()}");
+                addOnList.Remove(addon);
+                continue;
+            }
+
+            accepted.Add(addon);
         }
     }
 
@@ -1241,27 +1258,45 @@ public static class ExtendedPlayerControl
     {
         if (player == null) return string.Empty;
 
-        if (clientData || player == null)
-        {
-            var client = player.GetClient();
+        var client = player.GetClient();
 
-            if (client != null)
+        if (clientData && client != null)
+        {
+            if (Main.AllClientRealNames.TryGetValue(client.Id, out var realname)
+                && !string.IsNullOrWhiteSpace(realname))
             {
-                if (Main.AllClientRealNames.TryGetValue(client.Id, out var realname))
-                {
-                    return realname;
-                }
-                return player.GetClient().PlayerName;
+                return realname;
             }
+
+            if (!string.IsNullOrWhiteSpace(client.PlayerName))
+                return client.PlayerName;
         }
 
-        if (isMeeting && Main.AllPlayerNames.TryGetValue(player.PlayerId, out var meetingName)
-            && !string.IsNullOrEmpty(meetingName))
+        // AllPlayerNames is the host-authoritative name and does not change when
+        // Among Us temporarily changes PlayerControl.name to "Player" during a
+        // shapeshift/name serialization transition.
+        if (Main.AllPlayerNames.TryGetValue(player.PlayerId, out var storedName)
+            && !string.IsNullOrWhiteSpace(storedName)
+            && !string.Equals(storedName, "Player", StringComparison.Ordinal))
         {
-            return meetingName;
+            if (isMeeting || string.IsNullOrWhiteSpace(player.name) || string.Equals(player.name, "Player", StringComparison.Ordinal))
+                return storedName;
         }
 
-        return isMeeting ? player.Data?.PlayerName : player.name;
+        var dataName = player.Data?.PlayerName;
+        if (!string.IsNullOrWhiteSpace(dataName) && !string.Equals(dataName, "Player", StringComparison.Ordinal))
+            return dataName;
+
+        if (!string.IsNullOrWhiteSpace(player.name) && !string.Equals(player.name, "Player", StringComparison.Ordinal))
+            return player.name;
+
+        if (!string.IsNullOrWhiteSpace(storedName))
+            return storedName;
+
+        if (client != null && !string.IsNullOrWhiteSpace(client.PlayerName))
+            return client.PlayerName;
+
+        return string.Empty;
     }
     private static readonly Dictionary<byte, bool> KillButtonCache = [];
     public static bool CanUseKillButton(this PlayerControl pc)
@@ -1518,12 +1553,11 @@ public static class ExtendedPlayerControl
         return !isTargetAlive && (everyoneCanSee || isDoctor || isAutopsy || isGhost && ghostsCanSee || isGravestone);
     }
 
-    // A player who dies during an active meeting has not yet "passed" a meeting.
-    // Keep death-derived information hidden until the next meeting starts, while
-    // preserving the normal behavior for players who were already dead when the
-    // current meeting began.
+    // A player who dies during a meeting must remain hidden until the next
+    // meeting starts. Players who were already dead when the meeting began are
+    // already in DeadPassedMeetingPlayers and remain revealable.
     public static bool CanRevealDeathInfo(byte targetPlayerId)
-        => !GameStates.IsMeeting || Main.DeadPassedMeetingPlayers.Contains(targetPlayerId);
+        => !Main.PlayersDiedInMeeting.Contains(targetPlayerId);
 
     public static bool KnowDeadTeam(this PlayerControl seer, PlayerControl target)
         => CanKnowDeadTeam(seer.Is(CustomRoles.Necroview), target.IsAlive(), CanRevealDeathInfo(target.PlayerId));

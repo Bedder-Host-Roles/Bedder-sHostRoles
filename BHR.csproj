@@ -42,6 +42,9 @@
 		
 		<PackageReference Include="BepInEx.Unity.Common" Version="6.0.0-be.735" />
 		<PackageReference Include="BepInEx.Unity.IL2CPP" Version="6.0.0-be.735" Private="false" ExcludeAssets="runtime;native" />
+
+		<PackageReference Include="FFmpegDotNet" Version="9.9.6" />
+		<PackageReference Include="FFmpegDotNet.bin.gpl.win64" Version="9.1.0" />
 	</ItemGroup>
 
 	<ItemGroup>

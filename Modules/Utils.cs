@@ -400,7 +400,16 @@ public static class Utils
     {
         if (!AmongUsClient.Instance.AmHost || !GameStates.IsInGame) return false;
         var playerId = player.PlayerId;
-        LegacyRpcSenders.SendSyncGeneralOptions(PlayerControl.LocalPlayer.NetId, playerId, player.GetCustomRole(), Main.PlayerStates[playerId].IsDead, Main.PlayerStates[playerId].Disconnected, Main.PlayerStates[playerId].deathReason, Main.AllPlayerKillCooldown[playerId], Main.AllPlayerSpeed[playerId]);
+        LegacyRpcSenders.SendSyncGeneralOptions(
+            PlayerControl.LocalPlayer.NetId,
+            playerId,
+            player.GetCustomRole(),
+            Main.PlayerStates[playerId].IsDead,
+            Main.PlayerStates[playerId].Disconnected,
+            Main.PlayerStates[playerId].deathReason,
+            Main.AllPlayerKillCooldown[playerId],
+            Main.AllPlayerSpeed[playerId],
+            playerId.GetAbilityUseLimit());
         return true;
     }
     public static bool SyncGeneralOptions(this CustomRpcSender sender, PlayerControl player)
@@ -414,6 +423,7 @@ public static class Utils
         sender.WritePacked((int)Main.PlayerStates[player.PlayerId].deathReason);
         sender.Write(Main.AllPlayerKillCooldown[player.PlayerId]);
         sender.Write(Main.AllPlayerSpeed[player.PlayerId]);
+        sender.Write(player.PlayerId.GetAbilityUseLimit());
         sender.EndRpc();
 
         return true;
@@ -788,7 +798,7 @@ public static class Utils
         if (Main.EnableGM.Value) { SendMessage(GetRoleName(CustomRoles.GM) + GetString("GMInfoLong"), PlayerId); }
 
         CustomRolesHelper.AllRoles.DoIf(
-                        role => role.IsEnable() && !role.IsVanilla(), 
+                        role => role.IsEnable() && !role.IsVanilla(),
                         role => SendMessage(GetRoleName(role) + GetRoleChance(role) + GetString(Enum.GetName(typeof(CustomRoles), role) + "InfoLong"), PlayerId));
 
         if (Options.NoGameEnd.GetBool()) { SendMessage(GetString("NoGameEndInfo"), PlayerId); }
@@ -1261,7 +1271,7 @@ public static class Utils
         SendMessage(helpString.ToString(), ID);
     }
 
-    public static bool TempReviveHostRunning {get; set;}
+    public static bool TempReviveHostRunning { get; set; }
     private static Stopwatch TempReviveHostRevertStopwatch = new();
     private static Stopwatch TempReviveHostTimeSinceRevivalStopwatch = new();
     private static string[] CachedLetterOnlyHexColors = [];
@@ -1295,6 +1305,26 @@ public static class Utils
             else
                 title = "\u27a1" + title.Replace("\u2605", "") + "\u2b05";
         }
+    }
+
+    private static string GetStableChatName(PlayerControl sender)
+    {
+        if (sender == null) return string.Empty;
+
+        if (Main.AllPlayerNames.TryGetValue(sender.PlayerId, out var storedName)
+            && !string.IsNullOrWhiteSpace(storedName)
+            && !string.Equals(storedName, "Player", StringComparison.Ordinal))
+            return storedName;
+
+        if (!string.IsNullOrWhiteSpace(sender.Data?.PlayerName)
+            && !string.Equals(sender.Data.PlayerName, "Player", StringComparison.Ordinal))
+            return sender.Data.PlayerName;
+
+        var client = sender.GetClient();
+        if (client != null && !string.IsNullOrWhiteSpace(client.PlayerName))
+            return client.PlayerName;
+
+        return sender.name ?? string.Empty;
     }
 
     private static void SendSetTitleRpc(string title, uint senderNetId, int targetClientId, uint senderDataNetId, CustomRpcSender writer) => SendSetNameRpc(title, senderNetId, targetClientId, senderDataNetId, writer);
@@ -1458,7 +1488,7 @@ public static class Utils
 
                 Logger.Info($"Set sender name to {sender.GetRealName()}; TempTitle2", nameof(SendMessage));
                 SendSetNameRpc(
-                    Main.AllPlayerNames.GetValueOrDefault(sender.PlayerId, string.Empty),
+                    GetStableChatName(sender),
                     sender.NetId,
                     targetClientId,
                     sender.Data.NetId,
@@ -1512,7 +1542,7 @@ public static class Utils
         else
         {
             Logger.Info($"Set sender name to {sender.GetRealName()}; Shortened", nameof(SendMessage));
-            SendSetNameRpc(Main.AllPlayerNames.GetValueOrDefault(sender.PlayerId, string.Empty), sender.NetId, targetClientId, sender.Data.NetId, writer);
+            SendSetNameRpc(GetStableChatName(sender), sender.NetId, targetClientId, sender.Data.NetId, writer);
 
             if (!multiple) writer.SendMessage();
             else RestartMessageIfTooLong(ref writer, sendOption);
@@ -1792,7 +1822,7 @@ public static class Utils
             int fullRpcSizeLimit = Options.MessageRpcSizeLimit.GetInt();
             int textRpcSize = text.Length * 2;
             int titleRpcSize = title.Length * 2 + 4;
-            int resetNameRpcSize = sender.Data.PlayerName.Length * 2 + 4;
+            int resetNameRpcSize = GetStableChatName(sender).Length * 2 + 4;
             int fullRpcSize = textRpcSize + titleRpcSize + resetNameRpcSize;
 
             if (!noSplit)
@@ -1868,7 +1898,7 @@ public static class Utils
             if ((noSplit && final) || (!noSplit && (!noNumberSplit || numberSplitFinal)))
             {
                 Logger.Info($"Set sender name to {sender.GetRealName()}; Final", "SendMessage");
-                SendSetNameRpc(Main.AllPlayerNames.GetValueOrDefault(sender.PlayerId, string.Empty), sender.NetId, targetClientId, sender.Data.NetId, writer);
+                SendSetNameRpc(GetStableChatName(sender), sender.NetId, targetClientId, sender.Data.NetId, writer);
 
                 if (!multiple) writer.SendMessage();
                 else RestartMessageIfTooLong(ref writer, sendOption);
@@ -2498,8 +2528,8 @@ public static class Utils
         {
             if (seer.IsAlive() && target.IsAlive() && (seer.Is(CustomRoles.NiceGuesser) || seer.Is(CustomRoles.EvilGuesser) ||
                     (seer.Is(CustomRoles.Guesser) && !seer.Is(CustomRoles.Inspector) && !seer.Is(CustomRoles.Swapper) && !seer.Is(CustomRoles.Lookout))))
-                    
-                    TargetPlayerName = ColorString(GetRoleColor(seer.GetCustomRole()), target.PlayerId.ToString()) + " " + TargetPlayerName;
+
+                TargetPlayerName = ColorString(GetRoleColor(seer.GetCustomRole()), target.PlayerId.ToString()) + " " + TargetPlayerName;
         }
     }
     private static void BuildTargetSuffix(PlayerControl seer, PlayerControl target, bool isForMeeting, RoleBase seerRoleClass)

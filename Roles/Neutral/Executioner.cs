@@ -16,17 +16,17 @@ internal class Executioner : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.NeutralEvil;
     //==================================================================\\
 
-    private static OptionItem CanTargetImpostor {get; set;}
-    private static OptionItem CanTargetNeutralKiller {get; set;}
-    private static OptionItem CanTargetNeutralBenign {get; set;}
-    private static OptionItem CanTargetNeutralEvil {get; set;}
-    private static OptionItem CanTargetNeutralChaos {get; set;}
-    private static OptionItem CanTargetNeutralPariah {get; set;}
-    private static OptionItem CanTargetNeutralApocalypse {get; set;}
-    private static OptionItem CanTargetCoven {get; set;}
-    public static OptionItem KnowTargetRole {get; private set;}
-    private static OptionItem ChangeRolesAfterTargetKilled {get; set;}
-    private static OptionItem RevealExeTargetUponEjection {get; set;}
+    private static OptionItem CanTargetImpostor { get; set; }
+    private static OptionItem CanTargetNeutralKiller { get; set; }
+    private static OptionItem CanTargetNeutralBenign { get; set; }
+    private static OptionItem CanTargetNeutralEvil { get; set; }
+    private static OptionItem CanTargetNeutralChaos { get; set; }
+    private static OptionItem CanTargetNeutralPariah { get; set; }
+    private static OptionItem CanTargetNeutralApocalypse { get; set; }
+    private static OptionItem CanTargetCoven { get; set; }
+    public static OptionItem KnowTargetRole { get; private set; }
+    private static OptionItem ChangeRolesAfterTargetKilled { get; set; }
+    private static OptionItem RevealExeTargetUponEjection { get; set; }
 
     public static readonly HashSet<byte> TargetList = [];
     private byte TargetId;
@@ -125,7 +125,7 @@ internal class Executioner : RoleBase
 
     private static bool IsValidTarget(PlayerControl executioner, PlayerControl target)
     {
-        return !(executioner.PlayerId == target.PlayerId || 
+        return !(executioner.PlayerId == target.PlayerId ||
             (!CanTargetImpostor.GetBool() && target.Is(Custom_Team.Impostor)) ||
             (!CanTargetNeutralApocalypse.GetBool() && target.GetCustomRole().IsNA()) ||
             (!CanTargetNeutralKiller.GetBool() && target.GetCustomRole().IsNK()) ||
@@ -242,10 +242,15 @@ internal class Executioner : RoleBase
     }
     public override string GetMarkOthers(PlayerControl seer, PlayerControl seen, bool isForMeeting = false)
     {
+        // Do not leak the executioner's target marker when the target-knowledge
+        // option is disabled. The marker must follow the same visibility rule as
+        // the role's target information.
+        if (!KnowTargetRole.GetBool() || seer == null || seen == null)
+            return string.Empty;
+
         if ((!seer.IsAlive() || seer.Is(CustomRoles.Executioner)) && IsTarget(seen.PlayerId))
-        {
             return Utils.ColorString(Utils.GetRoleColor(CustomRoles.Executioner), "♦");
-        }
+
         return string.Empty;
     }
 
