@@ -16,9 +16,9 @@ public class PlayerState(byte playerId)
     public readonly byte PlayerId = playerId;
     public RoleBase RoleClass {get;set;} = new DefaultSetup();
     public CustomRoles MainRole {get;set;} = CustomRoles.NotAssigned;
-    public List<CustomRoles> SubRoles {get; set;} = [];
+    public List<CustomRoles> SubRoles {get;set;} = [];
 #pragma warning disable IDE1006 // Naming Styles
-    public CountTypes countTypes {get; set;} = CountTypes.OutOfGame;
+    public CountTypes countTypes {get;set;} = CountTypes.OutOfGame;
 #pragma warning restore IDE1006 // Naming Styles
     public bool IsDead {get;set;} = false;
     public bool Disconnected {get;set;} = false;
