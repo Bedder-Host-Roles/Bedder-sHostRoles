@@ -272,18 +272,19 @@ public static class RPCHandlerPatch
         }
 
         List<OptionItem> listOptions = [];
-        List<OptionItem> allOptionsList = [.. OptionItem.FastOptions.OrderBy(kv => kv.Key).Select(kv => kv.Value)];
 
+        // The sender serializes AllOptions in registration order. FastOptions is
+        // keyed by option ID, so sorting that dictionary can produce a different
+        // order and apply settings to the wrong options.
         var startAmount = reader.ReadPackedInt32();
         var lastAmount = reader.ReadPackedInt32();
 
         var countAllOptions = OptionItem.AllOptions.Count;
+        startAmount = Math.Max(0, startAmount);
+        lastAmount = Math.Min(lastAmount, countAllOptions - 1);
 
-        // Add Options
-        for (var option = startAmount; option < countAllOptions && option <= lastAmount; option++)
-        {
-            listOptions.Add(allOptionsList[option]);
-        }
+        for (var option = startAmount; option <= lastAmount; option++)
+            listOptions.Add(OptionItem.AllOptions[option]);
 
         var countOptions = listOptions.Count;
         Logger.Msg($"Handling StartAmount/LastAmount: {startAmount}/{lastAmount} :--: ListOptionsCount/AllOptions: {countOptions}/{countAllOptions}", "CustomRPC.SyncCustomSettings");
@@ -842,8 +843,16 @@ internal static class RPC
         if (client == null || client.Character == null || !Main.PlayerVersions.ContainsKey(targetId)) return;
 
         int amount = OptionItem.AllOptions.Count;
-        int divideBy = amount / 10;
-        for (var i = 0; i <= 10; i++) SyncOptionsBetween(i * divideBy, (i + 1) * divideBy, targetId);
+        if (amount <= 0) return;
+
+        // Keep chunks deterministic and non-overlapping. The old loop sent an
+        // extra chunk and could address beyond the end of the option list.
+        int chunkSize = Math.Max(1, (int)Math.Ceiling(amount / 10d));
+        for (int start = 0; start < amount; start += chunkSize)
+        {
+            int end = Math.Min(amount - 1, start + chunkSize - 1);
+            SyncOptionsBetween(start, end, targetId);
+        }
     }
 
     static void SyncOptionsBetween(int startAmount, int lastAmount, int targetId = -1)
@@ -859,8 +868,9 @@ internal static class RPC
         int amountAllOptions = OptionItem.AllOptions.Count;
 
         MessageWriter writer = AmongUsClient.Instance.StartRpcImmediately(PlayerControl.LocalPlayer.NetId, (byte)CustomRPC.SyncCustomSettings, SendOption.Reliable, targetId);
-        writer.Write(startAmount);
-        writer.Write(lastAmount);
+        writer.Write(false); // isSingle = false
+        writer.WritePacked(startAmount);
+        writer.WritePacked(lastAmount);
 
         List<OptionItem> listOptions = [];
 
