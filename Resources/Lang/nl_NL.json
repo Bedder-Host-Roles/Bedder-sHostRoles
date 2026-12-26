@@ -3957,5 +3957,13 @@
   "ChiefOfPoliceKillButtonText": "Recruitment",
   "PolicPreventRecruitNonKiller": "Prevent recruit players without Kill button",
   "PolicSuidiceWhenTargetNotKiller": "Suicides when recruit a non-Killer or non-<color=#8cffff>Crewmate</color>",
-  "PolicPassConverted": "Can pass Converted Add-on to <color=#ffb347>Sheriff</color>"
+  "PolicPassConverted": "Can pass Converted Add-on to <color=#ffb347>Sheriff</color>",
+  "Goose": "Gans",
+  "GooseInfo": "Tok naar spelers om ze te ergeren",
+  "GooseInfoLong": "(Bemanningsleden):\\nAls Gans kun je naar spelers toeteren om ze te ergeren. Je kunt ze meeslepen en voorkomen dat ze hun vaardigheden gebruiken terwijl je naar ze toetert.",
+  "GooseAbductTimerLimit": "Tijdslimiet voor ontvoering",
+  "GooseSpeedDuringDrag": "Snelheid tijdens slepen",
+  "GooseVictimCanUseAbilities": "Slachtoffer kan vaardigheden gebruiken",
+  "GooseKillButtonText": "Slepen",
+  "GooseTimerText": "Timer"
 }

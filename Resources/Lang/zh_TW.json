@@ -3957,5 +3957,13 @@
   "ChiefOfPoliceKillButtonText": "招募",
   "PolicPreventRecruitNonKiller": "防止招募沒有擊殺按鈕的玩家",
   "PolicSuidiceWhenTargetNotKiller": "當招募到非<color=#8cffff>船員</color>或非帶刀玩家時自殺",
-  "PolicPassConverted": "可以傳遞被招募的附加職業給<color=#ffb347>警長</color>"
+  "PolicPassConverted": "可以傳遞被招募的附加職業給<color=#ffb347>警長</color>",
+  "Goose": "鵝",
+  "GooseInfo": "對玩家鳴叫來騷擾他們",
+  "GooseInfoLong": "（船員）：\\n作為鵝，你可以對玩家鳴叫來騷擾他們。你可以拖曳他們，並在鳴叫時讓他們無法使用技能。",
+  "GooseAbductTimerLimit": "拖曳時間上限",
+  "GooseSpeedDuringDrag": "拖曳時速度",
+  "GooseVictimCanUseAbilities": "被拖曳者可以使用技能",
+  "GooseKillButtonText": "拖曳",
+  "GooseTimerText": "計時器"
 }

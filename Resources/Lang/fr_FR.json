@@ -3957,5 +3957,13 @@
   "ChiefOfPoliceKillButtonText": "Recruitment",
   "PolicPreventRecruitNonKiller": "Prevent recruit players without Kill button",
   "PolicSuidiceWhenTargetNotKiller": "Suicides when recruit a non-Killer or non-<color=#8cffff>Crewmate</color>",
-  "PolicPassConverted": "Can pass Converted Add-on to <color=#ffb347>Sheriff</color>"
+  "PolicPassConverted": "Can pass Converted Add-on to <color=#ffb347>Sheriff</color>",
+  "Goose": "Oie",
+  "GooseInfo": "Klaxonne les joueurs pour les agacer",
+  "GooseInfoLong": "(Équipage) :\\nEn tant qu’Oie, tu peux klaxonner sur les joueurs pour les agacer. Tu peux les traîner et les empêcher d’utiliser leurs capacités pendant que tu les klaxonnes.",
+  "GooseAbductTimerLimit": "Limite de temps d’enlèvement",
+  "GooseSpeedDuringDrag": "Vitesse pendant le déplacement",
+  "GooseVictimCanUseAbilities": "La victime peut utiliser ses capacités",
+  "GooseKillButtonText": "Traîner",
+  "GooseTimerText": "Minuteur"
 }

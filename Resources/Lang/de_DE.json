@@ -3959,5 +3959,13 @@
   "ChiefOfPoliceKillButtonText": "Rekrutierung",
   "PolicPreventRecruitNonKiller": "Prevent recruit players without Kill button",
   "PolicSuidiceWhenTargetNotKiller": "Suicides when recruit a non-Killer or non-<color=#8cffff>Crewmate</color>",
-  "PolicPassConverted": "Can pass Converted Add-on to <color=#ffb347>Sheriff</color>"
+  "PolicPassConverted": "Can pass Converted Add-on to <color=#ffb347>Sheriff</color>",
+  "Goose": "Gans",
+  "GooseInfo": "Spieler anhupen, um sie zu nerven",
+  "GooseInfoLong": "(Crewmates):\\nAls Gans kannst du Spieler anhupen, um sie zu nerven. Du kannst sie herumziehen und sie daran hindern, ihre Fähigkeiten zu benutzen, während du sie anhupst.",
+  "GooseAbductTimerLimit": "Zeitlimit für Entführung",
+  "GooseSpeedDuringDrag": "Geschwindigkeit beim Ziehen",
+  "GooseVictimCanUseAbilities": "Opfer kann Fähigkeiten benutzen",
+  "GooseKillButtonText": "Ziehen",
+  "GooseTimerText": "Timer"
 }

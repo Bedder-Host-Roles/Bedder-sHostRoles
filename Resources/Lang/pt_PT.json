@@ -3957,5 +3957,13 @@
   "ChiefOfPoliceKillButtonText": "Recruitment",
   "PolicPreventRecruitNonKiller": "Prevent recruit players without Kill button",
   "PolicSuidiceWhenTargetNotKiller": "Suicides when recruit a non-Killer or non-<color=#8cffff>Crewmate</color>",
-  "PolicPassConverted": "Can pass Converted Add-on to <color=#ffb347>Sheriff</color>"
+  "PolicPassConverted": "Can pass Converted Add-on to <color=#ffb347>Sheriff</color>",
+  "Goose": "Ganso",
+  "GooseInfo": "Buzina para os jogadores para os irritar",
+  "GooseInfoLong": "(Tripulantes):\\nComo Ganso, podes buzinar para os jogadores para os irritar. Podes arrastá-los e impedi-los de usar as suas habilidades enquanto buzinas para eles.",
+  "GooseAbductTimerLimit": "Limite de tempo do rapto",
+  "GooseSpeedDuringDrag": "Velocidade durante o arrasto",
+  "GooseVictimCanUseAbilities": "A vítima pode usar habilidades",
+  "GooseKillButtonText": "Arrastar",
+  "GooseTimerText": "Temporizador"
 }

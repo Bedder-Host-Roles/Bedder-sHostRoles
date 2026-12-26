@@ -3957,5 +3957,13 @@
   "ChiefOfPoliceKillButtonText": "Recruitment",
   "PolicPreventRecruitNonKiller": "Prevent recruit players without Kill button",
   "PolicSuidiceWhenTargetNotKiller": "Suicides when recruit a non-Killer or non-<color=#8cffff>Crewmate</color>",
-  "PolicPassConverted": "Can pass Converted Add-on to <color=#ffb347>Sheriff</color>"
+  "PolicPassConverted": "Can pass Converted Add-on to <color=#ffb347>Sheriff</color>",
+  "Goose": "Gansa",
+  "GooseInfo": "Bumusina sa mga manlalaro para inisin sila",
+  "GooseInfoLong": "(Mga Crewmate):\\nBilang Gansa, maaari kang bumusina sa mga manlalaro para inisin sila. Maaari mo silang hilahin at pigilan silang gumamit ng kanilang mga kakayahan habang bumubusina ka sa kanila.",
+  "GooseAbductTimerLimit": "Limitasyon ng Oras ng Pagdukot",
+  "GooseSpeedDuringDrag": "Bilis Habang Humihila",
+  "GooseVictimCanUseAbilities": "Maaaring Gumamit ng Kakayahan ang Biktima",
+  "GooseKillButtonText": "Hilahin",
+  "GooseTimerText": "Timer"
 }

@@ -3678,5 +3678,13 @@
   "PlagueDoctorInfectDistance": "Infect Distance",
   "PlagueDoctorCanInfectSelf": "Can Infect Self",
   "PlagueDoctorCanInfectVent": "Can Infect While In Vent",
-  "WinnerRoleText.PlagueDoctor": "Plague Scientist Wins!"
+  "WinnerRoleText.PlagueDoctor": "Plague Scientist Wins!",
+  "Goose": "Gé",
+  "GooseInfo": "Géim ar imreoirí chun cur isteach orthu",
+  "GooseInfoLong": "(Comhaltaí Criú):\\nMar Ghé, is féidir leat géim a dhéanamh ar imreoirí chun cur isteach orthu. Is féidir leat iad a tharraingt timpeall agus cosc a chur orthu a gcumais a úsáid agus tú ag géim orthu.",
+  "GooseAbductTimerLimit": "Teorainn Ama Fuadaithe",
+  "GooseSpeedDuringDrag": "Luas le linn Tarraingthe",
+  "GooseVictimCanUseAbilities": "Is Féidir leis an Íospartach Cumais a Úsáid",
+  "GooseKillButtonText": "Tarraing",
+  "GooseTimerText": "Amadóir"
 }

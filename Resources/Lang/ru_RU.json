@@ -3957,5 +3957,13 @@
   "ChiefOfPoliceKillButtonText": "Нанять",
   "PolicPreventRecruitNonKiller": "Предотвратить вербовку у игроков без кнопки убийства",
   "PolicSuidiceWhenTargetNotKiller": "Самоубийство при вербовке не-убийцы или <color=#8cffff>Члена Экипажа</color> не-убийцы",
-  "PolicPassConverted": "Может передать превращённый атрибут <color=#ffb347>Шерифу</color>"
+  "PolicPassConverted": "Может передать превращённый атрибут <color=#ffb347>Шерифу</color>",
+  "Goose": "Гусь",
+  "GooseInfo": "Гогочи на игроков, чтобы досаждать им",
+  "GooseInfoLong": "(Мирные):\\nИграя за Гуся, ты можешь гоготать на игроков, чтобы досаждать им. Ты можешь таскать их за собой и не давать им использовать способности, пока гогочешь на них.",
+  "GooseAbductTimerLimit": "Лимит времени похищения",
+  "GooseSpeedDuringDrag": "Скорость при перетаскивании",
+  "GooseVictimCanUseAbilities": "Жертва может использовать способности",
+  "GooseKillButtonText": "Тащить",
+  "GooseTimerText": "Таймер"
 }

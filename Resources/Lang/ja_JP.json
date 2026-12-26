@@ -3957,5 +3957,13 @@
   "ChiefOfPoliceKillButtonText": "リクルート",
   "PolicPreventRecruitNonKiller": "Prevent recruit players without Kill button",
   "PolicSuidiceWhenTargetNotKiller": "Suicides when recruit a non-Killer or non-<color=#8cffff>Crewmate</color>",
-  "PolicPassConverted": "Can pass Converted Add-on to <color=#ffb347>Sheriff</color>"
+  "PolicPassConverted": "Can pass Converted Add-on to <color=#ffb347>Sheriff</color>",
+  "Goose": "ガチョウ",
+  "GooseInfo": "プレイヤーに鳴いて嫌がらせをする",
+  "GooseInfoLong": "（クルーメイト）：\\nガチョウとして、プレイヤーに鳴いて嫌がらせをすることができます。プレイヤーを引きずり回し、鳴いている間は能力を使えなくすることができます。",
+  "GooseAbductTimerLimit": "連れ去り時間制限",
+  "GooseSpeedDuringDrag": "引きずり中の速度",
+  "GooseVictimCanUseAbilities": "被害者は能力を使用できる",
+  "GooseKillButtonText": "引きずる",
+  "GooseTimerText": "タイマー"
 }
