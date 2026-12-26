@@ -12,11 +12,11 @@ public class Lovers : IAddon
     public AddonTypes Type => AddonTypes.Misc;
     private static readonly List<(byte, byte)> loverPairs = [];
     private static readonly Dictionary<(byte, byte), bool> hasHeartbreak = [];
-    public static byte LoverlessId {get; set;} = byte.MaxValue;
+    public static byte LoverlessId { get; set; } = byte.MaxValue;
     public static bool IsEnable => loverPairs.Any();
 
-    public static OptionItem LoverKnowRoles {get; private set;}
-    public static OptionItem LoverSuicide {get; private set;}
+    public static OptionItem LoverKnowRoles { get; private set; }
+    public static OptionItem LoverSuicide { get; private set; }
     public void SetupCustomOption()
     {
         var spawnOption = StringOptionItem.Create(Id, "Lovers", EnumHelper.GetAllNames<RatesZeroOne>(), 0, TabGroup.Addons, false).SetColor(Utils.GetRoleColor(CustomRoles.Lovers))
@@ -71,10 +71,26 @@ public class Lovers : IAddon
     public void Init()
     {
         loverPairs.Clear();
+        hasHeartbreak.Clear();
         LoverlessId = byte.MaxValue;
     }
     public void Add(byte playerId, bool gameIsLoading = true)
     {
+        // A player may only belong to one Lover pair, and can never be
+        // paired with themselves. This also protects against duplicate
+        // SetSubRole calls during role/add-on synchronisation.
+        if (loverPairs.Any(pair => pair.Item1 == playerId || pair.Item2 == playerId))
+        {
+            Logger.Warn($"Ignoring duplicate Lovers assignment for player {playerId}.", "Lovers.Add");
+            return;
+        }
+
+        if (LoverlessId == playerId)
+        {
+            Logger.Warn($"Ignoring duplicate unpaired Lovers assignment for player {playerId}.", "Lovers.Add");
+            return;
+        }
+
         if (LoverlessId == byte.MaxValue)
         {
             LoverlessId = playerId;
@@ -82,8 +98,9 @@ public class Lovers : IAddon
             return;
         }
 
-        loverPairs.Add((LoverlessId, playerId));
-        hasHeartbreak.Add((LoverlessId, playerId), false);
+        var pair = (LoverlessId, playerId);
+        loverPairs.Add(pair);
+        hasHeartbreak[pair] = false;
 
         LoverlessId = byte.MaxValue;
 

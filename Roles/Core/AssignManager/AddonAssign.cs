@@ -113,10 +113,10 @@ public static class AddonAssign
                 // Set Add-on
                 Main.PlayerStates[player.PlayerId].SetSubRole(addon);
                 Logger.Info($"Registered Add-on: {player?.Data?.PlayerName} = {player.GetCustomRole()} + {addon}", $"Assign {addon}");
-                
+
                 addonsList.Remove(addon);
             }
-            
+
         }
 
         // Assign add-ons
@@ -137,11 +137,28 @@ public static class AddonAssign
             if (!allPlayers.Any()) return;
             var count = Math.Clamp(RawCount, 0, allPlayers.Count);
             if (RawCount == -1) count = Math.Clamp(role.GetCount(), 0, allPlayers.Count);
+
+            // Lovers must always be assigned as complete pairs. If fewer than
+            // two eligible players are available, do not leave one player
+            // holding an incomplete Lover assignment.
+            if (role == CustomRoles.Lovers)
+            {
+                int completePairCount = count - (count % 2);
+                if (completePairCount != count)
+                {
+                    Logger.Warn(
+                        $"Requested {count} Lovers assignments, but only {completePairCount} can form complete pairs. The unmatched assignment was skipped.",
+                        "AssignSubRoles:Lovers");
+                }
+
+                count = completePairCount;
+            }
+
             if (count <= 0) return;
             for (var i = 0; i < count; i++)
             {
                 // if the number of all players is 0
-                if (!allPlayers.Any()) 
+                if (!allPlayers.Any())
                 {
                     if (role == CustomRoles.Lovers && i % 2 != 0) Logger.Warn("Odd number of lovers assigned.", "AssignSubRoles:Lovers");
                     return;
