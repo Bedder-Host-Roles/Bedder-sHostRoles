@@ -1175,7 +1175,7 @@ internal static class MeetingHudStartPatch
     {
         SoundManager.Instance.ChangeAmbienceVolume(0f);
         if (!InitializeGuessTextTemplate(__instance)) return;
-        if (!GameStates.IsModHost) return;
+        if (!AmongUsClient.Instance.AmHost && !GameStates.IsModHost) return;
 
         // MeetingHud can retain a stale AmDead flag. Rebuild the displayed
         // state from the authoritative player state before adding BHR UI.
@@ -1616,7 +1616,7 @@ internal static class MeetingHudUpdatePatch
         if (bufferTime < 0 && __instance.discussionTimer > 0)
         {
             bufferTime = 10;
-            if (GameStates.IsModHost && Time.time >= nextPlayerInfoUpdate)
+            if ((AmongUsClient.Instance.AmHost || GameStates.IsModHost) && Time.time >= nextPlayerInfoUpdate)
             {
                 MeetingHudStartPatch.RefreshMeetingPlayerInfo(__instance);
                 nextPlayerInfoUpdate = Time.time + 1f;
