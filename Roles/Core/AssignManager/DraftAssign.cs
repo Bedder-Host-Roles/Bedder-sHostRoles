@@ -927,9 +927,9 @@ public class RoleDeck
 
 public class RoleSlot(HashSet<RoleBucket> buckets, HashSet<CustomRoles> roles)
 {
-    public HashSet<RoleBucket> Buckets { get; set; } = buckets;
-    public HashSet<CustomRoles> Roles { get; set; } = roles;
-    public List<RoleAssign.RoleAssignType> Types { get; set; } = [];
+    public HashSet<RoleBucket> Buckets  {get;set;} = buckets;
+    public HashSet<CustomRoles> Roles {get;set;} = roles;
+    public List<RoleAssign.RoleAssignType> Types {get;set;} = [];
 
     public List<string> GetStrings()
     {

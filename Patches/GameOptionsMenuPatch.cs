@@ -12,15 +12,15 @@ namespace BHR;
 // Thanks: https://github.com/Yumenopai/TownOfHost_Y/blob/main/Patches/GameOptionsMenuPatch.cs
 public static class ModGameOptionsMenu
 {
-    public static int TabIndex { get; set; } = 0;
-    public static ConcurrentDictionary<int, int> OptionList { get; set; } = new();
-    public static ConcurrentDictionary<int, OptionBehaviour> BehaviourList { get; set; } = new();
-    public static ConcurrentDictionary<int, CategoryHeaderMasked> CategoryHeaderList { get; set; } = new();
+    public static int TabIndex {get;set;} = 0;
+    public static ConcurrentDictionary<int, int> OptionList {get;set;} = new();
+    public static ConcurrentDictionary<int, OptionBehaviour> BehaviourList {get;set;} = new();
+    public static ConcurrentDictionary<int, CategoryHeaderMasked> CategoryHeaderList {get;set;} = new();
 }
 [HarmonyPatch(typeof(GameOptionsMenu))]
 public static class GameOptionsMenuPatch
 {
-    public static GameOptionsMenu Instance { get; set; }
+    public static GameOptionsMenu Instance {get;set;}
     [HarmonyPatch(nameof(GameOptionsMenu.Initialize)), HarmonyPrefix]
     private static bool InitializePrefix(GameOptionsMenu __instance)
     {

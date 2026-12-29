@@ -50,12 +50,12 @@ public class Main : BasePlugin
     public static readonly string ModColor = "#75f580";
     public static readonly bool AllowPublicRoom = true;
 
-    public static HashAuth DebugKeyAuth { get; private set; }
+    public static HashAuth DebugKeyAuth {get;private set;}
     public const string DebugKeyHash = "c0fd562955ba56af3ae20d7ec9e64c664f0facecef4b3e366e109306adeae29d";
     public const string DebugKeySalt = "59687b";
-    public static string FileHash { get; private set; } = "";
+    public static string FileHash {get;private set;} = "";
 
-    public static ConfigEntry<string> DebugKeyInput { get; private set; }
+    public static ConfigEntry<string> DebugKeyInput {get;private set;}
 
     public const string PluginGuid = "com.batmenzdw.bedderhostroles";
     public const string PluginGuid4 = "90759289-1d0d-494b-b36c-839f93ae0df1"; // for matchmaking token
@@ -98,9 +98,9 @@ public class Main : BasePlugin
     public static readonly bool ShowDonationButton = false;
     public static readonly string DonationInviteUrl = "WIP";
 
-    public Harmony Harmony { get; } = new Harmony(PluginGuid);
-    public static Version Version { get; } = Version.Parse(PluginVersion);
-    public static BepInEx.Logging.ManualLogSource Logger { get; set; }
+    public Harmony Harmony {get;} = new Harmony(PluginGuid);
+    public static Version Version {get;} = Version.Parse(PluginVersion);
+    public static BepInEx.Logging.ManualLogSource Logger {get;set;}
     public static bool HasArgumentException {get;set;} = false;
     public static string ExceptionMessage {get;set;}
     public static bool ExceptionMessageIsShown {get;set;} = false;
@@ -140,22 +140,22 @@ public class Main : BasePlugin
     public static Dictionary<int, PlayerVersion> PlayerVersions {get;set;} = [];
     public static BAUPlayersData BAUPlayers {get;set;} = new();
     //Preset Name Options
-    public static ConfigEntry<string> Preset1 {get; private set;}
-    public static ConfigEntry<string> Preset2 {get; private set;}
-    public static ConfigEntry<string> Preset3 {get; private set;}
-    public static ConfigEntry<string> Preset4 {get; private set;}
-    public static ConfigEntry<string> Preset5 {get; private set;}
+    public static ConfigEntry<string> Preset1 {get;private set;}
+    public static ConfigEntry<string> Preset2 {get;private set;}
+    public static ConfigEntry<string> Preset3 {get;private set;}
+    public static ConfigEntry<string> Preset4 {get;private set;}
+    public static ConfigEntry<string> Preset5 {get;private set;}
     //Other Configs
-    public static ConfigEntry<string> WebhookURL {get; private set;}
-    public static ConfigEntry<string> BetaBuildURL {get; private set;}
-    public static ConfigEntry<float> LastKillCooldown {get; private set;}
-    public static ConfigEntry<float> LastShapeshifterCooldown {get; private set;}
-    public static ConfigEntry<float> LastGuardianAngelCooldown {get; private set;}
-    public static ConfigEntry<float> PlayerSpawnTimeOutCooldown {get; private set;}
+    public static ConfigEntry<string> WebhookURL {get;private set;}
+    public static ConfigEntry<string> BetaBuildURL {get;private set;}
+    public static ConfigEntry<float> LastKillCooldown {get;private set;}
+    public static ConfigEntry<float> LastShapeshifterCooldown {get;private set;}
+    public static ConfigEntry<float> LastGuardianAngelCooldown {get;private set;}
+    public static ConfigEntry<float> PlayerSpawnTimeOutCooldown {get;private set;}
 
     public static OptionBackupData RealOptionsData {get;set;}
 
-    public static Dictionary<byte, PlayerState> PlayerStates { get; set; } = [];
+    public static Dictionary<byte, PlayerState> PlayerStates {get;set;} = [];
     public static readonly Dictionary<byte, string> AllPlayerNames = [];
     public static readonly Dictionary<int, string> AllClientRealNames = [];
     public static readonly Dictionary<byte, CustomRoles> AllPlayerCustomRoles = [];
@@ -258,7 +258,7 @@ public class Main : BasePlugin
                         && !Pelican.IsEaten(pc.PlayerId));
     }
 
-    public static Main Instance {get; private set;}
+    public static Main Instance {get;private set;}
 
     public static string OverrideWelcomeMsg {get;set;} = "";
     public static int HostClientId {get;set;}

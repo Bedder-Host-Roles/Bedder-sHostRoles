@@ -627,13 +627,13 @@ public static class GuessManager
     }
 
     public const int MaxOneScreenRole = 40;
-    public static int Page { get; set; }
-    public static PassiveButton ExitButton { get; set; }
-    public static GameObject guesserUI { get; set; }
+    public static int Page {get;set;}
+    public static PassiveButton ExitButton {get;set;}
+    public static GameObject guesserUI {get;set;}
     private static Dictionary<Custom_Team, List<Transform>> RoleButtons;
     private static Dictionary<Custom_Team, SpriteRenderer> RoleSelectButtons;
     private static List<SpriteRenderer> PageButtons;
-    public static Custom_Team currentTeamType { get; set; }
+    public static Custom_Team currentTeamType {get;set;}
     static void GuesserSelectRole(Custom_Team Role, bool SetPage = true)
     {
         currentTeamType = Role;
@@ -657,7 +657,7 @@ public static class GuessManager
         }
     }
 
-    public static TextMeshPro textTemplate { get; set; }
+    public static TextMeshPro textTemplate {get;set;}
     static void GuesserOnClick(byte playerId, MeetingHud __instance)
     {
         var pc = Utils.GetPlayerById(playerId);

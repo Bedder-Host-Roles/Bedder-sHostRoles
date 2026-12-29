@@ -18,14 +18,14 @@ internal class ChiefOfPolice : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.CrewmatePower;
     //==================================================================\\
 
-    private static OptionItem SkillCooldown { get; set; }
-    private static OptionItem CanRecruitImpostor { get; set; }
-    private static OptionItem CanRecruitNeutral { get; set; }
-    private static OptionItem CanRecruitCoven { get; set; }
-    private static OptionItem ChiefOfPoliceCanSeePolice { get; set; }
-    private static OptionItem PreventRecruitNonKiller { get; set; }
-    private static OptionItem SuidiceWhenTargetNotKiller { get; set; }
-    private static OptionItem PassConverted { get; set; }
+    private static OptionItem SkillCooldown {get;set;}
+    private static OptionItem CanRecruitImpostor {get;set;}
+    private static OptionItem CanRecruitNeutral {get;set;}
+    private static OptionItem CanRecruitCoven {get;set;}
+    private static OptionItem ChiefOfPoliceCanSeePolice {get;set;}
+    private static OptionItem PreventRecruitNonKiller {get;set;}
+    private static OptionItem SuidiceWhenTargetNotKiller {get;set;}
+    private static OptionItem PassConverted {get;set;}
     private static readonly HashSet<byte> EmpoweredChiefs = [];
     public static bool IsSheriffEmpowered(PlayerControl pc) => pc != null && EmpoweredChiefs.Contains(pc.PlayerId);
     public static bool ChiefOfPoliceCanSeePoliceEnabled => ChiefOfPoliceCanSeePolice?.GetBool() ?? false;

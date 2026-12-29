@@ -19,23 +19,23 @@ public abstract class OptionItem
     #endregion
 
     // Constructor variables
-    public int Id { get; }
-    public string Name { get; }
-    public int DefaultValue { get; }
-    public TabGroup Tab { get; }
-    public bool IsSingleValue { get; }
+    public int Id {get;}
+    public string Name {get;}
+    public int DefaultValue {get;}
+    public TabGroup Tab {get;}
+    public bool IsSingleValue {get;}
 
     // Nullable/Empty Variables
-    public Color NameColor { get; protected set; }
-    public OptionFormat ValueFormat { get; protected set; }
-    public CustomGameMode GameMode { get; protected set; }
-    public CustomGameMode HideOptionInFFA { get; protected set; }
-    public CustomGameMode HideOptionInHnS { get; protected set; }
-    public CustomGameMode HideOptionInSpeedRun { get; protected set; }
-    public bool IsHeader { get; protected set; }
-    public bool IsHidden { get; protected set; }
-    public bool IsText { get; protected set; }
-    public bool IsVanillaText { get; protected set; }
+    public Color NameColor {get;protected set;}
+    public OptionFormat ValueFormat {get;protected set;}
+    public CustomGameMode GameMode {get;protected set;}
+    public CustomGameMode HideOptionInFFA {get;protected set;}
+    public CustomGameMode HideOptionInHnS {get;protected set;}
+    public CustomGameMode HideOptionInSpeedRun {get;protected set;}
+    public bool IsHeader {get;protected set;}
+    public bool IsHidden {get;protected set;}
+    public bool IsText {get;protected set;}
+    public bool IsVanillaText {get;protected set;}
     public Dictionary<string, string> ReplacementDictionary
     {
         get => _replacementDictionary;
@@ -47,18 +47,18 @@ public abstract class OptionItem
     }
     private Dictionary<string, string> _replacementDictionary;
 
-    public int[] AllValues { get; private set; } = new int[NumPresets];
+    public int[] AllValues {get;private set;} = new int[NumPresets];
     public int CurrentValue
     {
         get => GetValue();
         set => SetValue(value);
     }
-    public int SingleValue { get; private set; }
+    public int SingleValue {get;private set;}
 
     // Parent and Child Info
-    public OptionItem Parent { get; private set; }
-    public List<OptionItem> Children { get; set; }
-    public OptionBehaviour OptionBehaviour { get; set; }
+    public OptionItem Parent {get;private set;}
+    public List<OptionItem> Children {get;set;}
+    public OptionBehaviour OptionBehaviour {get;set;}
     public event EventHandler<UpdateValueEventArgs> UpdateValueEvent;
 
     // Constructor
@@ -336,8 +336,8 @@ public abstract class OptionItem
 
     public class UpdateValueEventArgs(int beforeValue, int currentValue) : EventArgs
     {
-        public int CurrentValue { get; set; } = currentValue;
-        public int BeforeValue { get; set; } = beforeValue;
+        public int CurrentValue {get;set;} = currentValue;
+        public int BeforeValue {get;set;} = beforeValue;
     }
 
     public const int NumPresets = 5;
