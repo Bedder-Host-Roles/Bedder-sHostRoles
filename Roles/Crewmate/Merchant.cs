@@ -13,23 +13,22 @@ internal class Merchant : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.CrewmateSupport;
     //==================================================================\\
 
-    private static List<CustomRoles> Addons {get; set;} = [];
+    private static List<CustomRoles> Addons {get;set;} = [];
     private static readonly Dictionary<byte, int> addonsSold = [];
     private static readonly Dictionary<byte, HashSet<byte>> bribedKiller = [];
 
-    private static OptionItem OptionMaxSell { get; set; }
-    private static OptionItem OptionMoneyPerSell { get; set; }
-    private static OptionItem OptionMoneyRequiredToBribe { get; set; }
-    private static OptionItem OptionNotifyBribery { get; set; }
-    private static OptionItem OptionCanTargetCrew { get; set; }
-    private static OptionItem OptionCanTargetImpostor { get; set; }
-    private static OptionItem OptionCanTargetNeutral { get; set; }
-    private static OptionItem OptionCanTargetCoven { get; set; }
-    private static OptionItem OptionCanSellHelpful { get; set; }
-    private static OptionItem OptionCanSellHarmful { get; set; }
-    private static OptionItem OptionCanSellNeutral { get; set; }
-    private static OptionItem OptionSellOnlyEnabledAddons { get; set; }
-
+    private static OptionItem OptionMaxSell {get;set;}
+    private static OptionItem OptionMoneyPerSell {get;set;}
+    private static OptionItem OptionMoneyRequiredToBribe {get;set;}
+    private static OptionItem OptionNotifyBribery {get;set;}
+    private static OptionItem OptionCanTargetCrew {get;set;}
+    private static OptionItem OptionCanTargetImpostor {get;set;}
+    private static OptionItem OptionCanTargetNeutral {get;set;}
+    private static OptionItem OptionCanTargetCoven {get;set;}
+    private static OptionItem OptionCanSellHelpful {get;set;}
+    private static OptionItem OptionCanSellHarmful {get;set;}
+    private static OptionItem OptionCanSellNeutral {get;set;}
+    private static OptionItem OptionSellOnlyEnabledAddons {get;set;}
     private static int GetCurrentAmountOfMoney(byte playerId)
     {
         return (addonsSold[playerId] * OptionMoneyPerSell.GetInt()) - (bribedKiller[playerId].Count * OptionMoneyRequiredToBribe.GetInt());
@@ -109,13 +108,26 @@ internal class Merchant : RoleBase
             return true;
         }
 
-        var AllAlivePlayer =
-            Main.EnumerateAlivePlayerControls()
-                .Where(x => x.PlayerId != player.PlayerId)
-                .ToList()
-                .GetAssignableAddons(Addons, OptionCanTargetCrew.GetBool(), OptionCanTargetImpostor.GetBool(), OptionCanTargetNeutral.GetBool(), OptionCanTargetCoven.GetBool())
-                .Where(x => x.Value.Any())
-                .ToDictionary(x => x.Key, x => x.Value);
+        // Nimble is restricted to Crewmates. Other addons continue to use
+        // the Merchant target-faction settings and normal addon conflict rules.
+        var AllAlivePlayer = Main.EnumerateAlivePlayerControls()
+            .Where(x => x.PlayerId != player.PlayerId)
+            .ToList()
+            .GetAssignableAddons(
+                Addons,
+                OptionCanTargetCrew.GetBool(),
+                OptionCanTargetImpostor.GetBool(),
+                OptionCanTargetNeutral.GetBool(),
+                OptionCanTargetCoven.GetBool())
+            .Select(x => new
+            {
+                Player = x.Key,
+                Addons = x.Value
+                    .Where(addon => addon != CustomRoles.Nimble || x.Key.GetCustomRole().IsCrewmate())
+                    .ToList()
+            })
+            .Where(x => x.Addons.Count > 0)
+            .ToDictionary(x => x.Player, x => x.Addons);
 
         if (AllAlivePlayer.Count > 0)
         {

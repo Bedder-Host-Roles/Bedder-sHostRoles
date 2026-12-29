@@ -49,7 +49,7 @@ public static class Options
     ];
 
     // Custom Game Mode
-    public static OptionItem GameMode {get; private set;}
+    public static OptionItem GameMode { get; private set; }
     public static CustomGameMode CurrentGameMode
         => GameMode.GetInt() switch
         {
@@ -59,7 +59,7 @@ public static class Options
             3 => CustomGameMode.HidenSeekBHR, // HidenSeekBHR must be after other game modes
             _ => CustomGameMode.Standard
         };
-    public static int prevGameMode {get; set;} = 0;
+    public static int prevGameMode { get; set; } = 0;
     public static readonly string[] gameModes =
     [
         "Standard",
@@ -70,17 +70,17 @@ public static class Options
         "Hide&SeekBHR", // HidenSeekBHR must be after other game modes
     ];
 
-    public static OptionItem DraftHeader {get; private set;}
-    public static OptionItem DraftMode {get; private set;}
-    public static OptionItem DraftableCount {get; private set;}
-    public static OptionItem DraftDeck {get; private set;}
+    public static OptionItem DraftHeader { get; private set; }
+    public static OptionItem DraftMode { get; private set; }
+    public static OptionItem DraftableCount { get; private set; }
+    public static OptionItem DraftDeck { get; private set; }
 
-    public static Dictionary<CustomRoles, int> roleCounts {get; private set;}
-    public static Dictionary<CustomRoles, float> roleSpawnChances {get; private set;}
-    public static Dictionary<CustomRoles, OptionItem> CustomRoleCounts {get; private set;}
-    public static Dictionary<CustomRoles, OptionItem> CustomGhostRoleCounts {get; private set;}
-    public static Dictionary<CustomRoles, StringOptionItem> CustomRoleSpawnChances {get; private set;}
-    public static Dictionary<CustomRoles, IntegerOptionItem> CustomAdtRoleSpawnRate {get; private set;}
+    public static Dictionary<CustomRoles, int> roleCounts { get; private set; }
+    public static Dictionary<CustomRoles, float> roleSpawnChances { get; private set; }
+    public static Dictionary<CustomRoles, OptionItem> CustomRoleCounts { get; private set; }
+    public static Dictionary<CustomRoles, OptionItem> CustomGhostRoleCounts { get; private set; }
+    public static Dictionary<CustomRoles, StringOptionItem> CustomRoleSpawnChances { get; private set; }
+    public static Dictionary<CustomRoles, IntegerOptionItem> CustomAdtRoleSpawnRate { get; private set; }
 
     public static readonly Dictionary<CustomRoles, (OptionItem Imp, OptionItem Neutral, OptionItem Crew, OptionItem Coven)> AddonCanBeSettings = [];
     [Obfuscation(Exclude = true)]
@@ -159,454 +159,444 @@ public static class Options
         ShortAddOnNamesMode_OnlyInGame
     }
 
-    public static OptionItem BastionAbilityUseGainWithEachTaskCompleted {get; set;}
-    public static OptionItem ChameleonAbilityUseGainWithEachTaskCompleted {get; set;}
-    public static OptionItem CoronerAbilityUseGainWithEachTaskCompleted {get; set;}
-    public static OptionItem FortuneTellerAbilityUseGainWithEachTaskCompleted {get; set;}
-    public static OptionItem GrenadierAbilityUseGainWithEachTaskCompleted {get; set;}
-    public static OptionItem InspectorAbilityUseGainWithEachTaskCompleted {get; set;}
-    public static OptionItem LighterAbilityUseGainWithEachTaskCompleted {get; set;}
-    public static OptionItem MechanicAbilityUseGainWithEachTaskCompleted {get; set;}
-    public static OptionItem MediumAbilityUseGainWithEachTaskCompleted {get; set;}
-    public static OptionItem OracleAbilityUseGainWithEachTaskCompleted {get; set;}
-    public static OptionItem PacifistAbilityUseGainWithEachTaskCompleted {get; set;}
-    public static OptionItem SpyAbilityUseGainWithEachTaskCompleted {get; set;}
-    public static OptionItem VentguardAbilityUseGainWithEachTaskCompleted {get; set;}
-    public static OptionItem VeteranAbilityUseGainWithEachTaskCompleted {get; set;}
-    public static OptionItem TimeMasterAbilityUseGainWithEachTaskCompleted {get; set;}
-
-    public static float DefaultKillCooldown {get; set;} = Main.NormalOptions?.KillCooldown ?? 20;
-    public static Dictionary<AddonTypes, List<CustomRoles>> GroupedAddons {get; private set;} = [];
+    public static OptionItem BastionAbilityUseGainWithEachTaskCompleted { get; set; }
+    public static OptionItem ChameleonAbilityUseGainWithEachTaskCompleted { get; set; }
+    public static OptionItem CoronerAbilityUseGainWithEachTaskCompleted { get; set; }
+    public static OptionItem FortuneTellerAbilityUseGainWithEachTaskCompleted { get; set; }
+    public static OptionItem GrenadierAbilityUseGainWithEachTaskCompleted { get; set; }
+    public static OptionItem InspectorAbilityUseGainWithEachTaskCompleted { get; set; }
+    public static OptionItem LighterAbilityUseGainWithEachTaskCompleted { get; set; }
+    public static OptionItem MechanicAbilityUseGainWithEachTaskCompleted { get; set; }
+    public static OptionItem MediumAbilityUseGainWithEachTaskCompleted { get; set; }
+    public static OptionItem OracleAbilityUseGainWithEachTaskCompleted { get; set; }
+    public static OptionItem PacifistAbilityUseGainWithEachTaskCompleted { get; set; }
+    public static OptionItem SpyAbilityUseGainWithEachTaskCompleted { get; set; }
+    public static OptionItem VentguardAbilityUseGainWithEachTaskCompleted { get; set; }
+    public static OptionItem VeteranAbilityUseGainWithEachTaskCompleted { get; set; }
+    public static OptionItem TimeMasterAbilityUseGainWithEachTaskCompleted { get; set; }
+    public static float DefaultKillCooldown { get; set; } = Main.NormalOptions?.KillCooldown ?? 20;
+    public static Dictionary<AddonTypes, List<CustomRoles>> GroupedAddons { get; private set; } = [];
 
 
     // ------------ System Settings Tab ------------
-    public static OptionItem BypassRateLimitAC {get; private set;}
-    public static OptionItem MaxSpiltReliablePacketsPerTick {get; private set;}
-    public static OptionItem MaxSpiltNonePacketsPerTick {get; private set;}
+    public static OptionItem BypassRateLimitAC { get; private set; }
+    public static OptionItem MaxSpiltReliablePacketsPerTick { get; private set; }
+    public static OptionItem MaxSpiltNonePacketsPerTick { get; private set; }
 
-    public static OptionItem GradientTagsOpt {get; private set;}
-    public static OptionItem EnableKillerLeftCommand {get; private set;}
-    public static OptionItem ShowMadmatesInLeftCommand {get; private set;}
-    public static OptionItem ShowApocalypseInLeftCommand {get; private set;}
-    public static OptionItem ShowCovenInLeftCommand {get; private set;}
+    public static OptionItem GradientTagsOpt { get; private set; }
+    public static OptionItem EnableKillerLeftCommand { get; private set; }
+    public static OptionItem ShowMadmatesInLeftCommand { get; private set; }
+    public static OptionItem ShowApocalypseInLeftCommand { get; private set; }
+    public static OptionItem ShowCovenInLeftCommand { get; private set; }
 
-    public static OptionItem KickLowLevelPlayer {get; private set;}
-    public static OptionItem TempBanLowLevelPlayer {get; private set;}
+    public static OptionItem KickLowLevelPlayer { get; private set; }
+    public static OptionItem TempBanLowLevelPlayer { get; private set; }
 
-    public static OptionItem ApplyAllowList {get; private set;}
-    public static OptionItem AllowOnlyWhiteList {get; private set;}
+    public static OptionItem ApplyAllowList { get; private set; }
+    public static OptionItem AllowOnlyWhiteList { get; private set; }
 
-    public static OptionItem KickOtherPlatformPlayer {get; private set;}
-    public static OptionItem WhiteListNoKick {get; private set;}
-    public static OptionItem OptKickAndroidPlayer {get; private set;}
-    public static OptionItem OptKickIphonePlayer {get; private set;}
-    public static OptionItem OptKickXboxPlayer {get; private set;}
-    public static OptionItem OptKickPlayStationPlayer {get; private set;}
-    public static OptionItem OptKickNintendoPlayer {get; private set;}
+    public static OptionItem KickOtherPlatformPlayer { get; private set; }
+    public static OptionItem WhiteListNoKick { get; private set; }
+    public static OptionItem OptKickAndroidPlayer { get; private set; }
+    public static OptionItem OptKickIphonePlayer { get; private set; }
+    public static OptionItem OptKickXboxPlayer { get; private set; }
+    public static OptionItem OptKickPlayStationPlayer { get; private set; }
+    public static OptionItem OptKickNintendoPlayer { get; private set; }
 
-    public static OptionItem KickPlayerFriendCodeInvalid {get; private set;}
-    public static OptionItem TempBanPlayerFriendCodeInvalid {get; private set;}
+    public static OptionItem KickPlayerFriendCodeInvalid { get; private set; }
+    public static OptionItem TempBanPlayerFriendCodeInvalid { get; private set; }
 
-    public static OptionItem UseJudgeAbilityAsTrigger {get; private set;}
+    public static OptionItem UseJudgeAbilityAsTrigger { get; private set; }
 
-    public static OptionItem AutoKickStart {get; private set;}
-    public static OptionItem AutoKickStartTimes {get; private set;}
-    public static OptionItem AutoKickStartAsBan {get; private set;}
+    public static OptionItem AutoKickStart { get; private set; }
+    public static OptionItem AutoKickStartTimes { get; private set; }
+    public static OptionItem AutoKickStartAsBan { get; private set; }
 
-    public static OptionItem TempBanPlayersWhoKeepQuitting {get; private set;}
-    public static OptionItem QuitTimesTillTempBan {get; private set;}
+    public static OptionItem TempBanPlayersWhoKeepQuitting { get; private set; }
+    public static OptionItem QuitTimesTillTempBan { get; private set; }
+    public static OptionItem ApplyVipList { get; private set; }
+    public static OptionItem ApplyDenyNameList { get; private set; }
+    public static OptionItem ApplyBanList { get; private set; }
+    public static OptionItem ApplyModeratorList { get; private set; }
+    public static OptionItem AllowSayCommand { get; private set; }
+    public static OptionItem AllowStartCommand { get; private set; }
+    public static OptionItem StartCommandMinCountdown { get; private set; }
+    public static OptionItem StartCommandMaxCountdown { get; private set; }
 
-    public static OptionItem ApplyVipList {get; private set;}
-    public static OptionItem ApplyDenyNameList {get; private set;}
-    public static OptionItem ApplyBanList {get; private set;}
-    public static OptionItem ApplyModeratorList {get; private set;}
-    public static OptionItem AllowSayCommand {get; private set;}
-    public static OptionItem AllowStartCommand {get; private set;}
-    public static OptionItem StartCommandMinCountdown {get; private set;}
-    public static OptionItem StartCommandMaxCountdown {get; private set;}
+    public static OptionItem MinWaitAutoStart { get; private set; }
+    public static OptionItem MaxWaitAutoStart { get; private set; }
+    public static OptionItem PlayerAutoStart { get; private set; }
+    public static OptionItem AutoStartTimer { get; private set; }
+    public static OptionItem ImmediateAutoStart { get; private set; }
+    public static OptionItem ImmediateStartTimer { get; private set; }
+    public static OptionItem StartWhenPlayersReach { get; private set; }
+    public static OptionItem StartWhenTimerLowerThan { get; private set; }
+    public static OptionItem StartWhenTimePassed { get; private set; }
 
-    public static OptionItem MinWaitAutoStart {get; private set;}
-    public static OptionItem MaxWaitAutoStart {get; private set;}
-    public static OptionItem PlayerAutoStart {get; private set;}
-    public static OptionItem AutoStartTimer {get; private set;}
-    public static OptionItem ImmediateAutoStart {get; private set;}
-    public static OptionItem ImmediateStartTimer {get; private set;}
-    public static OptionItem StartWhenPlayersReach {get; private set;}
-    public static OptionItem StartWhenTimerLowerThan {get; private set;}
-    public static OptionItem StartWhenTimePassed {get; private set;}
+    public static OptionItem AutoPlayAgain { get; private set; }
+    public static OptionItem AutoPlayAgainCountdown { get; private set; }
 
-    public static OptionItem AutoPlayAgain {get; private set;}
-    public static OptionItem AutoPlayAgainCountdown {get; private set;}
+    public static OptionItem EnableVoteCommand { get; private set; }
 
-    public static OptionItem EnableVoteCommand {get; private set;}
+    public static OptionItem LowLoadMode { get; private set; }
+    public static OptionItem EndWhenPlayerBug { get; private set; }
+    public static OptionItem HideExileChat { get; private set; }
+    public static OptionItem RemovePetsAtDeadPlayers { get; private set; }
 
-    public static OptionItem LowLoadMode {get; private set;}
-    public static OptionItem EndWhenPlayerBug {get; private set;}
-    public static OptionItem HideExileChat {get; private set;}
-    public static OptionItem RemovePetsAtDeadPlayers {get; private set;}
+    public static OptionItem CheatResponses { get; private set; }
+    public static OptionItem CrossLanguageGetRole { get; private set; }
 
-    public static OptionItem CheatResponses {get; private set;}
-    public static OptionItem CrossLanguageGetRole {get; private set;}
+    public static OptionItem AutoDisplayKillLog { get; private set; }
+    public static OptionItem AutoDisplayLastRoles { get; private set; }
+    public static OptionItem AutoDisplayLastResult { get; private set; }
+    public static OptionItem OldKillLog { get; private set; }
 
-    public static OptionItem AutoDisplayKillLog {get; private set;}
-    public static OptionItem AutoDisplayLastRoles {get; private set;}
-    public static OptionItem AutoDisplayLastResult {get; private set;}
-    public static OptionItem OldKillLog {get; private set;}
+    public static OptionItem SuffixMode { get; private set; }
+    public static OptionItem HideHostText { get; private set; }
+    public static OptionItem HideAllTagsAndText { get; private set; }
+    public static OptionItem HideGameSettings { get; private set; }
 
-    public static OptionItem SuffixMode {get; private set;}
-    public static OptionItem HideHostText {get; private set;}
-    public static OptionItem HideAllTagsAndText {get; private set;}
-    public static OptionItem HideGameSettings {get; private set;}
+    public static OptionItem PlayerCanSetColor { get; private set; }
+    public static OptionItem PlayerCanSetName { get; private set; }
+    public static OptionItem PlayerCanUseQuitCommand { get; private set; }
+    public static OptionItem PlayerCanUseTP { get; private set; }
+    public static OptionItem CanPlayMiniGames { get; private set; }
+    public static OptionItem FormatNameMode { get; private set; }
+    public static OptionItem DisableEmojiName { get; private set; }
+    public static OptionItem ChangeNameToRoleInfo { get; private set; }
+    public static OptionItem SendRoleDescriptionFirstMeeting { get; private set; }
 
-    public static OptionItem PlayerCanSetColor {get; private set;}
-    public static OptionItem PlayerCanSetName {get; private set;}
-    public static OptionItem PlayerCanUseQuitCommand {get; private set;}
-    public static OptionItem PlayerCanUseTP {get; private set;}
-    public static OptionItem CanPlayMiniGames {get; private set;}
-    public static OptionItem FormatNameMode {get; private set;}
-    public static OptionItem DisableEmojiName {get; private set;}
-    public static OptionItem ChangeNameToRoleInfo {get; private set;}
-    public static OptionItem SendRoleDescriptionFirstMeeting {get; private set;}
+    public static OptionItem NoGameEnd { get; private set; }
+    public static OptionItem AllowConsole { get; private set; }
+    public static OptionItem DontUpdateDeadPlayers { get; private set; }
+    public static OptionItem DeepLowLoad { get; private set; }
+    public static OptionItem MessageRpcSizeLimit { get; private set; }
 
-    public static OptionItem NoGameEnd {get; private set;}
-    public static OptionItem AllowConsole {get; private set;}
-    public static OptionItem DontUpdateDeadPlayers {get; private set;}
-    public static OptionItem DeepLowLoad {get; private set;}
-    public static OptionItem MessageRpcSizeLimit {get; private set;}
-
-    public static OptionItem RoleAssigningAlgorithm {get; private set;}
-    public static OptionItem KickNotJoinedPlayersRegularly {get; private set;}
-    public static OptionItem KPDCamouflageMode {get; private set;}
-    public static OptionItem EnableSetRolesCommand {get; private set;}
+    public static OptionItem RoleAssigningAlgorithm { get; private set; }
+    public static OptionItem KickNotJoinedPlayersRegularly { get; private set; }
+    public static OptionItem KPDCamouflageMode { get; private set; }
+    public static OptionItem EnableSetRolesCommand { get; private set; }
 
     // ------------ Game Settings Tab ------------
 
     // Hide & Seek Setting
-    public static OptionItem NumImpostorsHnS {get; private set;}
+    public static OptionItem NumImpostorsHnS { get; private set; }
 
     // Confirm Ejection
-    public static OptionItem PlayEjectSfx {get; private set;}
-    public static OptionItem CEMode {get; private set;}
-    public static OptionItem ShowImpRemainOnEject {get; private set;}
-    public static OptionItem ShowNKRemainOnEject {get; private set;}
-    public static OptionItem ShowNARemainOnEject {get; private set;}
-    public static OptionItem ShowCovenRemainOnEject {get; private set;}
-    public static OptionItem ShowTeamNextToRoleNameOnEject {get; private set;}
-    public static OptionItem ConfirmEgoistOnEject {get; private set;}
-    public static OptionItem ConfirmLoversOnEject {get; private set;}
-    public static OptionItem SeeEjectedRolesInMeeting {get; private set;}
-    public static OptionItem ShowBetrayalAddonsOnEject {get; private set;}
+    public static OptionItem PlayEjectSfx { get; private set; }
+    public static OptionItem CEMode { get; private set; }
+    public static OptionItem ShowImpRemainOnEject { get; private set; }
+    public static OptionItem ShowNKRemainOnEject { get; private set; }
+    public static OptionItem ShowNARemainOnEject { get; private set; }
+    public static OptionItem ShowCovenRemainOnEject { get; private set; }
+    public static OptionItem ShowTeamNextToRoleNameOnEject { get; private set; }
+    public static OptionItem ConfirmEgoistOnEject { get; private set; }
+    public static OptionItem ConfirmLoversOnEject { get; private set; }
+    public static OptionItem SeeEjectedRolesInMeeting { get; private set; }
+    public static OptionItem ShowBetrayalAddonsOnEject { get; private set; }
 
     // Maps Settings
-    public static OptionItem RandomMapsMode {get; private set;}
-    public static OptionItem SkeldChance {get; private set;}
-    public static OptionItem MiraChance {get; private set;}
-    public static OptionItem PolusChance {get; private set;}
-    public static OptionItem DleksChance {get; private set;}
-    public static OptionItem AirshipChance {get; private set;}
-    public static OptionItem FungleChance {get; private set;}
-    public static OptionItem UseMoreRandomMapSelection {get; private set;}
+    public static OptionItem RandomMapsMode { get; private set; }
+    public static OptionItem SkeldChance { get; private set; }
+    public static OptionItem MiraChance { get; private set; }
+    public static OptionItem PolusChance { get; private set; }
+    public static OptionItem DleksChance { get; private set; }
+    public static OptionItem AirshipChance { get; private set; }
+    public static OptionItem FungleChance { get; private set; }
+    public static OptionItem UseMoreRandomMapSelection { get; private set; }
 
-    public static OptionItem MapModification {get; private set;}
-    public static OptionItem AirshipVariableElectrical {get; private set;}
-    public static OptionItem DisableAirshipMovingPlatform {get; private set;}
-    public static OptionItem DisableSporeTriggerOnFungle {get; private set;}
-    public static OptionItem DisableZiplineOnFungle {get; private set;}
-    public static OptionItem DisableZiplineFromTop {get; private set;}
-    public static OptionItem DisableZiplineFromUnder {get; private set;}
+    public static OptionItem MapModification { get; private set; }
+    public static OptionItem AirshipVariableElectrical { get; private set; }
+    public static OptionItem DisableAirshipMovingPlatform { get; private set; }
+    public static OptionItem DisableSporeTriggerOnFungle { get; private set; }
+    public static OptionItem DisableZiplineOnFungle { get; private set; }
+    public static OptionItem DisableZiplineFromTop { get; private set; }
+    public static OptionItem DisableZiplineFromUnder { get; private set; }
 
-    public static OptionItem ResetDoorsEveryTurns {get; private set;}
-    public static OptionItem DoorsResetMode {get; private set;}
+    public static OptionItem ResetDoorsEveryTurns { get; private set; }
+    public static OptionItem DoorsResetMode { get; private set; }
 
-    public static OptionItem ChangeDecontaminationTime {get; private set;}
-    public static OptionItem DecontaminationTimeOnMiraHQ {get; private set;}
-    public static OptionItem DecontaminationTimeOnPolus {get; private set;}
-
-    public static OptionItem EnableHalloweenDecorations {get; private set;}
-    public static OptionItem HalloweenDecorationsSkeld {get; private set;}
-    public static OptionItem HalloweenDecorationsMira {get; private set;}
-    public static OptionItem HalloweenDecorationsDleks {get; private set;}
-    public static OptionItem EnableBirthdayDecorationSkeld {get; private set;}
-    public static OptionItem RandomBirthdayAndHalloweenDecorationSkeld {get; private set;}
+    public static OptionItem ChangeDecontaminationTime { get; private set; }
+    public static OptionItem DecontaminationTimeOnMiraHQ { get; private set; }
+    public static OptionItem DecontaminationTimeOnPolus { get; private set; }
+    public static OptionItem EnableHalloweenDecorations { get; private set; }
+    public static OptionItem HalloweenDecorationsSkeld { get; private set; }
+    public static OptionItem HalloweenDecorationsMira { get; private set; }
+    public static OptionItem HalloweenDecorationsDleks { get; private set; }
+    public static OptionItem EnableBirthdayDecorationSkeld { get; private set; }
+    public static OptionItem RandomBirthdayAndHalloweenDecorationSkeld { get; private set; }
 
     // Sabotage Settings
-    public static OptionItem CommsCamouflage {get; private set;}
-    public static OptionItem DisableOnSomeMaps {get; private set;}
-    public static OptionItem DisableOnSkeld {get; private set;}
-    public static OptionItem DisableOnMira {get; private set;}
-    public static OptionItem DisableOnPolus {get; private set;}
-    public static OptionItem DisableOnDleks {get; private set;}
-    public static OptionItem DisableOnAirship {get; private set;}
-    public static OptionItem DisableOnFungle {get; private set;}
-    public static OptionItem DisableReportWhenCC {get; private set;}
+    public static OptionItem CommsCamouflage { get; private set; }
+    public static OptionItem DisableOnSomeMaps { get; private set; }
+    public static OptionItem DisableOnSkeld { get; private set; }
+    public static OptionItem DisableOnMira { get; private set; }
+    public static OptionItem DisableOnPolus { get; private set; }
+    public static OptionItem DisableOnDleks { get; private set; }
+    public static OptionItem DisableOnAirship { get; private set; }
+    public static OptionItem DisableOnFungle { get; private set; }
+    public static OptionItem DisableReportWhenCC { get; private set; }
 
-    public static OptionItem SabotageCooldownControl {get; private set;}
-    public static OptionItem SabotageCooldown {get; private set;}
+    public static OptionItem SabotageCooldownControl { get; private set; }
+    public static OptionItem SabotageCooldown { get; private set; }
 
-    public static OptionItem SabotageTimeControl {get; private set;}
-    public static OptionItem SkeldReactorTimeLimit {get; private set;}
-    public static OptionItem SkeldO2TimeLimit {get; private set;}
-    public static OptionItem MiraReactorTimeLimit {get; private set;}
-    public static OptionItem MiraO2TimeLimit {get; private set;}
-    public static OptionItem PolusReactorTimeLimit {get; private set;}
-    public static OptionItem AirshipReactorTimeLimit {get; private set;}
-    public static OptionItem FungleReactorTimeLimit {get; private set;}
-    public static OptionItem FungleMushroomMixupDuration {get; private set;}
+    public static OptionItem SabotageTimeControl { get; private set; }
+    public static OptionItem SkeldReactorTimeLimit { get; private set; }
+    public static OptionItem SkeldO2TimeLimit { get; private set; }
+    public static OptionItem MiraReactorTimeLimit { get; private set; }
+    public static OptionItem MiraO2TimeLimit { get; private set; }
+    public static OptionItem PolusReactorTimeLimit { get; private set; }
+    public static OptionItem AirshipReactorTimeLimit { get; private set; }
+    public static OptionItem FungleReactorTimeLimit { get; private set; }
+    public static OptionItem FungleMushroomMixupDuration { get; private set; }
 
-    public static OptionItem LightsOutSpecialSettings {get; private set;}
-    public static OptionItem BlockDisturbancesToSwitches {get; private set;}
-    public static OptionItem DisableAirshipViewingDeckLightsPanel {get; private set;}
-    public static OptionItem DisableAirshipGapRoomLightsPanel {get; private set;}
-    public static OptionItem DisableAirshipCargoLightsPanel {get; private set;}
+    public static OptionItem LightsOutSpecialSettings { get; private set; }
+    public static OptionItem BlockDisturbancesToSwitches { get; private set; }
+    public static OptionItem DisableAirshipViewingDeckLightsPanel { get; private set; }
+    public static OptionItem DisableAirshipGapRoomLightsPanel { get; private set; }
+    public static OptionItem DisableAirshipCargoLightsPanel { get; private set; }
 
     // Disable
-    public static OptionItem DisableShieldAnimations {get; private set;}
-    public static OptionItem DisableKillAnimationOnGuess {get; private set;}
-    public static OptionItem DisableVanillaRoles {get; private set;}
-    public static OptionItem DisableHiddenRoles {get; private set;}
-    public static OptionItem DisableTaskWin {get; private set;}
-    public static OptionItem DisableTaskWinIfAllCrewsAreDead {get; private set;}
-    public static OptionItem DisableTaskWinIfAllCrewsAreConverted {get; private set;}
-    public static OptionItem DisableMeeting {get; private set;}
-    public static OptionItem DisableSabotage {get; private set;}
-    public static OptionItem DisableCloseDoor {get; private set;}
-    public static OptionItem DisableVenting1v1 {get; private set;}
-
-    public static OptionItem DisableDevices {get; private set;}
-    public static OptionItem DisableSkeldDevices {get; private set;}
-    public static OptionItem DisableSkeldAdmin {get; private set;}
-    public static OptionItem DisableSkeldCamera {get; private set;}
-    public static OptionItem DisableMiraHQDevices {get; private set;}
-    public static OptionItem DisableMiraHQAdmin {get; private set;}
-    public static OptionItem DisableMiraHQDoorLog {get; private set;}
-    public static OptionItem DisablePolusDevices {get; private set;}
-    public static OptionItem DisablePolusAdmin {get; private set;}
-    public static OptionItem DisablePolusCamera {get; private set;}
-    public static OptionItem DisablePolusVital {get; private set;}
-    public static OptionItem DisableAirshipDevices {get; private set;}
-    public static OptionItem DisableAirshipCockpitAdmin {get; private set;}
-    public static OptionItem DisableAirshipRecordsAdmin {get; private set;}
-    public static OptionItem DisableAirshipCamera {get; private set;}
-    public static OptionItem DisableAirshipVital {get; private set;}
-    public static OptionItem DisableFungleDevices {get; private set;}
-    public static OptionItem DisableFungleBinoculars {get; private set;}
-    public static OptionItem DisableFungleVital {get; private set;}
-    public static OptionItem DisableDevicesIgnoreConditions {get; private set;}
-    public static OptionItem DisableDevicesIgnoreImpostors {get; private set;}
-    public static OptionItem DisableDevicesIgnoreNeutrals {get; private set;}
-    public static OptionItem DisableDevicesIgnoreCoven {get; private set;}
-    public static OptionItem DisableDevicesIgnoreCrewmates {get; private set;}
-    public static OptionItem DisableDevicesIgnoreAfterAnyoneDied {get; private set;}
+    public static OptionItem DisableShieldAnimations { get; private set; }
+    public static OptionItem DisableKillAnimationOnGuess { get; private set; }
+    public static OptionItem DisableVanillaRoles { get; private set; }
+    public static OptionItem DisableHiddenRoles { get; private set; }
+    public static OptionItem DisableTaskWin { get; private set; }
+    public static OptionItem DisableTaskWinIfAllCrewsAreDead { get; private set; }
+    public static OptionItem DisableTaskWinIfAllCrewsAreConverted { get; private set; }
+    public static OptionItem DisableMeeting { get; private set; }
+    public static OptionItem DisableSabotage { get; private set; }
+    public static OptionItem DisableCloseDoor { get; private set; }
+    public static OptionItem DisableVenting1v1 { get; private set; }
+    public static OptionItem DisableDevices { get; private set; }
+    public static OptionItem DisableSkeldDevices { get; private set; }
+    public static OptionItem DisableSkeldAdmin { get; private set; }
+    public static OptionItem DisableSkeldCamera { get; private set; }
+    public static OptionItem DisableMiraHQDevices { get; private set; }
+    public static OptionItem DisableMiraHQAdmin { get; private set; }
+    public static OptionItem DisableMiraHQDoorLog { get; private set; }
+    public static OptionItem DisablePolusDevices { get; private set; }
+    public static OptionItem DisablePolusAdmin { get; private set; }
+    public static OptionItem DisablePolusCamera { get; private set; }
+    public static OptionItem DisablePolusVital { get; private set; }
+    public static OptionItem DisableAirshipDevices { get; private set; }
+    public static OptionItem DisableAirshipCockpitAdmin { get; private set; }
+    public static OptionItem DisableAirshipRecordsAdmin { get; private set; }
+    public static OptionItem DisableAirshipCamera { get; private set; }
+    public static OptionItem DisableAirshipVital { get; private set; }
+    public static OptionItem DisableFungleDevices { get; private set; }
+    public static OptionItem DisableFungleBinoculars { get; private set; }
+    public static OptionItem DisableFungleVital { get; private set; }
+    public static OptionItem DisableDevicesIgnoreConditions { get; private set; }
+    public static OptionItem DisableDevicesIgnoreImpostors { get; private set; }
+    public static OptionItem DisableDevicesIgnoreNeutrals { get; private set; }
+    public static OptionItem DisableDevicesIgnoreCoven { get; private set; }
+    public static OptionItem DisableDevicesIgnoreCrewmates { get; private set; }
+    public static OptionItem DisableDevicesIgnoreAfterAnyoneDied { get; private set; }
 
     // Meeting Settings
-    public static OptionItem SyncButtonMode {get; private set;}
-    public static OptionItem SyncedButtonCount {get; private set;}
-    public static int UsedButtonCount {get; set;} = 0;
+    public static OptionItem SyncButtonMode { get; private set; }
+    public static OptionItem SyncedButtonCount { get; private set; }
+    public static int UsedButtonCount { get; set; } = 0;
 
-    public static OptionItem AllAliveMeeting {get; private set;}
-    public static OptionItem AllAliveMeetingTime {get; private set;}
+    public static OptionItem AllAliveMeeting { get; private set; }
+    public static OptionItem AllAliveMeetingTime { get; private set; }
 
-    public static OptionItem AdditionalEmergencyCooldown {get; private set;}
-    public static OptionItem AdditionalEmergencyCooldownThreshold {get; private set;}
-    public static OptionItem AdditionalEmergencyCooldownTime {get; private set;}
-
-    public static OptionItem VoteMode {get; private set;}
-    public static OptionItem WhenSkipVote {get; private set;}
-    public static OptionItem WhenSkipVoteIgnoreFirstMeeting {get; private set;}
-    public static OptionItem WhenSkipVoteIgnoreNoDeadBody {get; private set;}
-    public static OptionItem WhenSkipVoteIgnoreEmergency {get; private set;}
-    public static OptionItem WhenNonVote {get; private set;}
-    public static OptionItem WhenTie {get; private set;}
+    public static OptionItem AdditionalEmergencyCooldown { get; private set; }
+    public static OptionItem AdditionalEmergencyCooldownThreshold { get; private set; }
+    public static OptionItem AdditionalEmergencyCooldownTime { get; private set; }
+    public static OptionItem VoteMode { get; private set; }
+    public static OptionItem WhenSkipVote { get; private set; }
+    public static OptionItem WhenSkipVoteIgnoreFirstMeeting { get; private set; }
+    public static OptionItem WhenSkipVoteIgnoreNoDeadBody { get; private set; }
+    public static OptionItem WhenSkipVoteIgnoreEmergency { get; private set; }
+    public static OptionItem WhenNonVote { get; private set; }
+    public static OptionItem WhenTie { get; private set; }
 
     // Other
-    public static OptionItem LadderDeath {get; private set;}
-    public static OptionItem LadderDeathChance {get; private set;}
-
-    public static OptionItem FixFirstKillCooldown {get; private set;}
-    public static OptionItem ChangeFirstKillCooldown {get; private set;}
-    public static OptionItem FixKillCooldownValue {get; private set;}
-    public static OptionItem ShieldPersonDiedFirst {get; private set;}
-    public static OptionItem ShowShieldedPlayerToAll {get; private set;}
-    public static OptionItem RemoveShieldOnFirstDead {get; private set;}
-    public static OptionItem PreventFirstDeadShapeShift {get; private set;}
-    public static OptionItem ShieldedCanUseKillButton {get; private set;}
-    public static OptionItem EveryoneCanSeeDeathReason {get; private set;}
-
-    public static OptionItem KillFlashDuration {get; private set;}
-    public static OptionItem NonCrewRandomCommonTasks {get; private set;}
-    public static OptionItem UniqueNeutralRevealScreen {get; private set;}
+    public static OptionItem LadderDeath { get; private set; }
+    public static OptionItem LadderDeathChance { get; private set; }
+    public static OptionItem FixFirstKillCooldown { get; private set; }
+    public static OptionItem ChangeFirstKillCooldown { get; private set; }
+    public static OptionItem FixKillCooldownValue { get; private set; }
+    public static OptionItem ShieldPersonDiedFirst { get; private set; }
+    public static OptionItem ShowShieldedPlayerToAll { get; private set; }
+    public static OptionItem RemoveShieldOnFirstDead { get; private set; }
+    public static OptionItem PreventFirstDeadShapeShift { get; private set; }
+    public static OptionItem ShieldedCanUseKillButton { get; private set; }
+    public static OptionItem EveryoneCanSeeDeathReason { get; private set; }
+    public static OptionItem KillFlashDuration { get; private set; }
+    public static OptionItem NonCrewRandomCommonTasks { get; private set; }
+    public static OptionItem UniqueNeutralRevealScreen { get; private set; }
 
     // Ghost
-    public static OptionItem GhostIgnoreTasks {get; private set;}
-    public static OptionItem GhostCanSeeOtherRoles {get; private set;}
-    public static OptionItem PreventSeeRolesImmediatelyAfterDeath {get; private set;}
-    public static OptionItem GhostCanSeeOtherVotes {get; private set;}
-    public static OptionItem GhostCanSeeDeathReason {get; private set;}
-    public static OptionItem ConvertedCanBecomeGhost {get; private set;}
-    public static OptionItem NeutralCanBecomeGhost {get; private set;}
-    public static OptionItem MaxImpGhost {get; private set;}
-    public static OptionItem MaxCrewGhost {get; private set;}
-    public static OptionItem DefaultAngelCooldown {get; private set;}
+    public static OptionItem GhostIgnoreTasks { get; private set; }
+    public static OptionItem GhostCanSeeOtherRoles { get; private set; }
+    public static OptionItem PreventSeeRolesImmediatelyAfterDeath { get; private set; }
+    public static OptionItem GhostCanSeeOtherVotes { get; private set; }
+    public static OptionItem GhostCanSeeDeathReason { get; private set; }
+    public static OptionItem ConvertedCanBecomeGhost { get; private set; }
+    public static OptionItem NeutralCanBecomeGhost { get; private set; }
+    public static OptionItem MaxImpGhost { get; private set; }
+    public static OptionItem MaxCrewGhost { get; private set; }
+    public static OptionItem DefaultAngelCooldown { get; private set; }
 
 
     // ------------ Task Management Tab ------------
 
     // Disable Tasks
-    public static OptionItem DisableShortTasks {get; private set;}
-    public static OptionItem DisableCleanVent {get; private set;}
-    public static OptionItem DisableCalibrateDistributor {get; private set;}
-    public static OptionItem DisableChartCourse {get; private set;}
-    public static OptionItem DisableStabilizeSteering {get; private set;}
-    public static OptionItem DisableCleanO2Filter {get; private set;}
-    public static OptionItem DisableUnlockManifolds {get; private set;}
-    public static OptionItem DisablePrimeShields {get; private set;}
-    public static OptionItem DisableMeasureWeather {get; private set;}
-    public static OptionItem DisableBuyBeverage {get; private set;}
-    public static OptionItem DisableAssembleArtifact {get; private set;}
-    public static OptionItem DisableSortSamples {get; private set;}
-    public static OptionItem DisableProcessData {get; private set;}
-    public static OptionItem DisableRunDiagnostics {get; private set;}
-    public static OptionItem DisableRepairDrill {get; private set;}
-    public static OptionItem DisableAlignTelescope {get; private set;}
-    public static OptionItem DisableRecordTemperature {get; private set;}
-    public static OptionItem DisableFillCanisters {get; private set;}
-    public static OptionItem DisableMonitorTree {get; private set;}
-    public static OptionItem DisableStoreArtifacts {get; private set;}
-    public static OptionItem DisablePutAwayPistols {get; private set;}
-    public static OptionItem DisablePutAwayRifles {get; private set;}
-    public static OptionItem DisableMakeBurger {get; private set;}
-    public static OptionItem DisableCleanToilet {get; private set;}
-    public static OptionItem DisableDecontaminate {get; private set;}
-    public static OptionItem DisableSortRecords {get; private set;}
-    public static OptionItem DisableFixShower {get; private set;}
-    public static OptionItem DisablePickUpTowels {get; private set;}
-    public static OptionItem DisablePolishRuby {get; private set;}
-    public static OptionItem DisableDressMannequin {get; private set;}
+    public static OptionItem DisableShortTasks { get; private set; }
+    public static OptionItem DisableCleanVent { get; private set; }
+    public static OptionItem DisableCalibrateDistributor { get; private set; }
+    public static OptionItem DisableChartCourse { get; private set; }
+    public static OptionItem DisableStabilizeSteering { get; private set; }
+    public static OptionItem DisableCleanO2Filter { get; private set; }
+    public static OptionItem DisableUnlockManifolds { get; private set; }
+    public static OptionItem DisablePrimeShields { get; private set; }
+    public static OptionItem DisableMeasureWeather { get; private set; }
+    public static OptionItem DisableBuyBeverage { get; private set; }
+    public static OptionItem DisableAssembleArtifact { get; private set; }
+    public static OptionItem DisableSortSamples { get; private set; }
+    public static OptionItem DisableProcessData { get; private set; }
+    public static OptionItem DisableRunDiagnostics { get; private set; }
+    public static OptionItem DisableRepairDrill { get; private set; }
+    public static OptionItem DisableAlignTelescope { get; private set; }
+    public static OptionItem DisableRecordTemperature { get; private set; }
+    public static OptionItem DisableFillCanisters { get; private set; }
+    public static OptionItem DisableMonitorTree { get; private set; }
+    public static OptionItem DisableStoreArtifacts { get; private set; }
+    public static OptionItem DisablePutAwayPistols { get; private set; }
+    public static OptionItem DisablePutAwayRifles { get; private set; }
+    public static OptionItem DisableMakeBurger { get; private set; }
+    public static OptionItem DisableCleanToilet { get; private set; }
+    public static OptionItem DisableDecontaminate { get; private set; }
+    public static OptionItem DisableSortRecords { get; private set; }
+    public static OptionItem DisableFixShower { get; private set; }
+    public static OptionItem DisablePickUpTowels { get; private set; }
+    public static OptionItem DisablePolishRuby { get; private set; }
+    public static OptionItem DisableDressMannequin { get; private set; }
+    public static OptionItem DisableCommonTasks { get; private set; }
+    public static OptionItem DisableSwipeCard { get; private set; }
+    public static OptionItem DisableFixWiring { get; private set; }
+    public static OptionItem DisableEnterIdCode { get; private set; }
+    public static OptionItem DisableInsertKeys { get; private set; }
+    public static OptionItem DisableScanBoardingPass { get; private set; }
 
-    public static OptionItem DisableCommonTasks {get; private set;}
-    public static OptionItem DisableSwipeCard {get; private set;}
-    public static OptionItem DisableFixWiring {get; private set;}
-    public static OptionItem DisableEnterIdCode {get; private set;}
-    public static OptionItem DisableInsertKeys {get; private set;}
-    public static OptionItem DisableScanBoardingPass {get; private set;}
+    public static OptionItem DisableLongTasks { get; private set; }
+    public static OptionItem DisableSubmitScan { get; private set; }
+    public static OptionItem DisableUnlockSafe { get; private set; }
+    public static OptionItem DisableStartReactor { get; private set; }
+    public static OptionItem DisableResetBreaker { get; private set; }
+    public static OptionItem DisableAlignEngineOutput { get; private set; }
+    public static OptionItem DisableInspectSample { get; private set; }
+    public static OptionItem DisableEmptyChute { get; private set; }
+    public static OptionItem DisableClearAsteroids { get; private set; }
+    public static OptionItem DisableWaterPlants { get; private set; }
+    public static OptionItem DisableOpenWaterways { get; private set; }
+    public static OptionItem DisableReplaceWaterJug { get; private set; }
+    public static OptionItem DisableRebootWifi { get; private set; }
+    public static OptionItem DisableDevelopPhotos { get; private set; }
+    public static OptionItem DisableRewindTapes { get; private set; }
+    public static OptionItem DisableStartFans { get; private set; }
 
-    public static OptionItem DisableLongTasks {get; private set;}
-    public static OptionItem DisableSubmitScan {get; private set;}
-    public static OptionItem DisableUnlockSafe {get; private set;}
-    public static OptionItem DisableStartReactor {get; private set;}
-    public static OptionItem DisableResetBreaker {get; private set;}
-    public static OptionItem DisableAlignEngineOutput {get; private set;}
-    public static OptionItem DisableInspectSample {get; private set;}
-    public static OptionItem DisableEmptyChute {get; private set;}
-    public static OptionItem DisableClearAsteroids {get; private set;}
-    public static OptionItem DisableWaterPlants {get; private set;}
-    public static OptionItem DisableOpenWaterways {get; private set;}
-    public static OptionItem DisableReplaceWaterJug {get; private set;}
-    public static OptionItem DisableRebootWifi {get; private set;}
-    public static OptionItem DisableDevelopPhotos {get; private set;}
-    public static OptionItem DisableRewindTapes {get; private set;}
-    public static OptionItem DisableStartFans {get; private set;}
+    public static OptionItem DisableOtherTasks { get; private set; }
+    public static OptionItem DisableUploadData { get; private set; }
+    public static OptionItem DisableEmptyGarbage { get; private set; }
+    public static OptionItem DisableFuelEngines { get; private set; }
+    public static OptionItem DisableDivertPower { get; private set; }
+    public static OptionItem DisableActivateWeatherNodes { get; private set; }
+    public static OptionItem DisableRoastMarshmallow { get; private set; }
+    public static OptionItem DisableCollectSamples { get; private set; }
+    public static OptionItem DisableReplaceParts { get; private set; }
+    public static OptionItem DisableCollectVegetables { get; private set; }
+    public static OptionItem DisableMineOres { get; private set; }
+    public static OptionItem DisableExtractFuel { get; private set; }
+    public static OptionItem DisableCatchFish { get; private set; }
+    public static OptionItem DisablePolishGem { get; private set; }
+    public static OptionItem DisableHelpCritter { get; private set; }
+    public static OptionItem DisableHoistSupplies { get; private set; }
+    public static OptionItem DisableFixAntenna { get; private set; }
+    public static OptionItem DisableBuildSandcastle { get; private set; }
+    public static OptionItem DisableCrankGenerator { get; private set; }
+    public static OptionItem DisableMonitorMushroom { get; private set; }
+    public static OptionItem DisablePlayVideoGame { get; private set; }
+    public static OptionItem DisableFindSignal { get; private set; }
+    public static OptionItem DisableThrowFisbee { get; private set; }
+    public static OptionItem DisableLiftWeights { get; private set; }
+    public static OptionItem DisableCollectShells { get; private set; }
 
-    public static OptionItem DisableOtherTasks {get; private set;}
-    public static OptionItem DisableUploadData {get; private set;}
-    public static OptionItem DisableEmptyGarbage {get; private set;}
-    public static OptionItem DisableFuelEngines {get; private set;}
-    public static OptionItem DisableDivertPower {get; private set;}
-    public static OptionItem DisableActivateWeatherNodes {get; private set;}
-    public static OptionItem DisableRoastMarshmallow {get; private set;}
-    public static OptionItem DisableCollectSamples {get; private set;}
-    public static OptionItem DisableReplaceParts {get; private set;}
-    public static OptionItem DisableCollectVegetables {get; private set;}
-    public static OptionItem DisableMineOres {get; private set;}
-    public static OptionItem DisableExtractFuel {get; private set;}
-    public static OptionItem DisableCatchFish {get; private set;}
-    public static OptionItem DisablePolishGem {get; private set;}
-    public static OptionItem DisableHelpCritter {get; private set;}
-    public static OptionItem DisableHoistSupplies {get; private set;}
-    public static OptionItem DisableFixAntenna {get; private set;}
-    public static OptionItem DisableBuildSandcastle {get; private set;}
-    public static OptionItem DisableCrankGenerator {get; private set;}
-    public static OptionItem DisableMonitorMushroom {get; private set;}
-    public static OptionItem DisablePlayVideoGame {get; private set;}
-    public static OptionItem DisableFindSignal {get; private set;}
-    public static OptionItem DisableThrowFisbee {get; private set;}
-    public static OptionItem DisableLiftWeights {get; private set;}
-    public static OptionItem DisableCollectShells {get; private set;}
-
-    public static OptionItem OverrideMedbayScan_OnVisualOff {get; private set;}
-    public static OptionItem OverrideMedbayScan_MinPlayer {get; private set;}
-    public static OptionItem OverrideMedbayScan_MaxPlayer {get; private set;}
+    public static OptionItem OverrideMedbayScan_OnVisualOff { get; private set; }
+    public static OptionItem OverrideMedbayScan_MinPlayer { get; private set; }
+    public static OptionItem OverrideMedbayScan_MaxPlayer { get; private set; }
 
     // Guesser Mode
-    public static OptionItem GuesserMode {get; private set;}
-    public static OptionItem CrewmatesCanGuess {get; private set;}
-    public static OptionItem ImpostorsCanGuess {get; private set;}
-    public static OptionItem NeutralKillersCanGuess {get; private set;}
-    public static OptionItem NeutralApocalypseCanGuess {get; private set;}
-    public static OptionItem PassiveNeutralsCanGuess {get; private set;}
-    public static OptionItem CovenCanGuess {get; private set;}
-    public static OptionItem CanGuessAddons {get; private set;}
-    public static OptionItem ImpCanGuessImp {get; private set;}
-    public static OptionItem CrewCanGuessCrew {get; private set;}
-    public static OptionItem ApocCanGuessApoc {get; private set;}
-    public static OptionItem CovenCanGuessCoven {get; private set;}
-    public static OptionItem ShowOnlyEnabledRolesInGuesserUI {get; private set;}
-    public static OptionItem CanOnlyGuessEnabled {get; private set;}
-    public static OptionItem CanGuessCrewInvestigative {get; private set;}
-    public static OptionItem UseQuickChatSpamCheat {get; private set;}
+    public static OptionItem GuesserMode { get; private set; }
+    public static OptionItem CrewmatesCanGuess { get; private set; }
+    public static OptionItem ImpostorsCanGuess { get; private set; }
+    public static OptionItem NeutralKillersCanGuess { get; private set; }
+    public static OptionItem NeutralApocalypseCanGuess { get; private set; }
+    public static OptionItem PassiveNeutralsCanGuess { get; private set; }
+    public static OptionItem CovenCanGuess { get; private set; }
+    public static OptionItem CanGuessAddons { get; private set; }
+    public static OptionItem ImpCanGuessImp { get; private set; }
+    public static OptionItem CrewCanGuessCrew { get; private set; }
+    public static OptionItem ApocCanGuessApoc { get; private set; }
+    public static OptionItem CovenCanGuessCoven { get; private set; }
+    public static OptionItem ShowOnlyEnabledRolesInGuesserUI { get; private set; }
+    public static OptionItem CanOnlyGuessEnabled { get; private set; }
+    public static OptionItem CanGuessCrewInvestigative { get; private set; }
+    public static OptionItem UseQuickChatSpamCheat { get; private set; }
 
 
     // ------------ General Role Settings ------------
 
     // Imp
-    public static OptionItem UseVariableImp {get; private set;}
-    public static OptionItem ImpRolesMinPlayer {get; private set;}
-    public static OptionItem ImpRolesMaxPlayer {get; private set;}
-    public static OptionItem ImpsCanSeeEachOthersRoles {get; private set;}
-    public static OptionItem ImpsCanSeeEachOthersAddOns {get; private set;}
+    public static OptionItem UseVariableImp { get; private set; }
+    public static OptionItem ImpRolesMinPlayer { get; private set; }
+    public static OptionItem ImpRolesMaxPlayer { get; private set; }
+    public static OptionItem ImpsCanSeeEachOthersRoles { get; private set; }
+    public static OptionItem ImpsCanSeeEachOthersAddOns { get; private set; }
 
-    public static OptionItem DefaultShapeshiftCooldown {get; private set;}
-    public static OptionItem DeadImpCantSabotage {get; private set;}
+    public static OptionItem DefaultShapeshiftCooldown { get; private set; }
+    public static OptionItem DeadImpCantSabotage { get; private set; }
 
     // Neutral
-    public static OptionItem NonNeutralKillingRolesMinPlayer {get; private set;}
-    public static OptionItem NonNeutralKillingRolesMaxPlayer {get; private set;}
-    public static OptionItem NeutralKillingRolesMinPlayer {get; private set;}
-    public static OptionItem NeutralKillingRolesMaxPlayer {get; private set;}
-    public static OptionItem NeutralRoleWinTogether {get; private set;}
-    public static OptionItem NeutralWinTogether {get; private set;}
-    public static OptionItem SpawnOneRandomKillingFraction {get; private set;}
-
+    public static OptionItem NonNeutralKillingRolesMinPlayer { get; private set; }
+    public static OptionItem NonNeutralKillingRolesMaxPlayer { get; private set; }
+    public static OptionItem NeutralKillingRolesMinPlayer { get; private set; }
+    public static OptionItem NeutralKillingRolesMaxPlayer { get; private set; }
+    public static OptionItem NeutralRoleWinTogether { get; private set; }
+    public static OptionItem NeutralWinTogether { get; private set; }
+    public static OptionItem SpawnOneRandomKillingFraction { get; private set; }
     // Neutral Apocalypse
-    public static OptionItem NeutralApocalypseRolesMinPlayer {get; private set;}
-    public static OptionItem NeutralApocalypseRolesMaxPlayer {get; private set;}
-    public static OptionItem TransformedNeutralApocalypseCanBeGuessed {get; private set;}
-    public static OptionItem ApocCanSeeEachOthersAddOns {get; private set;}
+    public static OptionItem NeutralApocalypseRolesMinPlayer { get; private set; }
+    public static OptionItem NeutralApocalypseRolesMaxPlayer { get; private set; }
+    public static OptionItem TransformedNeutralApocalypseCanBeGuessed { get; private set; }
+    public static OptionItem ApocCanSeeEachOthersAddOns { get; private set; }
 
     // Neutral Pariah
-    public static OptionItem PariahWinWhenDead {get; private set;}
-    public static OptionItem PariahHasImpVis {get; private set;}
-    public static OptionItem PariahImpVisMode {get; private set;}
-    public static OptionItem PariahCanVent {get; private set;}
-    public static OptionItem PariahVentMode {get; private set;}
+    public static OptionItem PariahWinWhenDead { get; private set; }
+    public static OptionItem PariahHasImpVis { get; private set; }
+    public static OptionItem PariahImpVisMode { get; private set; }
+    public static OptionItem PariahCanVent { get; private set; }
+    public static OptionItem PariahVentMode { get; private set; }
 
     // Coven
-    public static OptionItem CovenRolesMinPlayer {get; private set;}
-    public static OptionItem CovenRolesMaxPlayer {get; private set;}
-    public static OptionItem CovenCanSeeEachOthersAddOns {get; private set;}
-    public static OptionItem CovenHasImpVis {get; private set;}
-    public static OptionItem CovenImpVisMode {get; private set;}
-    public static OptionItem CovenCanVent {get; private set;}
-    public static OptionItem CovenVentMode {get; private set;}
-
+    public static OptionItem CovenRolesMinPlayer { get; private set; }
+    public static OptionItem CovenRolesMaxPlayer { get; private set; }
+    public static OptionItem CovenCanSeeEachOthersAddOns { get; private set; }
+    public static OptionItem CovenHasImpVis { get; private set; }
+    public static OptionItem CovenImpVisMode { get; private set; }
+    public static OptionItem CovenCanVent { get; private set; }
+    public static OptionItem CovenVentMode { get; private set; }
     // Add-on
-    public static OptionItem NameDisplayAddons {get; private set;}
-    public static OptionItem AddBracketsToAddons {get; private set;}
-    public static OptionItem ShowShortNamesForAddOns {get; private set;}
-    public static OptionItem NoLimitAddonsNumMax {get; private set;}
-    public static OptionItem RemoveIncompatibleAddOnsMidGame {get; private set;}
+    public static OptionItem NameDisplayAddons { get; private set; }
+    public static OptionItem AddBracketsToAddons { get; private set; }
+    public static OptionItem ShowShortNamesForAddOns { get; private set; }
+    public static OptionItem NoLimitAddonsNumMax { get; private set; }
+    public static OptionItem RemoveIncompatibleAddOnsMidGame { get; private set; }
 
-    public static OptionItem DumpLogAfterGameEnd {get; private set;}
+    public static OptionItem DumpLogAfterGameEnd { get; private set; }
 
     public static VoteMode GetWhenSkipVote() => (VoteMode)WhenSkipVote.GetValue();
     public static VoteMode GetWhenNonVote() => (VoteMode)WhenNonVote.GetValue();
@@ -649,7 +639,7 @@ public static class Options
         "FormatNameModes.Color",
         "FormatNameModes.Snacks",
     ];
-    public static Dictionary<CustomRoles, List<CustomRoles>> AddonXorConflicts {get; set;}= new()
+    public static Dictionary<CustomRoles, List<CustomRoles>> AddonXorConflicts { get; set; } = new()
     { // TODO: add something to read/write this to files and add the /xor command
         {CustomRoles.Autopsy, [
             CustomRoles.Doctor,
@@ -1141,7 +1131,7 @@ public static class Options
             CustomRoles.Cleanser,
             CustomRoles.Solsticer
         ]},
-    }; 
+    };
 
     public static SuffixModes GetSuffixMode() => (SuffixModes)SuffixMode.GetValue();
 
@@ -1158,9 +1148,9 @@ public static class Options
     }
 
 
-    public static int SnitchExposeTaskLeft {get; set;} = 1;
+    public static int SnitchExposeTaskLeft { get; set; } = 1;
 
-    public static bool IsLoaded {get; set;} = false;
+    public static bool IsLoaded { get; set; } = false;
 
     static Options()
     {
@@ -2769,13 +2759,13 @@ public static class Options
     }
     public class OverrideTasksData
     {
-        public static readonly Dictionary<CustomRoles, OverrideTasksData> AllData = [];
+        public static readonly Dictionary<CustomRoles, OverrideTasksData> AllData = new();
         public CustomRoles Role { get; private set; }
         public int IdStart { get; private set; }
-        public OptionItem doOverride {get; private set;}
-        public OptionItem assignCommonTasks {get; private set;}
-        public OptionItem numLongTasks {get; private set;}
-        public OptionItem numShortTasks {get; private set;}
+        public OptionItem doOverride { get; private set; }
+        public OptionItem assignCommonTasks { get; private set; }
+        public OptionItem numLongTasks { get; private set; }
+        public OptionItem numShortTasks { get; private set; }
 
         public OverrideTasksData(int idStart, TabGroup tab, CustomRoles role)
         {

@@ -62,92 +62,9 @@ internal static class ControllerManagerUpdatePatch
             //    _ = new LateTask(SetResolutionManager.Postfix, 0.01f, "Fix Button Position");
             //}
 
-            // Show Role info
-            if (Input.GetKeyDown(KeyCode.F1) && GameStates.IsInGame && Options.CurrentGameMode == CustomGameMode.Standard)
-            {
-                try
-                {
-                    var role = PlayerControl.LocalPlayer.GetCustomRole();
-                    var lp = PlayerControl.LocalPlayer;
-                    var sb = new StringBuilder();
-                    sb.Append(GetString(role.ToString()) + Utils.GetRoleChance(role) + lp.GetRoleInfo(true));
-                    //if (Options.CustomRoleSpawnChances.TryGetValue(role, out var opt))
-                    //Utils.ShowChildrenSettings(Options.CustomRoleSpawnChances[role], ref sb, command: true);
-                    HudManager.Instance.ShowPopUp(sb.ToString() + "<size=0%>BHR</size>");
-                }
-                catch (Exception ex)
-                {
-                    Utils.ThrowException(ex);
-                    throw;
-                }
-            }
-            // Show Add-on info
-            if (Input.GetKeyDown(KeyCode.F2) && GameStates.IsInGame && Options.CurrentGameMode == CustomGameMode.Standard)
-            {
-                try
-                {
-                    var lp = PlayerControl.LocalPlayer;
-                    if (Main.PlayerStates[lp.PlayerId].SubRoles.Count == 0) return;
-
-                    List<string> addDes = [];
-                    foreach (var subRole in Main.PlayerStates[lp.PlayerId].SubRoles.Where(x => x is not CustomRoles.Charmed).ToArray())
-                    {
-                        addDes.Add(GetString($"{subRole}") + Utils.GetRoleChance(subRole) + GetString($"{subRole}InfoLong"));
-                    }
-
-                    addonInfoIndex++;
-                    if (addonInfoIndex >= addDes.Count) addonInfoIndex = 0;
-                    HudManager.Instance.ShowPopUp(addDes[addonInfoIndex] + "<size=0%>BHR</size>");
-                }
-                catch (Exception ex)
-                {
-                    Utils.ThrowException(ex);
-                    throw;
-                }
-            }
-            if (Input.GetKeyDown(KeyCode.F3) && GameStates.IsInGame && Options.CurrentGameMode == CustomGameMode.Standard)
-            {
-                try
-                {
-                    var lp = PlayerControl.LocalPlayer;
-                    var role = lp.GetCustomRole();
-                    var sb = new StringBuilder();
-                    if (Options.CustomRoleSpawnChances.TryGetValue(role, out var soi))
-                        Utils.ShowChildrenSettings(soi, ref sb, command: false);
-                    HudManager.Instance.ShowPopUp(sb.ToString().Trim());
-                }
-                catch (Exception ex)
-                {
-                    Utils.ThrowException(ex);
-                }
-            }
-            if (Input.GetKeyDown(KeyCode.F4) && GameStates.IsInGame && Options.CurrentGameMode == CustomGameMode.Standard)
-            {
-                try
-                {
-                    var lp = PlayerControl.LocalPlayer;
-                    if (Main.PlayerStates[lp.PlayerId].SubRoles.Count == 0) return;
-
-                    var sb = new StringBuilder();
-                    List<string> addSett = [];
-
-                    foreach (var subRole in Main.PlayerStates[lp.PlayerId].SubRoles.Where(x => x is not CustomRoles.Charmed).ToArray())
-                    {
-                        if (Options.CustomRoleSpawnChances.TryGetValue(subRole, out var soi))
-                            Utils.ShowChildrenSettings(soi, ref sb, command: false);
-
-                        addSett.Add(sb.ToString());
-                    }
-
-                    addonSettingsIndex++;
-                    if (addonSettingsIndex >= addSett.Count) addonSettingsIndex = 0;
-                    HudManager.Instance.ShowPopUp(addSett[addonSettingsIndex] + "<size=0%>BHR</size>");
-                }
-                catch (Exception ex)
-                {
-                    Utils.ThrowException(ex);
-                }
-            }
+            // F1-F4 role shortcuts are also handled from KeyboardJoystick.HandleHud below.
+            // Keep this call here as a fallback for frames where ControllerManager.Update is active.
+            HandleRoleInfoShortcuts();
             // Changing the resolution
             if (GetKeysDown(KeyCode.F11, KeyCode.LeftAlt))
             {
@@ -424,6 +341,78 @@ internal static class ControllerManagerUpdatePatch
         }
     }
 
+    internal static void HandleRoleInfoShortcuts()
+    {
+        // Meetings are still part of the active game, but keyboard input is handled by
+        // KeyboardJoystick rather than ControllerManager on some game states.
+        if ((!GameStates.IsInGame && !GameStates.IsMeeting) || Options.CurrentGameMode != CustomGameMode.Standard)
+            return;
+
+        var lp = PlayerControl.LocalPlayer;
+        if (lp == null || !Main.PlayerStates.ContainsKey(lp.PlayerId))
+            return;
+
+        try
+        {
+            if (Input.GetKeyDown(KeyCode.F1))
+            {
+                var role = lp.GetCustomRole();
+                var sb = new StringBuilder();
+                sb.Append(GetString(role.ToString()) + Utils.GetRoleChance(role) + lp.GetRoleInfo(true));
+                HudManager.Instance.ShowPopUp(sb.ToString() + "<size=0%>BHR</size>");
+                return;
+            }
+
+            if (Input.GetKeyDown(KeyCode.F2))
+            {
+                if (Main.PlayerStates[lp.PlayerId].SubRoles.Count == 0) return;
+
+                List<string> addDes = [];
+                foreach (var subRole in Main.PlayerStates[lp.PlayerId].SubRoles.Where(x => x is not CustomRoles.Charmed).ToArray())
+                    addDes.Add(GetString($"{subRole}") + Utils.GetRoleChance(subRole) + GetString($"{subRole}InfoLong"));
+
+                if (addDes.Count == 0) return;
+                addonInfoIndex++;
+                if (addonInfoIndex >= addDes.Count) addonInfoIndex = 0;
+                HudManager.Instance.ShowPopUp(addDes[addonInfoIndex] + "<size=0%>BHR</size>");
+                return;
+            }
+
+            if (Input.GetKeyDown(KeyCode.F3))
+            {
+                var role = lp.GetCustomRole();
+                var sb = new StringBuilder();
+                if (Options.CustomRoleSpawnChances.TryGetValue(role, out var soi))
+                    Utils.ShowChildrenSettings(soi, ref sb, command: false);
+                HudManager.Instance.ShowPopUp(sb.ToString().Trim());
+                return;
+            }
+
+            if (Input.GetKeyDown(KeyCode.F4))
+            {
+                if (Main.PlayerStates[lp.PlayerId].SubRoles.Count == 0) return;
+
+                List<string> addSett = [];
+                foreach (var subRole in Main.PlayerStates[lp.PlayerId].SubRoles.Where(x => x is not CustomRoles.Charmed).ToArray())
+                {
+                    var sb = new StringBuilder();
+                    if (Options.CustomRoleSpawnChances.TryGetValue(subRole, out var soi))
+                        Utils.ShowChildrenSettings(soi, ref sb, command: false);
+                    addSett.Add(sb.ToString());
+                }
+
+                if (addSett.Count == 0) return;
+                addonSettingsIndex++;
+                if (addonSettingsIndex >= addSett.Count) addonSettingsIndex = 0;
+                HudManager.Instance.ShowPopUp(addSett[addonSettingsIndex] + "<size=0%>BHR</size>");
+            }
+        }
+        catch (Exception ex)
+        {
+            Utils.ThrowException(ex);
+        }
+    }
+
     private static bool GetKeysDown(params KeyCode[] keys)
     {
         if (keys.Any(Input.GetKeyDown) && keys.All(Input.GetKey))
@@ -445,11 +434,21 @@ internal static class ConsoleJoystickHandleHUDPatch
         HandleHUDPatch.Postfix(ConsoleJoystick.player);
     }
 }
+[HarmonyPatch(typeof(HudManager), nameof(HudManager.Update))]
+internal static class HudManagerUpdatePatch
+{
+    public static void Postfix()
+    {
+        ControllerManagerUpdatePatch.HandleRoleInfoShortcuts();
+    }
+}
+
 [HarmonyPatch(typeof(KeyboardJoystick), nameof(KeyboardJoystick.HandleHud))]
 internal static class KeyboardJoystickHandleHUDPatch
 {
     public static void Postfix()
     {
+        ControllerManagerUpdatePatch.HandleRoleInfoShortcuts();
         HandleHUDPatch.Postfix(KeyboardJoystick.player);
     }
 }

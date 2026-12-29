@@ -788,7 +788,7 @@ public static class Utils
         if (Main.EnableGM.Value) { SendMessage(GetRoleName(CustomRoles.GM) + GetString("GMInfoLong"), PlayerId); }
 
         CustomRolesHelper.AllRoles.DoIf(
-                        role => role.IsEnable() && !role.IsVanilla(), 
+                        role => role.IsEnable() && !role.IsVanilla(),
                         role => SendMessage(GetRoleName(role) + GetRoleChance(role) + GetString(Enum.GetName(typeof(CustomRoles), role) + "InfoLong"), PlayerId));
 
         if (Options.NoGameEnd.GetBool()) { SendMessage(GetString("NoGameEndInfo"), PlayerId); }
@@ -1261,7 +1261,7 @@ public static class Utils
         SendMessage(helpString.ToString(), ID);
     }
 
-    public static bool TempReviveHostRunning {get;set;}
+    public static bool TempReviveHostRunning { get; set; }
     private static Stopwatch TempReviveHostRevertStopwatch = new();
     private static Stopwatch TempReviveHostTimeSinceRevivalStopwatch = new();
     private static string[] CachedLetterOnlyHexColors = [];
@@ -2498,8 +2498,8 @@ public static class Utils
         {
             if (seer.IsAlive() && target.IsAlive() && (seer.Is(CustomRoles.NiceGuesser) || seer.Is(CustomRoles.EvilGuesser) ||
                     (seer.Is(CustomRoles.Guesser) && !seer.Is(CustomRoles.Inspector) && !seer.Is(CustomRoles.Swapper) && !seer.Is(CustomRoles.Lookout))))
-                    
-                    TargetPlayerName = ColorString(GetRoleColor(seer.GetCustomRole()), target.PlayerId.ToString()) + " " + TargetPlayerName;
+
+                TargetPlayerName = ColorString(GetRoleColor(seer.GetCustomRole()), target.PlayerId.ToString()) + " " + TargetPlayerName;
         }
     }
     private static void BuildTargetSuffix(PlayerControl seer, PlayerControl target, bool isForMeeting, RoleBase seerRoleClass)
@@ -2948,7 +2948,7 @@ public static class Utils
                     $"firstMeeting={MeetingStates.FirstMeeting}; disconnected={player.IsDisconnected()}",
                     "FixBlackScreen");
                 bool isAndroidClient = player.GetClient()?.PlatformData.Platform == Platforms.Android;
-                if (player.IsAlive() && (!player.IsModded() || isAndroidClient) && !MeetingStates.FirstMeeting)
+                if (player.IsAlive() && (!player.IsModded() || isAndroidClient))
                 {
                     Logger.Info($"[BHR-BS-FIX] Triggering post-meeting recovery for {player.GetNameWithRole()}.", "FixBlackScreen");
                     player.FixBlackScreen();
@@ -2957,16 +2957,13 @@ public static class Utils
 
             // Dead vanilla clients are not included in EnumerateAlivePlayerControls().
             // Run the existing dead-player recovery path for them after meeting wrap-up.
-            if (!MeetingStates.FirstMeeting)
+            foreach (var player in Main.EnumeratePlayerControls())
             {
-                foreach (var player in Main.EnumeratePlayerControls())
-                {
-                    if (player == null || player.IsAlive()) continue;
-                    bool isAndroidClient = player.GetClient()?.PlatformData.Platform == Platforms.Android;
-                    if (player.IsModded() && !isAndroidClient) continue;
-                    Logger.Info($"[BHR-BS-FIX] Triggering post-meeting ghost recovery for {player.GetNameWithRole()}.", "FixBlackScreen");
-                    player.FixBlackScreen();
-                }
+                if (player == null || player.IsAlive()) continue;
+                bool isAndroidClient = player.GetClient()?.PlatformData.Platform == Platforms.Android;
+                if (player.IsModded() && !isAndroidClient) continue;
+                Logger.Info($"[BHR-BS-FIX] Triggering post-meeting ghost recovery for {player.GetNameWithRole()}.", "FixBlackScreen");
+                player.FixBlackScreen();
             }
 
             if (Statue.IsEnable) Statue.AfterMeetingTasks();

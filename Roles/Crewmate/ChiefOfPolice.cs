@@ -1,4 +1,5 @@
 using BHR.Modules;
+using BHR.Modules.Rpc;
 using BHR.Roles.Core;
 using UnityEngine;
 using static BHR.Options;
@@ -17,14 +18,22 @@ internal class ChiefOfPolice : RoleBase
     public override Custom_RoleType ThisRoleType => Custom_RoleType.CrewmatePower;
     //==================================================================\\
 
-    private static OptionItem SkillCooldown {get; set;}
-    private static OptionItem CanRecruitImpostor {get; set;}
-    private static OptionItem CanRecruitNeutral {get; set;}
-    private static OptionItem CanRecruitCoven {get; set;}
-    private static OptionItem ChiefOfPoliceCanSeePolice {get; set;}
-    private static OptionItem PreventRecruitNonKiller {get; set;}
-    private static OptionItem SuidiceWhenTargetNotKiller {get; set;}
-    private static OptionItem PassConverted {get; set;}
+    private static OptionItem SkillCooldown { get; set; }
+    private static OptionItem CanRecruitImpostor { get; set; }
+    private static OptionItem CanRecruitNeutral { get; set; }
+    private static OptionItem CanRecruitCoven { get; set; }
+    private static OptionItem ChiefOfPoliceCanSeePolice { get; set; }
+    private static OptionItem PreventRecruitNonKiller { get; set; }
+    private static OptionItem SuidiceWhenTargetNotKiller { get; set; }
+    private static OptionItem PassConverted { get; set; }
+    private static readonly HashSet<byte> EmpoweredChiefs = [];
+    public static bool IsSheriffEmpowered(PlayerControl pc) => pc != null && EmpoweredChiefs.Contains(pc.PlayerId);
+    public static bool ChiefOfPoliceCanSeePoliceEnabled => ChiefOfPoliceCanSeePolice?.GetBool() ?? false;
+    public static void SetSheriffEmpowered(byte playerId, bool empowered)
+    {
+        if (empowered) EmpoweredChiefs.Add(playerId);
+        else EmpoweredChiefs.Remove(playerId);
+    }
 
     public override void SetupCustomOption()
     {
@@ -42,26 +51,42 @@ internal class ChiefOfPolice : RoleBase
 
     public override void Add(byte playerId)
     {
+        EmpoweredChiefs.Remove(playerId);
         playerId.SetAbilityUseLimit(1);
     }
 
-    public override bool CanUseKillButton(PlayerControl pc) => pc.GetAbilityUseLimit() > 0;
+    public override bool CanUseKillButton(PlayerControl pc)
+        => IsSheriffEmpowered(pc) ? Sheriff.IsUseKillButton(pc) : pc.GetAbilityUseLimit() > 0;
 
-    public override void SetKillCooldown(byte id) => Main.AllPlayerKillCooldown[id] = id.GetAbilityUseLimit() > 0 ? SkillCooldown.GetFloat() : 999f;
+    public override void SetKillCooldown(byte id)
+    {
+        var pc = id.GetPlayer();
+        if (pc == null) return;
+
+        Main.AllPlayerKillCooldown[id] = IsSheriffEmpowered(pc)
+            ? Sheriff.GetKillCooldown()
+            : id.GetAbilityUseLimit() > 0 ? SkillCooldown.GetFloat() : 999f;
+    }
 
     public override bool KnowRoleTarget(PlayerControl seer, PlayerControl target)
     {
         if (seer.IsAnySubRole(x => x.IsConverted()) || target.IsAnySubRole(x => x.IsConverted()))
             return false;
-        if (seer.Is(CustomRoles.ChiefOfPolice) && target.Is(CustomRoles.Sheriff) && ChiefOfPoliceCanSeePolice.GetBool())
-            return true;
-        if (seer.Is(CustomRoles.Sheriff) && target.Is(CustomRoles.ChiefOfPolice) && ChiefOfPoliceCanSeePolice.GetBool())
-            return true;
+        if (ChiefOfPoliceCanSeePolice.GetBool())
+        {
+            bool seerPolice = seer.Is(CustomRoles.ChiefOfPolice) || seer.Is(CustomRoles.Sheriff);
+            bool targetPolice = target.Is(CustomRoles.ChiefOfPolice) || target.Is(CustomRoles.Sheriff);
+            if (seerPolice && targetPolice)
+                return true;
+        }
         return false;
     }
 
     public override bool ForcedCheckMurderAsKiller(PlayerControl killer, PlayerControl target)
     {
+        if (IsSheriffEmpowered(killer))
+            return Sheriff.OnCheckMurderAsKillerStatic(killer, target);
+
         if (killer.GetAbilityUseLimit() < 1) return false;
 
         bool suidice = false;
@@ -139,6 +164,16 @@ internal class ChiefOfPolice : RoleBase
             }
         }
 
+        if (isSuccess)
+        {
+            EmpoweredChiefs.Add(killer.PlayerId);
+            killer.SetAbilityUseLimit(Sheriff.ShotLimitOpt.GetInt());
+            LegacyRpcSenders.SendSyncChiefSheriffState(ModdedPlayerControl.LocalPlayer.NetId, killer.PlayerId, true);
+            killer.ResetKillCooldown();
+            killer.SetKillCooldown(forceAnime: true);
+            Utils.NotifyRoles(killer);
+        }
+
         if (suidice && SuidiceWhenTargetNotKiller.GetBool())
         {
             killer.RpcRemoveAbilityUse();
@@ -167,7 +202,8 @@ internal class ChiefOfPolice : RoleBase
     }
     public override void SetAbilityButtonText(HudManager hud, byte playerId)
     {
-        hud.KillButton.OverrideText(GetString("ChiefOfPoliceKillButtonText"));
+        hud.KillButton.OverrideText(GetString(IsSheriffEmpowered(playerId.GetPlayer()) ? "SheriffKillButtonText" : "ChiefOfPoliceKillButtonText"));
     }
-    public override Sprite GetKillButtonSprite(PlayerControl player, bool shapeshifting) => CustomButton.Get("CoPKill");
+    public override Sprite GetKillButtonSprite(PlayerControl player, bool shapeshifting)
+        => IsSheriffEmpowered(player) ? CustomButton.Get("Kill") : CustomButton.Get("CoPKill");
 }

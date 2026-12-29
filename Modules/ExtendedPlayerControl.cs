@@ -1858,12 +1858,8 @@ public static class ExtendedPlayerControl
     {
         if (pc == null || !AmongUsClient.Instance.AmHost) return;
 
-        if (MeetingStates.FirstMeeting)
-        {
-            pc.RpcSetRoleDesync(pc.GetCustomRole().GetRoleTypes(), pc.OwnerId);
-            return;
-        }
-
+        // The first meeting can also leave a vanilla client on the black screen.
+        // Do not skip the normal recovery just because this is the first meeting.
         var targetPlatform = pc.GetClient()?.PlatformData.Platform;
         if (pc.IsModded() && targetPlatform != Platforms.Android) return;
 

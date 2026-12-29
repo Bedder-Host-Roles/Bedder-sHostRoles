@@ -663,7 +663,26 @@ public static class GameStates
     public static bool InGame {get;set;} = false;
     public static bool AlreadyDied {get;set;} = false;
     /**********Check Game Status***********/
-    public static bool IsModHost => Main.PlayerVersions.ContainsKey(AmongUsClient.Instance.HostId);
+    // On official/vanilla regions the BHR version handshake is intentionally disabled,
+    // so the host will not appear in Main.PlayerVersions. A BHR custom RPC received
+    // from the host is sufficient to identify the remote host as a BHR host.
+    private static bool RemoteBhrHostDetected { get; set; }
+
+    public static void MarkRemoteBhrHost()
+    {
+        if (AmongUsClient.Instance != null && !AmongUsClient.Instance.AmHost)
+            RemoteBhrHostDetected = true;
+    }
+
+    public static void ResetRemoteBhrHost()
+    {
+        RemoteBhrHostDetected = false;
+    }
+
+    public static bool IsModHost => AmongUsClient.Instance != null &&
+        (AmongUsClient.Instance.AmHost
+         || Main.PlayerVersions.ContainsKey(AmongUsClient.Instance.HostId)
+         || RemoteBhrHostDetected);
     public static bool IsNormalGame => GameOptionsManager.Instance.CurrentGameOptions.GameMode is AmongUs.GameOptions.GameModes.Normal or AmongUs.GameOptions.GameModes.NormalFools;
     public static bool IsHideNSeek => GameOptionsManager.Instance.CurrentGameOptions.GameMode is AmongUs.GameOptions.GameModes.HideNSeek or AmongUs.GameOptions.GameModes.SeekFools;
     public static bool SkeldIsActive => (MapNames)GameOptionsManager.Instance.CurrentGameOptions.MapId == MapNames.Skeld;

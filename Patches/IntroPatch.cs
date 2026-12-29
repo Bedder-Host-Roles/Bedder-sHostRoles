@@ -193,9 +193,9 @@ internal static class CoShowIntroPatch
                 introCutscene.ImpostorText.text = introCutscene.ImpostorText.text.Replace("[]", "</color>");
             }
 
-            // Shorten the team splash by 2 seconds so the role splash appears earlier.
+            // Keep the team reveal around 2 seconds, matching the role information screen timing.
             // This does not affect the clip recorder or the game frame rate.
-            yield return introCutscene.ShowTeam(show, 1f);
+            yield return introCutscene.ShowTeam(show, 2f);
             yield return introCutscene.ShowRole();
 
             // Only spawn after the role splash has completely finished.

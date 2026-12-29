@@ -31,6 +31,14 @@ public static class LegacyRpcSenders
         sender.SendMessage();
     }
 
+    public static void SendSyncChiefSheriffState(uint netId, byte playerId, bool empowered)
+    {
+        var sender = StartCustom(nameof(CustomRPC.SyncChiefSheriffState), netId, CustomRPC.SyncChiefSheriffState);
+        sender.stream.Write(playerId);
+        sender.stream.Write(empowered);
+        EndAndSend(sender);
+    }
+
     public static void SendSyncSpeed(uint netId, byte playerId, float speed)
     {
         var sender = StartCustom(nameof(CustomRPC.SyncSpeedPlayer), netId, CustomRPC.SyncSpeedPlayer);

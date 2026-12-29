@@ -67,6 +67,7 @@ public enum CustomRPC : byte // 182/255 USED
     NotificationPopper,
     SyncDeadPassedMeetingList,
     SyncAbilityUseLimit,
+    SyncChiefSheriffState,
     PlayGuardAndKill,
     RequestCommandProcessing,
 
@@ -249,9 +250,31 @@ public static class RPCHandlerPatch
         return true;
     }
 
+    private static void PrimeLocalPlayerNames()
+    {
+        foreach (var pc in Main.EnumeratePlayerControls())
+        {
+            if (pc == null || pc.Data == null) continue;
+
+            var name = pc.Data.PlayerName;
+            if (!string.IsNullOrWhiteSpace(name) && !string.Equals(name, "Player", StringComparison.Ordinal))
+                Main.AllPlayerNames[pc.PlayerId] = name;
+
+            var client = pc.GetClient();
+            if (client != null && !string.IsNullOrWhiteSpace(client.PlayerName))
+                Main.AllClientRealNames[client.Id] = client.PlayerName;
+        }
+    }
+
     private static void HandleSyncCustomSettings(MessageReader reader)
     {
         if (AmongUsClient.Instance.AmHost) return;
+
+        // SyncCustomSettings is a BHR-only RPC. Receiving it proves that the
+        // remote host is running BHR even when the normal version handshake is
+        // unavailable on an official/vanilla region.
+        GameStates.MarkRemoteBhrHost();
+        PrimeLocalPlayerNames();
 
         var isSingle = reader.ReadBoolean();
 
@@ -483,6 +506,13 @@ public static class RPCHandlerPatch
                     pc.SetAbilityUseLimit(reader.ReadSingle(), rpc: false);
                 }
                 break;
+            case CustomRPC.SyncChiefSheriffState:
+                {
+                    var playerId = reader.ReadByte();
+                    var empowered = reader.ReadBoolean();
+                    ChiefOfPolice.SetSheriffEmpowered(playerId, empowered);
+                }
+                break;
             case CustomRPC.SetBountyTarget:
                 BountyHunter.ReceiveRPC(reader);
                 break;
@@ -615,6 +645,7 @@ public static class RPCHandlerPatch
                 }
                 break;
             case CustomRPC.SyncAllPlayerNames:
+                GameStates.MarkRemoteBhrHost();
                 Main.AllPlayerNames.Clear();
                 Main.AllClientRealNames.Clear();
                 int num = reader.ReadPackedInt32();

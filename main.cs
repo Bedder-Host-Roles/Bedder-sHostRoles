@@ -60,7 +60,7 @@ public class Main : BasePlugin
     public const string PluginGuid = "com.batmenzdw.bedderhostroles";
     public const string PluginGuid4 = "90759289-1d0d-494b-b36c-839f93ae0df1"; // for matchmaking token
     public const string PluginVersion = "2026.1220.103.08001"; // YEAR.MMDD.VERSION.CANARYDEV
-    public const string PluginDisplayVersion = "1.0.3 beta 8 hotfix 1";
+    public const string PluginDisplayVersion = "1.0.3 beta 8 hotfix 2";
     public static readonly List<(int year, int month, int day, int revision)> SupportedVersionAU =
     [
         (2026, 9, 29, 0) // 2026.9.29 & 19.0.0
@@ -100,7 +100,7 @@ public class Main : BasePlugin
 
     public Harmony Harmony { get; } = new Harmony(PluginGuid);
     public static Version Version { get; } = Version.Parse(PluginVersion);
-    public static BepInEx.Logging.ManualLogSource Logger {get;set;}
+    public static BepInEx.Logging.ManualLogSource Logger { get; set; }
     public static bool HasArgumentException {get;set;} = false;
     public static string ExceptionMessage {get;set;}
     public static bool ExceptionMessageIsShown {get;set;} = false;
@@ -120,18 +120,17 @@ public class Main : BasePlugin
     public static ConfigEntry<bool> AutoStart {get;private set;}
     public static ConfigEntry<bool> DarkTheme {get;private set;}
     public static ConfigEntry<bool> DisableLobbyMusic {get;private set;}
-    public static ConfigEntry<bool> ShowTextOverlay {get; private set;}
+    public static ConfigEntry<bool> ShowTextOverlay {get;private set;}
     public static ConfigEntry<bool> ShowModdedClientText {get;private set;}
     public static ConfigEntry<bool> HorseMode {get;private set;}
     public static ConfigEntry<bool> LongMode {get;private set;}
-    public static ConfigEntry<bool> EnableCommandHelper {get; private set; }
+    public static ConfigEntry<bool> EnableCommandHelper {get;private set;}
     public static ConfigEntry<bool> ForceOwnLanguage {get;private set;}
     public static ConfigEntry<bool> ForceOwnLanguageRoleName {get;private set;}
     public static ConfigEntry<bool> EnableCustomButton {get;private set;}
     public static ConfigEntry<bool> EnableCustomSoundEffect {get;private set;}
     public static ConfigEntry<bool> EnableCustomDecorations {get;private set;}
     public static ConfigEntry<bool> SwitchVanilla {get;private set;}
-
     // Debug
     public static ConfigEntry<bool> VersionCheat {get;private set;}
     public static bool IsHostVersionCheating {get;set;} = false;
@@ -141,22 +140,22 @@ public class Main : BasePlugin
     public static Dictionary<int, PlayerVersion> PlayerVersions {get;set;} = [];
     public static BAUPlayersData BAUPlayers {get;set;} = new();
     //Preset Name Options
-    public static ConfigEntry<string> Preset1 {get;private set;}
-    public static ConfigEntry<string> Preset2 {get;private set;}
-    public static ConfigEntry<string> Preset3 {get;private set;}
-    public static ConfigEntry<string> Preset4 {get;private set;}
-    public static ConfigEntry<string> Preset5 {get;private set;}
+    public static ConfigEntry<string> Preset1 {get; private set;}
+    public static ConfigEntry<string> Preset2 {get; private set;}
+    public static ConfigEntry<string> Preset3 {get; private set;}
+    public static ConfigEntry<string> Preset4 {get; private set;}
+    public static ConfigEntry<string> Preset5 {get; private set;}
     //Other Configs
-    public static ConfigEntry<string> WebhookURL {get;private set;}
-    public static ConfigEntry<string> BetaBuildURL {get;private set;}
-    public static ConfigEntry<float> LastKillCooldown {get;private set;}
-    public static ConfigEntry<float> LastShapeshifterCooldown {get;private set;}
-    public static ConfigEntry<float> LastGuardianAngelCooldown {get;private set;}
-    public static ConfigEntry<float> PlayerSpawnTimeOutCooldown {get;private set;}
+    public static ConfigEntry<string> WebhookURL {get; private set;}
+    public static ConfigEntry<string> BetaBuildURL {get; private set;}
+    public static ConfigEntry<float> LastKillCooldown {get; private set;}
+    public static ConfigEntry<float> LastShapeshifterCooldown {get; private set;}
+    public static ConfigEntry<float> LastGuardianAngelCooldown {get; private set;}
+    public static ConfigEntry<float> PlayerSpawnTimeOutCooldown {get; private set;}
 
     public static OptionBackupData RealOptionsData {get;set;}
 
-    public static Dictionary<byte, PlayerState> PlayerStates {get;set;} = [];
+    public static Dictionary<byte, PlayerState> PlayerStates { get; set; } = [];
     public static readonly Dictionary<byte, string> AllPlayerNames = [];
     public static readonly Dictionary<int, string> AllClientRealNames = [];
     public static readonly Dictionary<byte, CustomRoles> AllPlayerCustomRoles = [];
@@ -259,12 +258,11 @@ public class Main : BasePlugin
                         && !Pelican.IsEaten(pc.PlayerId));
     }
 
-    public static Main Instance {get;private set;}
+    public static Main Instance {get; private set;}
 
     public static string OverrideWelcomeMsg {get;set;} = "";
     public static int HostClientId {get;set;}
     public static Dictionary<byte, List<int>> GuessNumber {get;set;} = [];
-
     public static readonly List<string> TName_Snacks_CN = ["冰激凌", "奶茶", "巧克力", "蛋糕", "甜甜圈", "可乐", "柠檬水", "冰糖葫芦", "果冻", "糖果", "牛奶", "抹茶", "烧仙草", "菠萝包", "布丁", "椰子冻", "曲奇", "红豆土司", "三彩团子", "艾草团子", "泡芙", "可丽饼", "桃酥", "麻薯", "鸡蛋仔", "马卡龙", "雪梅娘", "炒酸奶", "蛋挞", "松饼", "西米露", "奶冻", "奶酥", "可颂", "奶糖"];
     public static readonly List<string> TName_Snacks_EN = ["Ice cream", "Milk tea", "Chocolate", "Cake", "Donut", "Coke", "Lemonade", "Candied haws", "Jelly", "Candy", "Milk", "Matcha", "Burning Grass Jelly", "Pineapple Bun", "Pudding", "Coconut Jelly", "Cookies", "Red Bean Toast", "Three Color Dumplings", "Wormwood Dumplings", "Puffs", "Can be Crepe", "Peach Crisp", "Mochi", "Egg Waffle", "Macaron", "Snow Plum Niang", "Fried Yogurt", "Egg Tart", "Muffin", "Sago Dew", "panna cotta", "soufflé", "croissant", "toffee"];
 
@@ -1032,6 +1030,12 @@ public enum CustomRoles
     // Crewmate Ghost / vanilla SpiritGuide implementation.
     // EHR's corresponding CustomRoles enum value is 490.
     Influencer = 490,
+
+    // Cheese transformation roles use reserved values so existing implicit role IDs do not shift.
+    Cheese = 491,
+    Archangel = 492,
+    CrewWar = 493,
+    Invincible = 494,
 
     // New roles use reserved values so existing implicit role IDs do not shift.
     RCXD = 498,
